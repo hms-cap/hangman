@@ -214,7 +214,7 @@ function topSheet(){
   return best;
 }
 function flush(){
-  if (pending || leavingFlag || depth !== stack.length) return;
+  if (pending || leavingFlag || (depth !== stack.length && !touchWait)) return;
   const w = waiters; waiters = []; w.forEach(f => { try{ f(); }catch(e){} });
 }
 function reconcile(){
@@ -222,6 +222,10 @@ function reconcile(){
   sync();
   const want = stack.length;
   if (depth < want){
+    // Browsers skip history entries a page adds before the person has touched it, so a sheet that is open at load
+    // (first-run help) gets its entry on the first tap instead
+    const ua = navigator.userActivation;
+    if (ua && !ua.hasBeenActive){ waitTouch(); return; }
     while (depth < want){ depth++; try{ history.pushState({ gn: depth, sheet: stack[depth - 1].id || '' }, ''); }catch(e){} }
   } else if (depth > want){
     const n = depth - want; depth = want; pending = true;
@@ -230,6 +234,16 @@ function reconcile(){
     return;
   }
   flush();
+}
+let touchWait = false;
+function waitTouch(){
+  if (touchWait) return; touchWait = true;
+  const types = ['pointerup', 'mousedown', 'keydown', 'touchend'];
+  const h = () => setTimeout(() => {
+    if (!navigator.userActivation.hasBeenActive) return;
+    touchWait = false; types.forEach(t => removeEventListener(t, h, true)); reconcile();
+  }, 0);
+  types.forEach(t => addEventListener(t, h, true));
 }
 // Close one sheet the way the page itself would. Returns false when the sheet must stay.
 function closeTop(s){
@@ -270,7 +284,7 @@ if (history.state && history.state.gn > 0){
   pendTimer = setTimeout(() => { pending = false; reconcile(); }, 800);
   try{ history.go(-depth); }catch(e){ pending = false; }
 }
-function settle(fn){ reconcile(); if (!pending && !leavingFlag && depth === stack.length) fn(); else waiters.push(fn); }
+function settle(fn){ reconcile(); if (!pending && !leavingFlag && (depth === stack.length || touchWait)) fn(); else waiters.push(fn); }
 
 window.GameNav = {
   endButtons, dailyDone, fillEnd,
