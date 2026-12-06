@@ -1,25 +1,26 @@
-// Bramble engine: a small crossword-tile board game (9x9). Pure logic, no DOM. Browser: window.Bramble; Node: module.exports.
+// Bramble engine (shown to players as Pebble): a small crossword-tile board game on a 9x9 or an 11x11 board. Pure logic, no DOM. Browser: window.Bramble; Node: module.exports.
 //   dictionary  decode(encoded) -> dict (front-coded string from bramble-words.js -> trie); setDict(dict); the other functions use the current dict
 //               (loaded automatically from window.BRAMBLE_WORDS when none was set)
-//   game        newGame, validateMove, applyMove, exchange, pass, serialize/deserialize, winners
+//   game        newGame({players, seed, size: 9|11}), validateMove, applyMove, exchange, pass, serialize/deserialize, winners
 //   computer    allMoves(state, rack) -> every legal move with its score;  chooseMove(state, level, rng);  LEVELS
 //               (expert simulates opponent replies, see EXPERT; the same state, level and rng always give the same move)
 //   daily       dailySeed(dayIndex), newDailyGame(dayIndex), dailyTarget(dayIndex)
 //   practice    newPracticeGame(seed), practiceTarget(seed) -> {target, plays, state}: the daily's rules on any seed; randomSeed()
-// Rules in short: 9x9 board, the first word covers the centre (4,4); a move puts 1-7 tiles in one row or column, joined to the tiles
+// Rules in short: 9x9 or 11x11 board (the size lives in state.size; daily and practice are always 9x9), the first word covers the centre ((4,4) or (5,5)); a move puts 1-7 tiles in one row or column, joined to the tiles
 // already there; every word formed (the main word and each cross word, 2+ letters) must be in the word list. Premium squares count only for
 // the tiles placed that turn: letter squares (DL x2, TL x3) multiply the tile, word squares (DW x2, TW x3) multiply the whole word.
 // Blank tiles score 0. Using all 7 tiles earns +30.
 // Data shapes (all plain JSON, so a game saves with serialize):
 //   tile char     'A'..'Z' = a letter tile, '?' = a blank (in a rack/bag)
 //   placement     {r, c, ch}  ch 'A'..'Z' plays that letter tile; ch 'a'..'z' plays a blank tile as that letter
-//   board         array of 81 strings, index r*9+c; '' empty, 'A'..'Z' letter tile, 'a'..'z' blank tile showing that letter
-//   state         {v, seed, rng, players, board, racks:[[tile..]..], bag:[tile..], scores:[n..], turn, passes, turns, over, final,
+//   board         array of size*size strings (81 or 121), index r*size+c; '' empty, 'A'..'Z' letter tile, 'a'..'z' blank tile showing that letter
+//   state         {v, seed, rng, players, size, board, racks:[[tile..]..], bag:[tile..], scores:[n..], turn, passes, turns, over, final,
 //                  daily, turnLimit, history:[{p, type, placements, tiles, score, words}]}
 (function (root) {
 'use strict';
 
-const N = 9, SIZE = 81, CENTER = 40, RACK = 7, BINGO = 30, ALL = (1 << 26) - 1, MAX_SCORELESS = 6;
+const N = 9, SIZE = 81, CENTER = 40, RACK = 7, BINGO = 30, ALL = (1 << 26) - 1, MAX_SCORELESS = 6;   // N, SIZE, CENTER: the 9x9 board (the exported names); game logic reads the board's geometry from GEO
+const SIZES = [9, 11];
 
 // ---------- tiles ----------
 // 60 tiles: 58 letters + 2 blanks. Counts follow the letter frequencies of the word list (share of all letters, plain and weighted by
@@ -29,6 +30,14 @@ const N = 9, SIZE = 81, CENTER = 40, RACK = 7, BINGO = 30, ALL = (1 << 26) - 1, 
 const TILES = { A: [4, 1], B: [1, 3], C: [2, 3], D: [2, 2], E: [6, 1], F: [1, 4], G: [2, 2], H: [2, 3], I: [4, 1], J: [1, 8], K: [1, 5],
   L: [3, 1], M: [2, 3], N: [3, 1], O: [4, 1], P: [2, 3], Q: [1, 10], R: [3, 1], S: [4, 1], T: [3, 1], U: [2, 1], V: [1, 4], W: [1, 4],
   X: [1, 8], Y: [1, 4], Z: [1, 10] };            // letter: [count, value]; plus 2 blanks worth 0
+// 11x11: 80 tiles = 78 letters + 2 blanks, the 9x9 counts scaled by 78/58 (1.34) and rounded by hand, the same values. Vowels (A E I O U) are
+// 27 of 78 = 34.6% (9x9: 20 of 58 = 34.5%). The rare letters (J K Q X Z, V W) stay at one tile each, Y goes from 1 to 1 as well.
+//   9x9 : A4 B1 C2 D2 E6 F1 G2 H2 I4 J1 K1 L3 M2 N3 O4 P2 Q1 R3 S4 T3 U2 V1 W1 X1 Y1 Z1  (58) + 2 blanks = 60
+//   11x11: A5 B2 C3 D3 E9 F2 G3 H3 I5 J1 K1 L4 M3 N4 O5 P3 Q1 R4 S5 T4 U3 V1 W1 X1 Y1 Z1  (78) + 2 blanks = 80
+const TILES11 = { A: [5, 1], B: [2, 3], C: [3, 3], D: [3, 2], E: [9, 1], F: [2, 4], G: [3, 2], H: [3, 3], I: [5, 1], J: [1, 8], K: [1, 5],
+  L: [4, 1], M: [3, 3], N: [4, 1], O: [5, 1], P: [3, 3], Q: [1, 10], R: [4, 1], S: [5, 1], T: [4, 1], U: [3, 1], V: [1, 4], W: [1, 4],
+  X: [1, 8], Y: [1, 4], Z: [1, 10] };
+const TILESETS = { 9: TILES, 11: TILES11 };
 const BLANKS = 2;
 const VALUES = new Int8Array(26);
 for (const L of Object.keys(TILES)) VALUES[L.charCodeAt(0) - 65] = TILES[L][1];
@@ -36,23 +45,34 @@ const tileValue = ch => ch === '?' ? 0 : (ch >= 'a' ? 0 : VALUES[ch.charCodeAt(0
 
 // ---------- premium squares ----------
 // Symmetric under rotation and reflection. '.' plain, 'd' double letter, 't' triple letter, 'D' double word, 'T' triple word.
-// 4 TW (one square in from each corner), 9 DW (centre, 4 on the diagonals, 4 corners), 8 TL, 12 DL.
-const LAYOUT = (() => {
-  const rows = [];
-  for (let r = 0; r < N; r++) {
+// 9x9: 4 TW (one square in from each corner), 9 DW (centre, 4 on the diagonals, 4 corners), 8 TL, 12 DL.
+// 11x11 (our own pattern): 4 TW (one square in from each corner), 13 DW (centre, then the diagonal squares 2 and 3 steps out, and the corners),
+// 12 TL, 20 DL. No premium word square lies on the centre row or column, so the first word (always in a line through the centre) cannot reach one.
+// Squares are described by their distance from the centre: a = the larger of |row-c| and |col-c|, b = the smaller.
+const LAYOUT9_KEYS = { '3,3': 'T', '0,0': 'D', '2,2': 'D', '4,4': 'D', '1,1': 't', '3,0': 't', '2,0': 'd', '4,2': 'd' };
+const LAYOUT11_KEYS = { '4,4': 'T', '0,0': 'D', '2,2': 'D', '3,3': 'D', '5,5': 'D', '1,1': 't', '3,0': 't', '5,0': 't', '2,0': 'd', '4,2': 'd', '5,3': 'd' };
+function makeLayout(n, keys) {
+  const m = (n - 1) / 2, rows = [];
+  for (let r = 0; r < n; r++) {
     let s = '';
-    for (let c = 0; c < N; c++) {
-      const a = Math.max(Math.abs(r - 4), Math.abs(c - 4)), b = Math.min(Math.abs(r - 4), Math.abs(c - 4)), k = a + ',' + b;
-      s += k === '3,3' ? 'T' : (k === '0,0' || k === '2,2' || k === '4,4') ? 'D' : (k === '1,1' || k === '3,0') ? 't' : (k === '2,0' || k === '4,2') ? 'd' : '.';
-    }
+    for (let c = 0; c < n; c++) { const a = Math.max(Math.abs(r - m), Math.abs(c - m)), b = Math.min(Math.abs(r - m), Math.abs(c - m)); s += keys[a + ',' + b] || '.'; }
     rows.push(s);
   }
   return rows;
-})();
-const LM = new Int8Array(SIZE), WM = new Int8Array(SIZE);
-for (let i = 0; i < SIZE; i++) { const p = LAYOUT[(i / N) | 0][i % N]; LM[i] = p === 'd' ? 2 : p === 't' ? 3 : 1; WM[i] = p === 'D' ? 2 : p === 'T' ? 3 : 1; }
+}
+// Per-size geometry: n (side), size (squares), center (index), layout, LM/WM (letter and word multiplier per square), tile set, bag size, bingo bonus.
+function makeGeo(n, keys, tiles) {
+  const size = n * n, layout = makeLayout(n, keys), LM = new Int8Array(size), WM = new Int8Array(size);
+  for (let i = 0; i < size; i++) { const p = layout[(i / n) | 0][i % n]; LM[i] = p === 'd' ? 2 : p === 't' ? 3 : 1; WM[i] = p === 'D' ? 2 : p === 'T' ? 3 : 1; }
+  let letters = 0; for (const L in tiles) letters += tiles[L][0];
+  return { n, size, center: (size - 1) / 2, layout, LM, WM, tiles, bagSize: letters + BLANKS, bingo: BINGO };
+}
+const GEO = { 9: makeGeo(9, LAYOUT9_KEYS, TILES), 11: makeGeo(11, LAYOUT11_KEYS, TILES11) };
+const geoOfBoard = board => board.length === 121 ? GEO[11] : GEO[9];
+const geoOf = s => geoOfBoard(s.board);
+const LAYOUT = GEO[9].layout, LAYOUTS = { 9: GEO[9].layout, 11: GEO[11].layout }, CENTERS = { 9: 40, 11: 60 };
 const PREMIUM_NAMES = { '.': '', d: 'DL', t: 'TL', D: 'DW', T: 'TW' };
-const premium = (r, c) => PREMIUM_NAMES[LAYOUT[r][c]];
+const premium = (r, c, size) => PREMIUM_NAMES[(size === 11 ? GEO[11] : GEO[9]).layout[r][c]];
 
 // ---------- dictionary (trie in typed arrays) ----------
 function decode(enc) {
@@ -93,14 +113,15 @@ function nextRand(state) {     // mulberry32; the generator state lives in state
 }
 function mulberry(seed) { const s = { rng: seed >>> 0 }; return () => nextRand(s); }
 function shuffle(arr, state) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(nextRand(state) * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } }
-function fullBag() { const bag = []; for (const L of Object.keys(TILES)) for (let i = 0; i < TILES[L][0]; i++) bag.push(L); for (let i = 0; i < BLANKS; i++) bag.push('?'); return bag; }
+function fullBag(size) { const T = size === 11 ? TILES11 : TILES, bag = []; for (const L of Object.keys(T)) for (let i = 0; i < T[L][0]; i++) bag.push(L); for (let i = 0; i < BLANKS; i++) bag.push('?'); return bag; }
 
 // ---------- game state ----------
 function newGame(opts) {
   opts = opts || {};
   const players = Math.max(1, Math.min(4, opts.players | 0 || 2));
   const seed = opts.seed === undefined ? (Math.random() * 4294967296) >>> 0 : opts.seed >>> 0;
-  const s = { v: 1, seed, rng: seed, players, board: new Array(SIZE).fill(''), racks: [], bag: fullBag(), scores: new Array(players).fill(0),
+  const size = opts.size === 11 ? 11 : 9, G = GEO[size];
+  const s = { v: 1, seed, rng: seed, players, size, board: new Array(G.size).fill(''), racks: [], bag: fullBag(size), scores: new Array(players).fill(0),
     turn: 0, passes: 0, turns: 0, over: false, final: null, daily: !!opts.daily, turnLimit: opts.turnLimit | 0, history: [] };
   shuffle(s.bag, s);
   for (let p = 0; p < players; p++) { s.racks.push([]); draw(s, p); }
@@ -108,17 +129,18 @@ function newGame(opts) {
 }
 function draw(s, p) { while (s.racks[p].length < RACK && s.bag.length) s.racks[p].push(s.bag.pop()); }
 function clone(s) {
-  return { v: s.v, seed: s.seed, rng: s.rng, players: s.players, board: s.board.slice(), racks: s.racks.map(r => r.slice()), bag: s.bag.slice(), scores: s.scores.slice(),
+  return { v: s.v, seed: s.seed, rng: s.rng, players: s.players, size: geoOf(s).n, board: s.board.slice(), racks: s.racks.map(r => r.slice()), bag: s.bag.slice(), scores: s.scores.slice(),
     turn: s.turn, passes: s.passes, turns: s.turns, over: s.over, final: s.final ? JSON.parse(JSON.stringify(s.final)) : null, daily: s.daily, turnLimit: s.turnLimit, history: s.history.slice() };
 }
 const serialize = s => JSON.stringify(s);
 function deserialize(str) {
   const s = typeof str === 'string' ? JSON.parse(str) : str;
-  if (!s || s.v !== 1 || !Array.isArray(s.board) || s.board.length !== SIZE || !Array.isArray(s.racks) || !Array.isArray(s.bag) || !Array.isArray(s.scores)) throw new Error('Bramble: bad saved game');
+  // a game saved before 11x11 existed has no size field and an 81-square board: it loads as 9x9 (the size is also checked against the board)
+  if (!s || s.v !== 1 || !Array.isArray(s.board) || (s.board.length !== 81 && s.board.length !== 121) || (s.size !== undefined && s.size * s.size !== s.board.length) || !Array.isArray(s.racks) || !Array.isArray(s.bag) || !Array.isArray(s.scores)) throw new Error('Bramble: bad saved game');
   return clone(s);
 }
 const rackValue = rack => rack.reduce((a, t) => a + tileValue(t), 0);
-const isEmptyBoard = board => { for (let i = 0; i < SIZE; i++) if (board[i]) return false; return true; };
+const isEmptyBoard = board => { for (let i = 0; i < board.length; i++) if (board[i]) return false; return true; };
 function tilesUsed(placements) { return placements.map(p => p.ch >= 'a' ? '?' : p.ch); }
 function removeTiles(rack, tiles) {   // multiset difference, or null when the rack lacks a tile
   const r = rack.slice();
@@ -128,14 +150,14 @@ function removeTiles(rack, tiles) {   // multiset difference, or null when the r
 // Tiles not visible to `player`: the bag plus the other racks (what the player could still draw or the opponents hold).
 function unseenTiles(s, player) {
   const seen = s.board.filter(Boolean).map(ch => ch >= 'a' ? '?' : ch).concat(s.racks[player] || []);
-  return (removeTiles(fullBag(), seen) || []).sort();
+  return (removeTiles(fullBag(geoOf(s).n), seen) || []).sort();
 }
 
 // ---------- validation and scoring ----------
 // validateMove(state, placements, opts) -> {ok, reason, score, bonus, words:[{word, score, rare, cells:[[r,c]..], main}], badWords}
 //   opts.rack: check against this rack instead of the current player's; opts.skipRack: do not check tiles at all
 function validateMove(s, pl, opts) {
-  opts = opts || {}; const d = dict();
+  opts = opts || {}; const d = dict(), G = geoOf(s), N = G.n, CENTER = G.center, LM = G.LM, WM = G.WM;
   const fail = (reason, extra) => Object.assign({ ok: false, reason, score: 0, bonus: 0, words: [], badWords: [] }, extra);
   if (!Array.isArray(pl) || !pl.length) return fail('Place at least one tile.');
   if (pl.length > RACK) return fail('You can place at most 7 tiles.');
@@ -191,7 +213,7 @@ function validateMove(s, pl, opts) {
     words.push({ word: str, score, rare: ok && d.isRare(str), cells: w.cells, main: w.main });
   }
   if (bad.length) return fail(bad.length === 1 ? '"' + bad[0] + '" is not in the word list.' : bad.map(w => '"' + w + '"').join(', ') + ' are not in the word list.', { words, badWords: bad });
-  const bonus = pl.length === RACK ? BINGO : 0;
+  const bonus = pl.length === RACK ? G.bingo : 0;
   return { ok: true, reason: '', score: total + bonus, bonus, words, badWords: [] };
 }
 
@@ -224,7 +246,7 @@ function applyMove(s, pl) {
   if (s.over) return { ok: false, reason: 'The game is over.' };
   const v = validateMove(s, pl);
   if (!v.ok) return v;
-  const n = clone(s), p = n.turn;
+  const n = clone(s), p = n.turn, N = geoOf(s).n;
   for (const q of pl) n.board[q.r * N + q.c] = q.ch;
   n.racks[p] = removeTiles(n.racks[p], tilesUsed(pl));
   n.scores[p] += v.score; draw(n, p);
@@ -263,7 +285,7 @@ function applyAny(s, m) { return m.type === 'play' ? applyMove(s, m.placements) 
 // letters (its cross-check) are precomputed. Blanks try all 26 letters. Every move appears once.
 let WORK = 0;     // search nodes visited by allMoves so far: a deterministic stand-in for time, used to budget Expert's thinking
 function allMoves(s, rackIn) {
-  const d = dict(), board = s.board, rack = rackIn || s.racks[s.turn];
+  const d = dict(), board = s.board, rack = rackIn || s.racks[s.turn], G = geoOfBoard(board), N = G.n, SIZE = G.size, CENTER = G.center, LM = G.LM, WM = G.WM, BINGO = G.bingo;
   const first = d.first, next = d.next, letter = d.letter, term = d.term, rare = d.rare;
   const cnt = new Int8Array(26); let blanks = 0;
   for (const t of rack) { if (t === '?') blanks++; else cnt[t.charCodeAt(0) - 65]++; }
@@ -388,7 +410,7 @@ function equity(s, rack, m) {
   return m.score + leaveValue(left);
 }
 const byScore = (a, b) => b.score - a.score || (a.main < b.main ? -1 : a.main > b.main ? 1 : 0) || keyOf(a) - keyOf(b) || (keyStr(a) < keyStr(b) ? -1 : 1);
-const keyOf = m => m.placements[0].r * 9 + m.placements[0].c;
+const keyOf = m => m.placements[0].r * 16 + m.placements[0].c;   // reading order of the first tile (columns are below 16)
 const keyStr = m => m.placements.map(p => p.ch).join('');
 const asPlay = m => ({ type: 'play', placements: m.placements, score: m.score, main: m.main, words: m.words, rare: m.rare });
 
@@ -408,10 +430,12 @@ function bestExchange(s, rack) {   // the tiles to throw back so the kept tiles 
 // candidates as the samples pile up. With the bag empty and two players the opponent's rack is known, so a small search plays it out exactly.
 // Thinking is budgeted in allMoves search nodes (EXPERT.budget), not in milliseconds, so the choice depends only on the position and the seed;
 // EXPERT.maxMs is only a safety stop for a device far slower than expected.
-const EXPERT = { candidates: 14, rounds: 400, halve: [6, 12, 24, 48, 96], budget: 3000000, maxMs: 4000, endBudget: 60000, endBranch: [40, 10, 6], endDepth: 3 };
+const EXPERT = { candidates: 14, rounds: 400, halve: [6, 12, 24, 48, 96], budget: 3000000, maxMs: 4000, endBudget: 60000, endBranch: [40, 10, 6], endDepth: 3,
+  scale11: 0.8 };   // scale11: share of budget and endBudget used on the 11x11 board (a node there costs more: wider lines, more anchors); the 9x9 board uses 1
+const budgetScale = board => board.length === 121 ? EXPERT.scale11 : 1;
 const CASUAL = { top: 0.2 };                                  // share of the plays (best first) casual picks from
 const EASY = { lo: 0.7, hi: 1, short: 1 };                  // easy picks from this band of the score ranking (0 = worst play, 1 = best) of the ordinary-word plays; short = weight of tile count against word length
-const boardAfter = (board, placements) => { const b = board.slice(); for (const p of placements) b[p.r * N + p.c] = p.ch; return b; };
+const boardAfter = (board, placements) => { const b = board.slice(), n = geoOfBoard(board).n; for (const p of placements) b[p.r * n + p.c] = p.ch; return b; };
 function bestReplyScore(board, rack) {
   let best = 0; for (const m of allMoves({ board, racks: [], turn: 0 }, rack)) if (m.score > best) best = m.score;
   return best;
@@ -440,7 +464,7 @@ function endMove(s, rack, moves) {
   const opp = s.racks[(s.turn + 1) % s.players], cands = moves.slice(0, EXPERT.endBranch[0]), t0 = Date.now();
   let pick = null;
   for (let depth = 2; depth <= EXPERT.endDepth; depth++) {
-    const st = { cut: false }, budgetEnd = WORK + EXPERT.endBudget; let best = null, bv = -1e9;
+    const st = { cut: false }, budgetEnd = WORK + EXPERT.endBudget * budgetScale(s.board); let best = null, bv = -1e9;
     for (const m of cands) {
       const left = leaveAfter(rack, m);
       const v = m.score + (!left.length ? 2 * rackValue(opp) : -endSearch(boardAfter(s.board, m.placements), opp, left, depth - 1, false, budgetEnd, st));
@@ -463,10 +487,10 @@ function expertMove(s, rack, moves, canSwap, rand) {
   for (const c of cands) if (c.m) c.board = boardAfter(s.board, c.m.placements);
   if (cands.length === 1) return cands[0].m ? asPlay(cands[0].m) : { type: 'exchange', tiles: ex.tiles };
   const pool = unseenTiles(s, s.turn), oppLen = s.racks[(s.turn + 1) % s.players].length;
-  let alive = cands.slice(); const t0 = Date.now(), stop = WORK + EXPERT.budget;
+  let alive = cands.slice(); const t0 = Date.now(), cap = EXPERT.budget * budgetScale(s.board), stop = WORK + cap;
   for (let r = 0; r < EXPERT.rounds; r++) {
     const oppRack = sampleRack(pool, oppLen, rand);
-    for (const c of alive) { c.sum += bestReplyScore(c.board, oppRack); c.n++; if (WORK > stop + EXPERT.budget) break; }   // a very heavy position (blanks) stops mid-round
+    for (const c of alive) { c.sum += bestReplyScore(c.board, oppRack); c.n++; if (WORK > stop + cap) break; }   // a very heavy position (blanks) stops mid-round
     if (WORK > stop || Date.now() - t0 > EXPERT.maxMs) break;
     if (EXPERT.halve.includes(r + 1) && alive.length > 2) {
       alive.sort((a, b) => (b.base - b.sum / b.n) - (a.base - a.sum / a.n));
@@ -531,7 +555,7 @@ function seedTarget(seed) {
 const dailyTarget = dayIndex => seedTarget(dailySeed(dayIndex));
 const practiceTarget = seed => seedTarget(seed);
 
-const api = { N, CENTER, RACK, BINGO, TILES, BLANKS, VALUES, LAYOUT, premium, tileValue, decode, setDict, dict, newGame, validateMove, applyMove, exchange, pass, applyAny,
+const api = { N, CENTER, RACK, BINGO, TILES, BLANKS, VALUES, LAYOUT, SIZES, LAYOUTS, TILESETS, CENTERS, GEO, premium, tileValue, decode, setDict, dict, newGame, validateMove, applyMove, exchange, pass, applyAny,
   serialize, deserialize, winners, rackValue, unseenTiles, allMoves, chooseMove, leaveValue, LEAVE, EXPERT, EASY, CASUAL, LEVELS, LEVEL_NAMES, dailySeed, newDailyGame, dailyTarget, newSeedGame, newPracticeGame, seedTarget, practiceTarget, randomSeed, DAILY_TURNS, mulberry, fullBag, isEmptyBoard };
 root.Bramble = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
