@@ -4,6 +4,21 @@
 //   - Back to all games (the game in progress stays saved)
 //   - Switch game: straight to any other game
 // A page calls GameNav.init({ id, actions, onOpen, onClose, note }) after its own script has set up.
+//
+// Back gesture / Android back button (works for every `.sheet` element shown by removing `hidden`, and for the menu above):
+//   - when a sheet opens, one history entry is pushed ({ gn: depth, sheet: id }); one entry per open sheet
+//   - Back (popstate) closes the top-most open sheet through the page's own close path (see closeTop below)
+//   - when a sheet closes any other way (its button, Escape, backdrop, a page action), the entry is popped again with
+//     history.go(-n), so history always holds exactly one extra entry per open sheet and Back never needs two presses
+//   - a sheet can say what Back does with `data-back` on the element:
+//       data-back="stay"        Back does nothing while it is open (a choice that must be made), but still does not leave
+//       data-back="#someId"     Back clicks that control inside the sheet (any selector, looked up inside the sheet)
+//       data-back="hide"        Back just hides the sheet
+//     or a page can register GameNav.sheetClose(id, fn): fn() closes the sheet the page's own way, or returns false to stay
+//     With neither, Back clicks a `button[id$=Close]` / `button[id$=Cancel]` / `[data-close]` in the sheet, else taps the
+//     backdrop, else sends Escape, else hides it.
+//   - GameNav.settle(fn) runs fn once the history is in step (use before history.replaceState while sheets may be closing)
+//   - GameNav.leaving() tells the mechanism the page is about to navigate or reload, so it leaves the history alone
 (function(){
 'use strict';
 const GAMES = [
@@ -184,10 +199,85 @@ function endButtons(id){
 // Put the end buttons into a page element (by id) for the given game.
 const fillEnd = (elId, id) => { const e = document.getElementById(elId); if (e) e.innerHTML = endButtons(id); };
 
+// ---- Back gesture closes sheets ----
+const hooks = {};
+let stack = [], depth = 0, pending = false, pendTimer = 0, leavingFlag = false, leaveTimer = 0, waiters = [];
+const openSheets = () => [...document.querySelectorAll('.sheet')].filter(s => !s.hidden);
+function sync(){
+  const now = openSheets();
+  stack = stack.filter(s => now.includes(s));
+  now.forEach(s => { if (!stack.includes(s)) stack.push(s); });
+}
+function topSheet(){
+  let best = null, bz = -Infinity;
+  stack.forEach(s => { const z = parseInt(getComputedStyle(s).zIndex, 10) || 0; if (z >= bz){ best = s; bz = z; } });
+  return best;
+}
+function flush(){
+  if (pending || leavingFlag || depth !== stack.length) return;
+  const w = waiters; waiters = []; w.forEach(f => { try{ f(); }catch(e){} });
+}
+function reconcile(){
+  if (pending || leavingFlag) return;
+  sync();
+  const want = stack.length;
+  if (depth < want){
+    while (depth < want){ depth++; try{ history.pushState({ gn: depth, sheet: stack[depth - 1].id || '' }, ''); }catch(e){} }
+  } else if (depth > want){
+    const n = depth - want; depth = want; pending = true;
+    clearTimeout(pendTimer); pendTimer = setTimeout(() => { pending = false; reconcile(); }, 800); // popstate never came: carry on
+    try{ history.go(-n); }catch(e){ pending = false; }
+    return;
+  }
+  flush();
+}
+// Close one sheet the way the page itself would. Returns false when the sheet must stay.
+function closeTop(s){
+  const mode = s.dataset.back || '';
+  if (mode === 'stay') return false;
+  const hook = hooks[s.id];
+  if (hook) return hook(s) !== false;
+  if (s === sheet){ close(false); return true; }
+  if (mode === 'hide'){ s.hidden = true; return true; }
+  if (mode){ const el = s.querySelector(mode); if (el){ el.click(); return true; } }
+  const btn = s.querySelector('button[id$="Close"], button[id$="Cancel"], [data-close]');
+  if (btn) btn.click();
+  if (!s.hidden) s.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); // tap on the backdrop
+  if (!s.hidden) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+  if (!s.hidden) s.hidden = true;
+  return true;
+}
+addEventListener('popstate', e => {
+  if (leavingFlag) return;
+  const d = (e.state && e.state.gn) || 0;
+  if (pending){ pending = false; clearTimeout(pendTimer); depth = d; reconcile(); return; }
+  sync(); depth = d;
+  let n = stack.length - d;
+  while (n-- > 0){
+    sync(); const top = topSheet(); if (!top) break;
+    if (!closeTop(top)) break;
+  }
+  reconcile();
+});
+function leaving(){ leavingFlag = true; clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { leavingFlag = false; reconcile(); }, 4000); }
+addEventListener('beforeunload', leaving);
+addEventListener('pageshow', e => { if (e.persisted){ leavingFlag = false; clearTimeout(leaveTimer); sync(); depth = (history.state && history.state.gn) || 0; reconcile(); } });
+new MutationObserver(reconcile).observe(document.documentElement, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+new MutationObserver(reconcile).observe(document.body || document.documentElement, { childList: true });
+// a reload or return with a sheet's entry on top (its sheet is gone): step back onto the page's own entry
+if (history.state && history.state.gn > 0){
+  depth = history.state.gn; pending = true;
+  pendTimer = setTimeout(() => { pending = false; reconcile(); }, 800);
+  try{ history.go(-depth); }catch(e){ pending = false; }
+}
+function settle(fn){ reconcile(); if (!pending && !leavingFlag && depth === stack.length) fn(); else waiters.push(fn); }
+
 window.GameNav = {
   endButtons, dailyDone, fillEnd,
   init(c){ cfg = c; build(); },
   open, close,
+  sheetClose(id, fn){ hooks[id] = fn; },
+  settle, leaving,
   get isOpen(){ return isOpen && sheet && !sheet.hidden; },
 };
 })();

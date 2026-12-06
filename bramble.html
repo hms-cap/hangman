@@ -38,28 +38,34 @@
   --dl-bg:#1d4a40; --dl-g:#6cc08a; --tl-bg:#14505a; --tl-g:#5fd0d0;
   --dw-bg:#5a2d48; --dw-g:#f08fb0; --tw-bg:#6a2e2c; --tw-g:#ff917c; --lab:rgba(228,237,246,.9)}
 
-.app{height:auto;min-height:100%;gap:8px}
+.app{gap:8px}
 @media (max-width:360px){.app{padding-left:12px;padding-right:12px}}
+@media (max-height:700px){.app{gap:6px}}
 .bar{grid-template-columns:auto minmax(0,1fr) auto}
 .bar h1{font-size:1.85rem}
 @media (max-width:440px){.back .txt{display:none}}
-.icons{display:flex;gap:2px;justify-self:end}
+.icons{display:flex;gap:2px;justify-self:end;align-items:center}
 .icon{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icons .btn.small{margin-left:4px;flex:none}
+@media (max-width:360px){.icon{width:34px}.icons .btn.small{padding:4px 10px;margin-left:2px}.bar{gap:4px}}
 
-.mode{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 2px;font-weight:600;font-size:.86rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
+.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
 .mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:3px;font-size:.72rem}
-@media (max-width:359px){.mode button{font-size:.8rem}.mode small{display:block;margin:0;font-size:.64rem;line-height:1}}
+.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+.player{display:flex;align-items:baseline;gap:6px;min-height:18px;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;padding:0 2px}
+.player b{font-family:var(--hand);font-weight:400;font-size:1.15rem;color:var(--ink);line-height:1}
+.player[hidden]{display:none}
 .past{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding:2px}
 .past button{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--key);cursor:pointer;color:var(--ink);text-align:left}
 .past button b{font-weight:600}
 .past button small{color:var(--muted);font-size:.8rem;white-space:nowrap}
 
 #play{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
+@media (max-height:700px){#play{gap:6px}}
 .scores{display:flex;gap:6px;align-items:stretch}
-.chip{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 4px 3px;border-radius:10px;background:var(--key);border:1px solid var(--key-edge);line-height:1.1;font:inherit;color:var(--ink)}
+.chip{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 4px 2px;border-radius:10px;background:var(--key);border:1px solid var(--key-edge);line-height:1.1;font:inherit;color:var(--ink)}
 .chip .nm{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip b{font-family:var(--mono);font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .chip.on{border-color:var(--hit);box-shadow:inset 0 0 0 1px var(--hit)}
@@ -68,14 +74,13 @@ button.chip{cursor:pointer}
 button.chip:active{background:var(--peer)}
 .chip.think .nm::after{content:" …"}
 
-.stage{display:flex;justify-content:center;align-items:center;flex:0 0 auto}
+.stage{display:flex;justify-content:center;align-items:center;flex:1 1 0;min-height:150px;container-type:size}
 .board{
-  --bw:min(100%,540px,calc(100dvh - 345px));
-  width:var(--bw);min-width:min(100%,256px);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));grid-template-rows:repeat(var(--n,9),minmax(0,1fr));
+  --bw:min(100cqw,100cqh,540px);
+  width:var(--bw);height:var(--bw);flex:none;display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));grid-template-rows:repeat(var(--n,9),minmax(0,1fr));
   gap:1px;padding:1px;background:var(--bd-line);border:2.5px solid var(--ink);border-radius:8px;overflow:hidden;container-type:inline-size;position:relative;
   touch-action:manipulation;
 }
-.app.n11 .board{--bw:min(100%,540px,calc(100dvh - 335px))}
 @media (max-width:360px){.app.n11 .stage{margin-left:-4px;margin-right:-4px}}
 .board:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
 .board .row{display:contents}
@@ -122,7 +127,7 @@ button.chip:active{background:var(--peer)}
 @keyframes land{from{transform:translateY(-70%) scale(1.3);opacity:0}to{transform:none;opacity:1}}
 .t.drag{position:fixed;inset:auto;z-index:60;pointer-events:none;box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 0 2px var(--hit);transform:scale(1.12)}
 
-.line{min-height:2.7em;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem;line-height:1.3;color:var(--muted)}
+.line{min-height:2.6em;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.88rem;line-height:1.3;color:var(--muted)}
 .line > span{min-width:0;flex:1 1 auto}
 .line b{color:var(--ink);font-weight:600}
 .line .bad{color:var(--miss);font-weight:600}
@@ -147,42 +152,51 @@ button.chip:active{background:var(--peer)}
 .rack.cov .t{background:repeating-linear-gradient(45deg,var(--tile-edge) 0 4px,var(--tile) 4px 8px);color:transparent}
 .rack.cov .t i{display:none}
 
-.acts{display:flex;gap:5px;align-items:stretch}
-.act{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;padding:0 1px;border-radius:12px;border:1.5px solid var(--line);background:var(--key);color:var(--ink);cursor:pointer;font-family:var(--ui)}
-.act svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.act span{font-size:.6rem;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:-.01em}
+/* bottom toolbar, like Chess: icon buttons with labels, Play on the right; it sits inside the app's safe-area padding */
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.7fr);gap:4px;align-items:stretch;flex:none}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 0;border-radius:10px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-family:var(--ui);min-width:0}
+.act svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.act span{font-size:.72rem;font-weight:500;line-height:1;white-space:nowrap}
 .act:active{background:var(--peer)}
-.act:disabled{opacity:.4;cursor:default}
-.act.play{flex:1.55 1 0;background:var(--ink);color:var(--paper);border-color:var(--ink);font-family:var(--hand);font-size:1.3rem;flex-direction:row;gap:6px}
+.act:disabled{opacity:.35;cursor:default}
+.act.play{background:var(--ink);color:var(--paper);border-radius:999px;font-family:var(--hand);flex-direction:row;gap:6px;margin:3px 0}
+.act.play:active{opacity:.85}
 .act.play span{font-family:var(--hand);font-size:1.3rem;font-weight:400;letter-spacing:0}
 .act.play:disabled{opacity:.35}
+@media (max-height:560px){.act span{display:none}.act{min-height:42px}}
 .act.shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
-.overbar{display:flex;gap:8px}
+.overbar{display:flex;gap:8px;flex:none}
+.overbar[hidden],.acts[hidden]{display:none}
 .overbar .btn{flex:1}
 #endBtns{display:flex;flex-direction:column;gap:10px}
 #endBtns .row .btn.small{flex:1 1 0;padding:6px 8px;white-space:normal;line-height:1.1;font-size:1.05rem}
 
-/* setup card */
+/* inline card (Practice, and Match when no game is in progress) */
 #setup{display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;border-radius:16px;background:var(--sheet);border:1px solid var(--line)}
 #setup h2{font-family:var(--hand);font-weight:400;font-size:1.7rem;margin:0;line-height:1.05}
 #setup p{margin:0;color:var(--muted);line-height:1.4;font-size:.92rem}
-.sizes{display:flex;flex-direction:column;gap:5px}
-.sizes .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.sizes .seg button{border:0;background:transparent;border-radius:9px;padding:7px 2px;font-weight:600;font-size:.9rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
-.sizes .seg button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#setup .sizes small{color:var(--muted);font-size:.8rem;line-height:1.3}
-.levels{display:flex;flex-direction:column;gap:6px}
-.levels button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--key);cursor:pointer;color:var(--ink)}
-.levels button b{font-weight:600}
-.levels button small{color:var(--muted);font-size:.8rem;line-height:1.3}
-.levels button[aria-pressed="true"]{border-color:var(--hit);box-shadow:inset 0 0 0 1px var(--hit)}
-.names{display:grid;grid-template-columns:1fr;gap:8px}
-.names label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:600}
-.names input{font:inherit;font-size:1rem;color:var(--ink);background:var(--key);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;-webkit-user-select:text;user-select:text;min-width:0}
-.names input:focus{outline:2px solid var(--hit);outline-offset:1px}
 .setup-r{display:flex;gap:8px;flex-wrap:wrap}
 .setup-r .btn{flex:1 1 auto}
+.seg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.seg2 button,.seg4 button{border:0;background:transparent;border-radius:9px;padding:7px 2px;font-weight:600;font-size:.9rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15}
+.seg2 button[aria-pressed="true"],.seg4 button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg4 small{font-family:var(--mono);font-weight:500;font-size:.68rem}
+.fine{color:var(--muted);font-size:.8rem;line-height:1.3}
+#newSheet .panel{gap:12px}
+#newSheet .label{margin-bottom:-6px}
+#newSheet .fine{margin-top:-6px}
+.sizes{display:flex;flex-direction:column;gap:5px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.names label{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:600;min-width:0}
+.names input{font:inherit;font-size:1rem;color:var(--ink);background:var(--key);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;-webkit-user-select:text;user-select:text;min-width:0;width:100%}
+.names input:focus{outline:2px solid var(--hit);outline-offset:1px}
+.contbtns{display:flex;flex-direction:column;gap:6px}
+.contbtns button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;padding:9px 12px;border-radius:12px;border:1.5px dashed var(--line);background:var(--key);cursor:pointer;color:var(--ink)}
+.contbtns b{font-weight:600}
+.contbtns small{color:var(--muted);font-size:.8rem}
+.btn.armed{background:var(--miss);border-color:var(--miss);color:#fff}
 
 .cover{position:fixed;inset:0;z-index:30;background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;display:flex;align-items:center;justify-content:center;padding:24px}
 .cover .cv{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:420px}
@@ -259,18 +273,20 @@ button.chip:active{background:var(--peer)}
     <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
     <h1>Pebble</h1>
     <div class="icons">
-      <button class="icon" id="histBtn" type="button" aria-label="Move history"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg></button>
       <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
       <button class="icon" id="statsBtn" type="button" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+      <button class="icon" id="histBtn" type="button" aria-label="Move history"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg></button>
+      <button class="btn small" id="newBtn" type="button" aria-label="New game">New</button>
     </div>
   </header>
 
   <div class="mode" id="mode" role="group" aria-label="Game mode">
-    <button type="button" data-m="cpu" aria-pressed="true" aria-label="Play the computer">Computer</button>
-    <button type="button" data-m="pass" aria-pressed="false" aria-label="Pass and play with a friend">Friends</button>
     <button type="button" data-m="daily" aria-pressed="false" aria-label="Daily game"><span>Daily</span><small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false" aria-label="Practice games, unlimited">Practice</button>
+    <button type="button" data-m="match" aria-pressed="true" aria-label="Match: your game against the computer or a friend">Match</button>
   </div>
+
+  <div class="player" id="player" hidden></div>
 
   <section id="setup" hidden></section>
 
@@ -279,9 +295,9 @@ button.chip:active{background:var(--peer)}
     <div class="stage"><div class="board" id="board" role="grid" aria-label="Pebble board, 9 by 9" data-dir="h" data-n="9"></div></div>
     <div class="line" id="line" aria-live="polite"></div>
     <div class="rack" id="rack" role="group" aria-label="Your tiles"></div>
-    <div class="acts" id="acts"></div>
-    <div class="overbar" id="overbar" hidden></div>
   </section>
+  <div class="acts" id="acts"></div>
+  <div class="overbar" id="overbar" hidden></div>
 </div>
 
 <div class="cover" id="cover" hidden><div class="cv"><button type="button" id="coverBtn"><h2 id="coverH"></h2><p id="coverP"></p><span class="tap">Tap to show your tiles</span></button><a class="back" href="index.html">Back to all games</a></div></div>
@@ -312,8 +328,8 @@ button.chip:active{background:var(--peer)}
     </div>
     <h3>Stuck?</h3>
     <ul>
-      <li><b>Exchange</b> throws back any tiles for new ones (only while the bag still holds 7 or more) and ends your turn. <b>Pass</b> skips your turn. Both are in the buttons under the rack.</li>
-      <li><b>Show a play</b> (against the computer, in the daily and in practice) reveals one of the best plays on the board. It counts in your stats. The bag count above the board opens the <b>unseen tiles</b>: every tile you haven't seen yet, which is handy for planning.</li>
+      <li><b>Exchange</b> (in the toolbar under the rack) throws back any tiles for new ones, only while the bag still holds 7 or more, and ends your turn. <b>Pass</b> skips your turn; it is under <b>More</b>.</li>
+      <li><b>Show a play</b> (against the computer under <b>More</b>; the <b>Hint</b> button in the daily and in practice) reveals one of the best plays on the board. It counts in your stats. The bag count above the board opens the <b>unseen tiles</b> (also under More): every tile you haven't seen yet, which is handy for planning. The list icon at the top shows the moves so far.</li>
     </ul>
     <h3>The end</h3>
     <ul>
@@ -322,13 +338,35 @@ button.chip:active{background:var(--peer)}
     </ul>
     <h3>Modes</h3>
     <ul>
-      <li><b>Board sizes</b>: vs Computer and Pass &amp; play can use a <b>9 × 9</b> bed (a quick game) or an <b>11 × 11</b> bed (longer, about 25 turns, with more bag tiles and more premium squares). The Daily and Practice are always 9 × 9.</li>
-      <li><b>vs Computer</b>: four levels, Easy to Expert. <b>Pass &amp; play</b>: two players on one device; a cover screen hides each rack between turns.</li>
+      <li><b>Board sizes</b>: a Match can use a <b>9 × 9</b> bed (a quick game) or an <b>11 × 11</b> bed (longer, about 25 turns, with more bag tiles and more premium squares). The Daily and Practice are always 9 × 9.</li>
+      <li><b>Match</b> (the third tab) is your game against the computer or a friend. The <b>New</b> button picks which: <b>Against the computer</b> has four levels, Easy to Expert, and shows your record at each; <b>Two players</b> shares one device, and a cover screen hides each rack between turns. The Match tab always picks up the one you played last, and the other waits under <b>Continue</b> in the New game sheet. Tap the title for Resign, Restart (same setup) and New game.</li>
       <li><b>Daily</b>: the same tiles for everyone, just you and <b>10 turns</b>, no exchanging and no penalty at the end. Try to beat the day's <b>target</b>, which is what the Expert computer scores from the same tiles. Words flagged <b>rare</b> are valid but uncommon.</li>
       <li><b>Practice</b>: the same as the Daily, but as many games as you like, each with a new set of tiles and its own target. <b>Past dailies</b> replays an earlier day's tiles. Practice never changes your daily streak.</li>
     </ul>
     <p class="tiny">Word list: SCOWL by Kevin Atkinson. Word frequency data: wordfreq by Robyn Speer (CC BY-SA 4.0).</p>
     <button class="btn primary" id="helpClose" type="button">Got it</button>
+  </div>
+</div>
+
+<div class="sheet bs" id="newSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="newTitle">
+    <h2 id="newTitle">New game</h2>
+    <div class="seg2" id="kindSeg" role="group" aria-label="Who to play"><button type="button" data-v="cpu">Against the computer</button><button type="button" data-v="pass">Two players</button></div>
+    <div id="cpuOpts" style="display:flex;flex-direction:column;gap:12px">
+      <div class="label">Level · your record won–drawn–lost</div>
+      <div class="seg4" id="levels" role="group" aria-label="Computer level"></div>
+      <p class="fine" id="levelNote"></p>
+    </div>
+    <div id="passOpts" style="display:flex;flex-direction:column;gap:12px">
+      <div class="names"><label>Player 1<input id="n0" maxlength="14" autocomplete="off"></label><label>Player 2<input id="n1" maxlength="14" autocomplete="off"></label></div>
+      <p class="fine">Pass the phone between turns: a cover screen hides each rack.</p>
+    </div>
+    <div class="sizes"><div class="label">Board size</div><div class="seg2" id="sizes" role="group" aria-label="Board size"></div><p class="fine">11×11: a longer game, about 25 turns.</p></div>
+    <div class="contbtns" id="contBtns"></div>
+    <button class="btn primary" id="newGo" type="button">Start game</button>
+    <p class="fine" id="newWarn" hidden></p>
+    <button class="btn" id="newCancel" type="button">Back to current game</button>
+    <a class="btn homebtn" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Back to all games</a>
   </div>
 </div>
 
@@ -439,7 +477,10 @@ const PREM_LAB = { DL: '2L', TL: '3L', DW: '2W', TW: '3W' };
 const PREM_SYM = { DL: 'b-leaf', TL: 'b-leaf2', DW: 'b-bloom', TW: 'b-bloom8' };
 
 // ---------- state ----------
-let mode = store.get('bramble-mode', 'cpu'); if (!KEYS[mode]) mode = 'cpu';
+let mode = store.get('bramble-mode', 'cpu'); if (!KEYS[mode]) mode = 'cpu';   // the slot in play: 'cpu', 'pass', 'daily' or 'practice' (the top bar shows cpu and pass together as Match)
+const isMatch = m => m === 'cpu' || m === 'pass';
+const tabOf = m => isMatch(m) ? 'match' : m;
+let lastMatch = isMatch(mode) ? mode : store.get('bramble-last-match', 'cpu'); if (!isMatch(lastMatch)) lastMatch = 'cpu';   // which match (computer or two players) the Match tab resumes
 let hubDaily = false;   // opened from the hub with ?daily: if today's daily is finished, show its results straight away
 { const q = new URLSearchParams(location.search); if (q.has('daily')){ mode = 'daily'; hubDaily = true; } if ([...q.keys()].length) history.replaceState(null, '', location.pathname); }
 let level = store.get('bramble-level', 'casual'); if (!B.LEVELS.includes(level)) level = 'casual';
@@ -534,18 +575,23 @@ function save(){
   const pend = []; R.forEach((x, i) => { if (x.at >= 0) pend.push({ i, at: x.at, letter: x.letter }); });
   G.pend = pend; G.orders[me()] = R.map(x => x.ch);
   store.set(KEYS[G.mode], G);
+  if (isMatch(G.mode)){ lastMatch = G.mode; store.set('bramble-last-match', G.mode); }
 }
 function discardSave(m){ store.del(KEYS[m]); }
 
 // ---------- starting and loading games ----------
 function freshOrders(S){ return S.racks.map(() => []); }
+function playingMatch(k){ mode = lastMatch = k; store.set('bramble-mode', k); store.set('bramble-last-match', k); }
 function startCpu(lv, sz = size){
-  level = lv; store.set('bramble-level', lv);
+  if (G && isMatch(G.mode) && !G.S.over) save();   // a game in the other slot stays saved
+  level = lv; store.set('bramble-level', lv); playingMatch('cpu');
   const human = Math.random() < .5 ? 0 : 1, S = B.newGame({ players: 2, size: sz });
   G = { v: 1, mode: 'cpu', S, level: lv, human, names: human === 0 ? ['You', 'Computer'] : ['Computer', 'You'], hints: 0, orders: freshOrders(S), pend: [], recorded: false };
   afterLoad(true);
 }
 function startPass(nm, sz = size){
+  if (G && isMatch(G.mode) && !G.S.over) save();
+  playingMatch('pass');
   names = nm; store.set('bramble-names', names);
   const S = B.newGame({ players: 2, size: sz });
   G = { v: 1, mode: 'pass', S, names: nm.slice(), hints: 0, orders: freshOrders(S), pend: [], recorded: false };
@@ -561,7 +607,7 @@ function startPractice(seed, replay){
   G = { v: 1, mode: 'practice', S, replay: replay == null ? null : replay, names: ['You'], hints: 0, orders: freshOrders(S), pend: [], done: false, recorded: false };
   afterLoad(true);
 }
-function loadGame(m){
+function tryLoad(m){   // puts the saved game of this slot in G (or null)
   const raw = store.get(KEYS[m], null); G = null;
   if (raw && raw.S && raw.mode === m){
     try{
@@ -572,6 +618,20 @@ function loadGame(m){
       if (m === 'cpu'){ if (!B.LEVELS.includes(G.level)) G.level = 'casual'; }
     }catch(e){ G = null; if (m !== 'daily') discardSave(m); }
   }
+}
+// a game in progress in a match slot that is not the one on screen (for "Continue ..." in the New game sheet), or null
+function peekSave(k){
+  const raw = store.get(KEYS[k], null); if (!raw || !raw.S || raw.mode !== k) return null;
+  try{ const S = B.deserialize(raw.S); return S.over ? null : { raw, S }; }catch(e){ return null; }
+}
+function loadMatch(){   // the Match tab: the match played last, else the other one, else nothing yet
+  for (const k of [lastMatch, lastMatch === 'cpu' ? 'pass' : 'cpu']){ tryLoad(k); if (G){ playingMatch(k); break; } }
+  if (!G) mode = lastMatch;
+  afterLoad(false);
+}
+function loadGame(m){
+  if (isMatch(m)) return loadMatch();
+  tryLoad(m);
   if (!G && m === 'daily') startDaily(dayIndex()); else afterLoad(false);
 }
 function afterLoad(isNew){
@@ -775,7 +835,17 @@ function doPass(){
 function openSheet(id){ document.querySelectorAll('.sheet.bs').forEach(s => s.hidden = s.id !== id); }
 function closeSheets(silent){ document.querySelectorAll('.sheet.bs').forEach(s => s.hidden = true); }
 document.querySelectorAll('.sheet.bs').forEach(s => s.addEventListener('click', e => { if (e.target === s){ s.id === 'blankSheet' ? cancelBlank() : closeSheets(); } }));
-['helpClose', 'moreClose', 'unClose', 'histClose', 'statsClose'].forEach(id => $(id).addEventListener('click', () => closeSheets()));
+['helpClose', 'moreClose', 'unClose', 'histClose', 'statsClose', 'newCancel'].forEach(id => $(id).addEventListener('click', () => closeSheets()));
+// Escape closes the sheet on top, the same as its own Close / Cancel button. And whatever else hides a sheet (the browser's Back gesture, say) gets the same clean-up.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || (window.GameNav && GameNav.isOpen)) return;
+  const open = [...document.querySelectorAll('.sheet.bs')].find(s => !s.hidden); if (!open) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  open.id === 'blankSheet' ? cancelBlank() : closeSheets();
+});
+function sheetHidden(id){ if (id === 'blankSheet' && blankFor) cancelBlank(); else if (id === 'newSheet') disarmNew(); }
+const sheetObs = new MutationObserver(ms => ms.forEach(m => { if (m.target.hidden) sheetHidden(m.target.id); }));
+document.querySelectorAll('.sheet.bs').forEach(sh => sheetObs.observe(sh, { attributes: true, attributeFilter: ['hidden'] }));
 function confirmBox(title, text, ok, fn){
   $('confTitle').textContent = title; $('confText').textContent = text; $('confGo').textContent = ok;
   $('confGo').onclick = () => { closeSheets(); fn(); }; openSheet('confirmSheet');
@@ -784,14 +854,12 @@ $('confNo').addEventListener('click', () => closeSheets());
 
 function openMore(){
   if (!G) return;
-  const hintOK = G.mode !== 'pass', canPass = canAct(), last6 = G.S.passes >= 5;
+  const canPass = canAct(), last6 = G.S.passes >= 5;
+  // Show a play lives here only against the computer; in the Daily and Practice it is the Hint button on the toolbar, and Exchange is on the toolbar too
   $('moreMenu').innerHTML = `
     <button type="button" data-a="pass"${canPass ? '' : ' disabled'}><b>Pass</b><small>${!canPass ? 'Not available right now.' : last6 ? 'Score nothing. This is the sixth scoreless turn in a row, so the game ends.' : 'Skip your turn and score nothing.'}</small></button>
-    ${hintOK ? `<button type="button" data-a="hint"${canPass ? '' : ' disabled'}><b>Show a play</b><small>Reveals one of the best plays. Counts in your stats.</small></button>` : ''}
-    ${!solo(G) ? `<button type="button" data-a="ex"${canPass && G.S.bag.length >= RACK ? '' : ' disabled'}><b>Exchange tiles</b><small>${G.S.bag.length >= RACK ? 'Swap tiles for new ones and end your turn.' : 'Not with fewer than 7 tiles in the bag.'}</small></button>` : ''}
-    <button type="button" data-a="un"><b>Unseen tiles</b><small>Every tile you haven't seen yet.</small></button>
-    <button type="button" data-a="hist"><b>Move history</b><small>Words and scores so far.</small></button>
-    <button type="button" data-a="help"><b>How to play</b><small>Rules, scoring and the word list.</small></button>`;
+    ${G.mode === 'cpu' ? `<button type="button" data-a="hint"${canPass ? '' : ' disabled'}><b>Show a play</b><small>Reveals one of the best plays. Counts in your stats.</small></button>` : ''}
+    <button type="button" data-a="un"><b>Unseen tiles</b><small>Every tile you haven't seen yet.</small></button>`;
   openSheet('moreSheet');
 }
 $('moreMenu').addEventListener('click', e => {
@@ -801,10 +869,7 @@ $('moreMenu').addEventListener('click', e => {
     confirmBox(last6 ? 'Pass and end the game?' : 'Pass this turn?', last6 ? `This is the sixth turn in a row without a play, so the game ends${G.S.daily ? ' (no penalty in the daily)' : ''}.` : G.S.daily ? 'You score nothing. Six turns in a row without a play end the game, with no penalty.' : 'You score nothing. Six scoreless turns in a row (passes or exchanges) end the game.', 'Pass', doPass);
   }
   else if (a === 'hint') showHint();
-  else if (a === 'ex') openExchange();
   else if (a === 'un') openUnseen();
-  else if (a === 'hist') openHistory();
-  else if (a === 'help') openSheet('helpSheet');
 });
 
 function openUnseen(){
@@ -941,10 +1006,10 @@ const ICON = {
   hint: '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0012 3z"/></svg>',
 };
 function drawActs(){
-  const el = $('acts'), ob = $('overbar'); if (!G){ el.innerHTML = ''; return; }
+  const el = $('acts'), ob = $('overbar'); if (!G){ el.innerHTML = ''; el.hidden = ob.hidden = true; return; }
   const over = G.S.over; el.hidden = over; ob.hidden = !over;
   if (over){
-    ob.innerHTML = `<button class="btn primary" type="button" id="obRes">Results</button><button class="btn" type="button" id="obNew">${G.mode === 'daily' ? 'Stats' : 'New game'}</button>`;
+    ob.innerHTML = `<button class="btn primary" type="button" id="obRes">Results</button><button class="btn" type="button" id="obNew">${G.mode === 'daily' ? 'Stats' : isMatch(G.mode) ? 'New game…' : 'New game'}</button>`;
     return;
   }
   const ok = canAct(), n = placements().length, np = noPlays(), label = np ? 'Pass' : preview && preview.ok ? `Play ${preview.score}` : 'Play';
@@ -954,7 +1019,7 @@ function drawActs(){
   el.innerHTML = `<button class="act" type="button" id="aShuf" aria-label="Shuffle your tiles"${ok ? '' : ' disabled'}>${ICON.shuffle}<span>Shuffle</span></button>
     <button class="act" type="button" id="aRec" aria-label="Take all tiles back"${ok && R.some(x => x.at >= 0) ? '' : ' disabled'}>${ICON.recall}<span>Recall</span></button>
     ${swap}
-    <button class="act" type="button" id="aMore" aria-label="More: pass, hint, unseen tiles, history"${covered ? ' disabled' : ''}>${ICON.more}<span>More</span></button>
+    <button class="act" type="button" id="aMore" aria-label="More: pass, unseen tiles${G.mode === 'cpu' ? ', show a play' : ''}"${covered ? ' disabled' : ''}>${ICON.more}<span>More</span></button>
     <button class="act play" type="button" id="aPlay" aria-label="${np ? 'Pass this turn: no plays left' : n && preview && preview.ok ? 'Play this word for ' + preview.score + ' points' : 'Play'}"${ok && (n || np) ? '' : ' disabled'}><span>${label}</span></button>`;
 }
 $('acts').addEventListener('click', e => {
@@ -963,21 +1028,23 @@ $('acts').addEventListener('click', e => {
 });
 $('overbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'obRes') openEnd(); else if (G.mode === 'daily') openStats(); else if (G.mode === 'practice'){ closeSheets(); startPractice(); } else { discardSave(G.mode); G = null; render(); }
+  if (b.id === 'obRes') openEnd(); else if (G.mode === 'daily') openStats(); else if (G.mode === 'practice'){ closeSheets(); startPractice(); } else openNew();
 });
 
-const sizePick = () => `<div class="sizes"><div class="seg" id="sizes" role="group" aria-label="Board size">${[9, 11].map(n => `<button type="button" data-sz="${n}" aria-pressed="${n === size}">${n}×${n}</button>`).join('')}</div><small>11×11: a longer game, about 25 turns.</small></div>`;
 const cpuRec = (st, sz) => (sz === 11 ? st.cpu11 : st.cpu) || {};
+const nn = n => n === 11 ? '11×11' : '9×9';
+const matchName = g => g.mode === 'cpu' ? 'Computer' : `${g.names[0]} vs ${g.names[1]}`;
+// "Continue ..." buttons for a game in progress in the other match slot (the one not on screen)
+function contHTML(){
+  return ['cpu', 'pass'].filter(k => !(G && G.mode === k && !G.S.over)).map(k => {
+    const pk = peekSave(k); if (!pk) return '';
+    const g = pk.raw, n = pk.S.history.length, info = `${k === 'cpu' ? B.LEVEL_NAMES[B.LEVELS.includes(g.level) ? g.level : 'casual'] + ' · ' : ''}${nn(pk.S.size)} · ${n ? n + ' move' + (n > 1 ? 's' : '') + ' played' : 'not started'}`;
+    return `<button type="button" data-cont="${k}"><b>Continue ${k === 'cpu' ? 'your game vs Computer' : esc((g.names || ['Player 1', 'Player 2'])[0]) + ' vs ' + esc((g.names || ['Player 1', 'Player 2'])[1])}</b><small>${info}</small></button>`;
+  }).join('');
+}
 function drawSetup(){
   const el = $('setup');
-  if (mode === 'cpu'){
-    const s = cpuRec(stats(), size)[level] || { w: 0, l: 0, d: 0 }, bs = size === 11 ? ' on 11×11' : '';
-    el.innerHTML = `<h2>Play the computer</h2><p>Pick a level. Who plays first is chosen at random.</p>
-      <div class="levels" id="levels" role="group" aria-label="Computer level">${B.LEVELS.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === level}"><b>${B.LEVEL_NAMES[l]}</b><small>${LEVEL_NOTE[l]}</small></button>`).join('')}</div>
-      ${sizePick()}
-      <p id="rec">${s.w + s.l + s.d ? `Your record at ${B.LEVEL_NAMES[level]}${bs}: ${s.w} won, ${s.l} lost, ${s.d} drawn.` : `No ${B.LEVEL_NAMES[level]} games${bs} yet.`}</p>
-      <div class="setup-r"><button class="btn primary" type="button" id="goCpu">Start game</button><button class="btn" type="button" id="goHelp">How to play</button></div>`;
-  } else if (mode === 'practice'){
+  if (mode === 'practice'){
     const td = dayIndex(), res = dailyResults();
     let past = '';
     if (pastOpen){
@@ -987,27 +1054,70 @@ function drawSetup(){
     }
     el.innerHTML = `<h2>Practice</h2><p>The Daily as often as you like: just you, 10 turns, no exchanging, and a target to beat. Every new game has fresh tiles. Practice never touches your daily streak.</p>
       <div class="setup-r"><button class="btn primary" type="button" id="goPractice">New game</button><button class="btn" type="button" id="goPast" aria-expanded="${pastOpen}">Past dailies</button></div>
-      ${past}<p id="rec">${practiceLine()}</p>
-      <div class="setup-r"><button class="btn" type="button" id="goHelp">How to play</button></div>`;
-  } else {
-    el.innerHTML = `<h2>Pass and play</h2><p>Two players share one device. After each turn a cover screen hides the tiles until the next player taps it.</p>
-      <div class="names"><label>Player 1<input id="n0" maxlength="14" autocomplete="off" value="${esc(names[0] || 'Player 1')}"></label><label>Player 2<input id="n1" maxlength="14" autocomplete="off" value="${esc(names[1] || 'Player 2')}"></label></div>
-      ${sizePick()}
-      <div class="setup-r"><button class="btn primary" type="button" id="goPass">Start game</button><button class="btn" type="button" id="goHelp">How to play</button></div>`;
+      ${past}<p id="rec">${practiceLine()}</p>`;
+  } else {   // Match, with nothing in progress
+    el.innerHTML = `<h2>Play a match</h2><p>A game against the computer, or two players sharing this device. Your match waits here while you try the Daily or Practice.</p>
+      <div class="contbtns">${contHTML()}</div>
+      <div class="setup-r"><button class="btn primary" type="button" id="goNew">New game</button></div>`;
   }
 }
 $('setup').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.l){ level = b.dataset.l; store.set('bramble-level', level); drawSetup(); }
-  else if (b.dataset.sz){ size = +b.dataset.sz === 11 ? 11 : 9; store.set('bramble-size', size); if (mode === 'pass' && $('n0')) names = [$('n0').value, $('n1').value]; drawSetup(); }
-  else if (b.id === 'goCpu') startCpu(level);
-  else if (b.id === 'goPass'){ const f = i => ($('n' + i).value.trim() || 'Player ' + (i + 1)).slice(0, 14); let a = f(0), c = f(1); if (a.toLowerCase() === c.toLowerCase()) c = c + ' 2'; startPass([a, c]); }
+  if (b.id === 'goNew') openNew();
+  else if (b.dataset.cont) continueMatch(b.dataset.cont);
   else if (b.id === 'goPractice') startPractice();
   else if (b.id === 'goPast'){ pastOpen = !pastOpen; drawSetup(); }
   else if (b.dataset.pd !== undefined){ const d = +b.dataset.pd; pastOpen = false; startPractice(B.dailySeed(d), d); }
-  else if (b.id === 'goHelp') openSheet('helpSheet');
 });
 let pastOpen = false;
+
+// ---------- the New game sheet (header New button, the title menu, the end sheet) ----------
+let newKind = 'cpu', newArmT = 0, newArmed = false;
+const liveMatch = () => !!G && isMatch(G.mode) && !G.S.over;
+function disarmNew(){ clearTimeout(newArmT); newArmed = false; const b = $('newGo'); if (b){ b.classList.remove('armed'); b.textContent = 'Start game'; } }
+function openNew(){
+  newKind = liveMatch() ? G.mode : (store.get('bramble-new-kind', null) || lastMatch); if (!isMatch(newKind)) newKind = 'cpu';
+  const nm = liveMatch() && G.mode === 'pass' ? G.names : names;
+  $('n0').value = nm[0] || 'Player 1'; $('n1').value = nm[1] || 'Player 2';
+  drawNew(); openSheet('newSheet');
+}
+function drawNew(){
+  disarmNew();
+  const st = stats();
+  [...$('kindSeg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === newKind));
+  $('cpuOpts').hidden = newKind !== 'cpu'; $('passOpts').hidden = newKind !== 'pass';
+  $('levels').innerHTML = B.LEVELS.map(l => { const r = cpuRec(st, size)[l] || { w: 0, l: 0, d: 0 }; return `<button type="button" data-l="${l}" aria-pressed="${l === level}" aria-label="${B.LEVEL_NAMES[l]}, ${r.w} won, ${r.d} drawn, ${r.l} lost on ${nn(size)}"><b>${B.LEVEL_NAMES[l]}</b><small>${r.w}–${r.d}–${r.l}</small></button>`; }).join('');
+  $('levelNote').textContent = LEVEL_NOTE[level] + ' Who plays first is chosen at random.';
+  $('sizes').innerHTML = [9, 11].map(n => `<button type="button" data-sz="${n}" aria-pressed="${n === size}">${n}×${n}</button>`).join('');
+  $('contBtns').innerHTML = contHTML(); $('contBtns').hidden = !$('contBtns').innerHTML;
+  const old = peekSave(newKind), warn = $('newWarn');
+  warn.hidden = !(old && old.S.history.length);
+  if (!warn.hidden) warn.textContent = `Starting a new game replaces your ${newKind === 'cpu' ? 'game against the computer' : 'two-player game'}. No result is recorded for it.`;
+  $('newCancel').textContent = liveMatch() ? 'Back to current game' : 'Cancel';
+}
+function startFromSheet(){
+  const old = peekSave(newKind);
+  if (old && old.S.history.length && !newArmed){   // replacing a game that has moves in it: a second tap confirms
+    newArmed = true; $('newGo').classList.add('armed'); $('newGo').textContent = 'Tap again to replace it'; newArmT = setTimeout(disarmNew, 4000); return;
+  }
+  disarmNew(); store.set('bramble-new-kind', newKind); closeSheets();
+  if (newKind === 'cpu') startCpu(level);
+  else { const f = i => ($('n' + i).value.trim() || 'Player ' + (i + 1)).slice(0, 14); let a = f(0), c = f(1); if (a.toLowerCase() === c.toLowerCase()) c = c + ' 2'; startPass([a, c]); }
+}
+function continueMatch(k){
+  if (G) save();
+  closeSheets(); playingMatch(k); tryLoad(k); afterLoad(false);
+}
+$('newSheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v){ newKind = b.dataset.v; drawNew(); }
+  else if (b.dataset.l){ level = b.dataset.l; store.set('bramble-level', level); drawNew(); }
+  else if (b.dataset.sz){ size = +b.dataset.sz === 11 ? 11 : 9; store.set('bramble-size', size); drawNew(); }
+  else if (b.dataset.cont) continueMatch(b.dataset.cont);
+  else if (b.id === 'newGo') startFromSheet();
+});
+['n0', 'n1'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); startFromSheet(); } }));
+$('newBtn').addEventListener('click', openNew);
 // your finished dailies by day index: {day: {s: score, t: target}}. Kept in the stats; today's save is added in case it is not there yet.
 function dailyResults(){
   const o = Object.assign({}, stats().dailyLog || {}), d = store.get(KEYS.daily, null);
@@ -1029,22 +1139,34 @@ $('coverBtn').addEventListener('click', () => { covered = false; render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'pass' && !G.S.over && !covered){ covered = true; render(); } });
 
 function syncMode(){
-  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  const t = tabOf(mode);
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === t));
   $('dayNo').textContent = '#' + (dayIndex() + 1);
-  $('mode').children[2].setAttribute('aria-label', 'Daily game, number ' + (dayIndex() + 1));
+  $('mode').children[0].setAttribute('aria-label', 'Daily game, number ' + (dayIndex() + 1));
+  $('newBtn').hidden = t !== 'match'; $('histBtn').hidden = !G;
+}
+function drawPlayer(){   // who or what you are playing, as in Chess
+  const el = $('player'); if (!G){ el.hidden = true; el.innerHTML = ''; return; }
+  const sz = nn(G.S.size);
+  el.hidden = false;
+  el.innerHTML = G.mode === 'cpu' ? `<b>Computer</b> <span>· ${B.LEVEL_NAMES[G.level]} · ${sz}</span>`
+    : G.mode === 'pass' ? `<b>${esc(G.names[0])} vs ${esc(G.names[1])}</b> <span>· ${sz}</span>`
+    : G.mode === 'daily' ? `<b>Daily No. ${G.day + 1}</b> <span>· everyone gets the same tiles</span>`
+    : G.replay != null ? `<b>Past daily No. ${G.replay + 1}</b> <span>· practice replay</span>` : `<b>Practice</b> <span>· fresh tiles, beat the target</span>`;
 }
 function render(){
   syncMode(); if (G) syncSize(); document.querySelector('.app').classList.toggle('n11', !!G && N === 11);
   const inGame = !!G;
-  $('setup').hidden = inGame; $('play').hidden = !inGame;
-  if (!inGame){ drawSetup(); renderCover(); return; }
+  $('setup').hidden = inGame; $('play').hidden = !inGame; drawPlayer();
+  if (!inGame){ drawSetup(); drawActs(); renderCover(); return; }
   drawScores(); drawBoard(); drawRack(); drawLine(); drawActs(); renderCover();
 }
-function setMode(m){
-  if (m === mode) return;
+function setMode(m){   // the top bar: 'daily', 'practice' or 'match'
+  if (m === tabOf(mode)){ if (m === 'match' && !G && !anySheet()) openNew(); return; }
   if (G) save();
-  closeSheets(); mode = m; store.set('bramble-mode', m);
-  loadGame(m);
+  closeSheets(); tok++; mode = m === 'match' ? lastMatch : m; store.set('bramble-mode', mode);
+  loadGame(mode);
+  if (m === 'match' && !G) openNew();
 }
 $('mode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setMode(b.dataset.m); });
 
@@ -1150,10 +1272,7 @@ function openEnd(){
     const rareBy = new Map(); H.forEach(h => { if (h.type === 'play') h.words.forEach(x => { if (B.dict().isRare(x)){ if (!rareBy.has(x)) rareBy.set(x, []); if (!rareBy.get(x).includes(h.p)) rareBy.get(x).push(h.p); } }); });
     const rare = [...rareBy].map(([x, ps]) => `${wordChip(x)}<span class="muted">(${ps.map(pname).map(esc).join(', ')})</span>`);
     body += rare.length ? `<p>Rare words played: ${rare.join(' ')}</p>` : '';
-    const others = ['cpu', 'pass', 'daily'].filter(m => m !== G.mode), MN = { cpu: 'vs Computer', pass: 'Pass & play', daily: 'Daily' };
-    btns = `<div class="row"><button class="btn primary" type="button" id="eAgain">Play again</button>${G.mode === 'cpu' ? '<button class="btn" type="button" id="eLevel">Change level</button>' : '<button class="btn" type="button" id="eNames">Change players</button>'}</div>
-      <div class="label" style="margin:2px 0 -6px">New mode</div>
-      <div class="row">${others.map(m => `<button class="btn small" type="button" data-mode="${m}">${MN[m]}</button>`).join('')}</div>
+    btns = `<div class="row"><button class="btn primary" type="button" id="eAgain">Play again</button><button class="btn" type="button" id="eNewG">New game…</button></div>
       <div class="row"><button class="btn small" type="button" id="eBoard">Look at the board</button></div>`;
   }
   $('endTitle').textContent = title; $('endSub').innerHTML = sub; $('endBody').innerHTML = body; $('endBtns').innerHTML = btns;
@@ -1170,9 +1289,8 @@ $('endSheet').addEventListener('click', e => {
   else if (b.id === 'eBoard') closeSheets();
   else if (b.id === 'eNew'){ closeSheets(); startPractice(); }
   else if (b.id === 'ePast'){ closeSheets(); pastOpen = true; discardSave('practice'); tok++; G = null; render(); }
-  else if (b.id === 'eAgain'){ closeSheets(); G.mode === 'cpu' ? startCpu(G.level, G.S.size) : startPass(G.names.slice(), G.S.size); }
-  else if (b.id === 'eLevel' || b.id === 'eNames'){ closeSheets(); G = null; render(); }
-  else if (b.dataset.mode){ closeSheets(); setMode(b.dataset.mode); }
+  else if (b.id === 'eAgain'){ closeSheets(); startSame(G); }
+  else if (b.id === 'eNewG') openNew();
 });
 function shareText(){
   const S = G.S, t = tgt(G), H = S.history, nm = G.mode === 'daily' ? `No. ${G.day + 1}` : G.replay != null ? `No. ${G.replay + 1} (replay)` : 'practice';
@@ -1321,20 +1439,24 @@ store.set('bramble-mode', mode);
 buildBoard();
 syncMode();
 loadGame(mode);
+if (tabOf(mode) === 'match' && !G) openNew();   // nothing in progress: straight to the New game sheet (Escape or Cancel leaves the Play a match card)
 setTimeout(() => { try{ B.dict(); }catch(e){} }, 0);   // decode the word list now, not at the first move
 if (!store.get('bramble-seen-help', false)){ store.set('bramble-seen-help', true); openSheet('helpSheet'); }
 
+const setupName = g => g.mode === 'cpu' ? `${B.LEVEL_NAMES[g.level]} · ${nn(g.S.size)}` : `two players · ${nn(g.S.size)}`;
+function startSame(g){ g.mode === 'cpu' ? startCpu(g.level, g.S.size) : startPass(g.names.slice(), g.S.size); }
 GameNav.init({ id: 'bramble',
-  note: () => !G ? '' : G.mode === 'daily' ? 'Your daily progress is saved.' : 'Your game is saved.',
+  note: () => !G ? '' : G.mode === 'daily' ? 'Your daily progress is saved.' : G.S.over ? '' : 'Your game is saved.',
   actions: () => {
     const a = [];
-    if (G && !G.S.over){
-      if (G.mode === 'cpu') a.push({ icon: 'flag', label: 'Resign', note: 'Counts as a loss.', danger: true, confirm: 'Tap again to resign', run: resign });
-      if (G.mode !== 'daily') a.push({ icon: 'new', label: 'New game', note: 'Throws this game away. No result is recorded.', confirm: 'Tap again for a new game', run: () => { discardSave(G.mode); tok++; G = null; thinking = false; covered = false; render(); } });
+    if (tabOf(mode) === 'match'){
+      const g = G && isMatch(G.mode) ? G : null;
+      if (g && !g.S.over && g.mode === 'cpu' && g.S.history.length) a.push({ icon: 'flag', label: 'Resign', note: 'Counts as a loss against this level.', danger: true, confirm: 'Tap again to resign', run: resign });
+      if (g) a.push({ icon: 'restart', label: g.S.over ? 'Play again' : 'Restart', note: `Same setup: ${setupName(g)}.`, confirm: g.S.over || !g.S.history.length ? false : 'Tap again to restart', run: () => startSame(g) });
+      a.push({ icon: 'new', label: 'New game…', note: 'Choose the computer’s level, the board size, or two players.', run: openNew });
+    } else if (mode === 'practice' && G && !G.S.over){
+      a.push({ icon: 'new', label: 'New game', note: 'Throws this game away. No result is recorded.', confirm: 'Tap again for a new game', run: () => { discardSave(G.mode); tok++; G = null; thinking = false; covered = false; render(); } });
     }
-    if (G && G.S.over) a.push({ icon: 'next', label: 'Results', run: openEnd });
-    a.push({ icon: 'learn', label: 'How to play', run: () => openSheet('helpSheet') });
-    a.push({ icon: 'mode', label: 'Statistics', run: openStats });
     return a;
   } });
 function resign(){

@@ -170,7 +170,7 @@
   </div>
 </div>
 
-<div class="sheet" id="resSheet" hidden>
+<div class="sheet" id="resSheet" data-back="stay" hidden>
   <div class="panel" role="dialog" aria-labelledby="resTitle">
     <h2 id="resTitle"></h2>
     <p id="resSub"></p>
@@ -306,7 +306,7 @@ function showLesson(tk, i, replay){
   if (!pages.length) return startLevel(tk, i);
   lessonsSeen[tk + ':' + i] = 1; store.set('go-trainer-lessons', lessonsSeen);
   LessonView.open({ label: `Lesson · ${t.name}`, title: L.name, pages, figure: f => GoGlossary.figure(f),
-    done: 'Start the drills', skip: replay ? 'Close the lesson' : 'Skip to the drills',
+    done: 'Start the drills', skip: replay ? 'Close the lesson' : 'Skip to the drills', back: replay ? 'skip' : '',
     onDone: () => startLevel(tk, i), onSkip: replay ? () => openLevel(tk, i) : () => startLevel(tk, i) });
 }
 // going into a level from anywhere (the map, Next level, Next group): the lesson first, the first time

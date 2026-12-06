@@ -163,7 +163,7 @@
   </div>
 </div>
 
-<div class="sheet" id="overSheet" hidden>
+<div class="sheet" id="overSheet" data-back="#overLook" hidden>
   <div class="panel" role="dialog" aria-labelledby="overTitle">
     <h2 id="overTitle"></h2>
     <p id="overSub"></p>
@@ -472,6 +472,7 @@ $('startBtn').addEventListener('click', () => { store.set('go-pick', pick); clos
 $('newCancel').addEventListener('click', close);
 $('newBtn').addEventListener('click', openNew);
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && (s.id !== 'newSheet' || (G && !G.over))) close(); }));
+GameNav.sheetClose('newSheet', () => { if (G && !G.over) close(); else return false; }); // Back = tapping the backdrop
 
 // ---------- boot ----------
 engine = mkWorker(); reviewer = mkWorker();
