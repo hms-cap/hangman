@@ -3,9 +3,12 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.14.0',
-  date: '2026-11-27',
+  version: '1.15.0',
+  date: '2026-12-06',
   changes: [
+    { v: '1.15.0', date: '2026-12-06', notes: [
+      'Bramble is now called Pebble. Your games, stats and streak carry over',
+    ] },
     { v: '1.14.0', date: '2026-11-27', notes: [
       'Bramble: new Practice mode, the Daily as often as you like: 10 turns against a target, with fresh tiles every game',
       'Bramble Practice: replay any earlier Daily with the same tiles and target, without touching your streak',

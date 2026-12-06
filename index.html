@@ -254,7 +254,7 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
       </a>
       <a class="tile wide t-bramble span" href="bramble.html?daily" id="tBramble">
         <div class="art" id="artBramble"></div>
-        <div class="meta"><h3>Bramble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
+        <div class="meta"><h3>Pebble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
       </a>
     </section>
     <h2 class="sec">Casual games</h2>
@@ -332,14 +332,14 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
       <img class="ab-icon" src="icon-192.png" alt="" width="64" height="64">
       <div><h2 class="ab-name">Paper Games</h2><p class="ab-ver" id="abVer"></p></div>
     </section>
-    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Bramble, a word-tile board game), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
+    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Pebble, a word-tile board game), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
     <ul class="ab-facts">
       <li><b>Works offline</b> once it has been opened, and installs to your home screen like an app.</li>
       <li><b>Up to 5 players</b> on one device, each with their own colour, saved games, stats and time played.</li>
       <li><b>Private:</b> no account and no ads. Your progress stays on this device and is never sent anywhere.</li>
     </ul>
     <h2 class="sec">Word lists</h2>
-    <p class="ab-credit">Tendril and Bramble word frequencies: wordfreq by Robyn Speer (CC BY-SA 4.0). Word lists: SCOWL by Kevin Atkinson.</p>
+    <p class="ab-credit">Tendril and Pebble word frequencies: wordfreq by Robyn Speer (CC BY-SA 4.0). Word lists: SCOWL by Kevin Atkinson.</p>
     <h2 class="sec">What's new</h2>
     <div class="ab-log" id="abLog"></div>
   </div>
@@ -530,7 +530,7 @@ let miniDone = false;
   } else $('sMini').innerHTML = `No. ${miniDay + 1}: a 5 × 5 mini crossword`;
 })();
 
-// ---- Bramble: today's board as it stands (your own tiles), and your score as the ten turns go by ----
+// ---- Pebble (files and keys still say bramble): today's board as it stands (your own tiles), and your score as the ten turns go by ----
 let brambleDone = false;
 (function(){
   const g = get('bramble-daily', null), playing = g && g.day === brambleDay && g.S, S = playing ? g.S : null;
@@ -772,7 +772,7 @@ let gpzDone = false;
   $('streakN').textContent = n; $('streak').classList.toggle('cold', !n);
   $('streak').setAttribute('aria-label', `${n}-day streak`);
   const h = today.getHours(), part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  const left = [!fiveDone && 'Stelium', !trailDone && 'Tendril', !chessDone && 'Chess Puzzles', !groupsDone && 'Clover', !miniDone && 'Trellis', !brambleDone && 'Bramble'].filter(Boolean);
+  const left = [!fiveDone && 'Stelium', !trailDone && 'Tendril', !chessDone && 'Chess Puzzles', !groupsDone && 'Clover', !miniDone && 'Trellis', !brambleDone && 'Pebble'].filter(Boolean);
   const me = window.Players && Players.current, who = me ? `, <b id="greetWho">${me.name.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</b>` : '';
   $('greet').innerHTML = `${part}${who}. ` + (left.length >= 2 ? `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][left.length]} daily puzzles are waiting.` : left.length === 1 ? `<b>${left[0]}</b> is still waiting today.` : 'All of today\'s puzzles are done. See you tomorrow.');
 })();

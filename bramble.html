@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#102a43">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Bramble</title>
+<title>Pebble</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap"></noscript>
@@ -19,7 +19,7 @@
 <script src="playtime.js"></script>
 <script src="celebrate.js"></script>
 <style>
-/* Bramble: a little word-tile board game on a garden bed. Leaf marks are the letter squares, blossoms the word squares;
+/* Pebble (files keep the old name "bramble" so saves and links carry on): a little word-tile board game on a garden bed. Leaf marks are the letter squares, blossoms the word squares;
    the tiles are pale wood with ink letters (in both themes), the player's pencil is the blue --hit. */
 :root{
   --br:#9b3358;
@@ -242,7 +242,7 @@ button.chip:active{background:var(--peer)}
 <div class="app">
   <header class="bar">
     <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
-    <h1>Bramble</h1>
+    <h1>Pebble</h1>
     <div class="icons">
       <button class="icon" id="histBtn" type="button" aria-label="Move history"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg></button>
       <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
@@ -261,7 +261,7 @@ button.chip:active{background:var(--peer)}
 
   <section id="play">
     <div class="scores" id="scores"></div>
-    <div class="stage"><div class="board" id="board" role="grid" aria-label="Bramble board, 9 by 9" data-dir="h"></div></div>
+    <div class="stage"><div class="board" id="board" role="grid" aria-label="Pebble board, 9 by 9" data-dir="h"></div></div>
     <div class="line" id="line" aria-live="polite"></div>
     <div class="rack" id="rack" role="group" aria-label="Your tiles"></div>
     <div class="acts" id="acts"></div>
@@ -274,7 +274,7 @@ button.chip:active{background:var(--peer)}
 
 <div class="sheet bs" id="helpSheet" hidden>
   <div class="panel help" role="dialog" aria-labelledby="helpTitle">
-    <h2 id="helpTitle">How to play Bramble</h2>
+    <h2 id="helpTitle">How to play Pebble</h2>
     <p>A small word-tile game on a 9 × 9 garden bed. Build words with lettered tiles, score points, and finish with more than your opponent.</p>
     <h3>Your turn</h3>
     <ul>
@@ -1145,7 +1145,7 @@ $('endSheet').addEventListener('click', e => {
 function shareText(){
   const S = G.S, t = tgt(G), H = S.history, nm = G.mode === 'daily' ? `No. ${G.day + 1}` : G.replay != null ? `No. ${G.replay + 1} (replay)` : 'practice';
   const em = H.map(h => h.type !== 'play' ? '⬜' : h.placements.length === RACK ? '💐' : h.score >= 60 ? '🌺' : h.score >= 40 ? '🌸' : h.score >= 20 ? '🌿' : '🌱').join('');
-  return `Bramble ${nm} · ${S.scores[0]} / ${t ? t.target : '?'} 🌿\n${em}${G.hints ? `\n💡 ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ''}`;
+  return `Pebble ${nm} · ${S.scores[0]} / ${t ? t.target : '?'} 🪨\n${em}${G.hints ? `\n💡 ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ''}`;
 }
 async function share(){
   const text = shareText();
