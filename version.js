@@ -3,9 +3,15 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.15.0',
+  version: '1.16.0',
   date: '2026-12-06',
   changes: [
+    { v: '1.16.0', date: '2026-12-06', notes: [
+      'Pebble: play on a bigger 11×11 board against the computer or with a friend, with its own bonus squares and an 80-tile bag. Daily and Practice stay 9×9',
+      'Pebble: stats are kept separately for each board size',
+      'Pebble: fixed shuffling your tiles mid-move, which could make a placed tile move the wrong letter',
+      'Pebble: in pass and play, each player keeps their own tile order between turns, and a quick Enter on the cover can no longer swap the next player\'s tiles',
+    ] },
     { v: '1.15.0', date: '2026-12-06', notes: [
       'Bramble is now called Pebble. Your games, stats and streak carry over',
     ] },

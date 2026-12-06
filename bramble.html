@@ -624,7 +624,7 @@ function recall(){ R.forEach(x => { x.at = -1; x.letter = ''; }); selItem = null
 function shuffleRack(){
   if (!canAct()) return;
   for (let i = R.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [R[i], R[j]] = [R[j], R[i]]; }
-  save(); drawRack(); drawActs();
+  save(); drawBoard(); drawRack(); drawActs();   // the board too: its pending tiles carry their rack index (data-k), which the shuffle just changed
 }
 function moveItem(it, idx){ const k = R.indexOf(it); R.splice(k, 1); R.splice(idx > k ? idx - 1 : idx, 0, it); }
 function nextEmpty(i, d){ // the next square at or after i (along d) with no tile, or -1
@@ -675,6 +675,7 @@ function press(){
 function toastScore(r){ if (r.bonus) toast(`All 7 tiles! +${r.bonus} bonus`, 1800); }
 function proceed(){
   tok++; thinking = false;
+  buildRack(); // the rack now belongs to the player whose turn it is, so their own tile order is what gets saved
   save();
   if (G.S.over){ buildRack(); render(); finishGame(true); return; }
   covered = G.mode === 'pass';
@@ -752,11 +753,11 @@ function syncEx(){
 $('exPick').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const k = +b.dataset.k; exPicked.has(k) ? exPicked.delete(k) : exPicked.add(k); syncEx(); });
 $('exCancel').addEventListener('click', () => closeSheets());
 $('exGo').addEventListener('click', () => {
-  if (!exPicked.size) return;
+  if (!exPicked.size || $('exSheet').hidden || !canAct()) return;   // a stray click on the hidden button (Enter pressed while focus is still on it) must not exchange again
   const tiles = [...exPicked].map(k => R[k].ch), p = me();
   const r = B.exchange(G.S, tiles); if (!r.ok){ toast(r.reason); return; }
   G.orders[p] = R.filter((x, k) => !exPicked.has(k)).map(x => x.ch);
-  closeSheets(true); G.S = r.state; selItem = null; hint = null; hintList = null; cur = -1;
+  exPicked = new Set(); closeSheets(true); G.S = r.state; selItem = null; hint = null; hintList = null; cur = -1;
   toast(`Exchanged ${tiles.length} tile${tiles.length > 1 ? 's' : ''}`);
   proceed();
 });
@@ -1284,7 +1285,7 @@ document.addEventListener('pointercancel', e => endDrag(e, true));
 document.addEventListener('keydown', e => {
   if (!G || anySheet() || e.ctrlKey || e.metaKey || e.altKey) return;
   const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-  if (!canAct()) { if (e.key === 'Enter' && covered) { covered = false; render(); } return; }
+  if (!canAct()) { if (e.key === 'Enter' && covered) { e.preventDefault(); covered = false; render(); } return; }
   const k = e.key;
   if (/^[a-zA-Z]$/.test(k)){
     e.preventDefault();
