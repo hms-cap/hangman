@@ -373,18 +373,20 @@ body.train #pad{order:2}
     <p id="winSub"></p>
     <div class="result" id="winResult"></div>
     <div id="winElo"></div>
-    <div class="row"><button class="btn primary" id="winNext" type="button">Next puzzle</button><button class="btn" id="winChange" type="button">Change level</button></div>
+    <div class="row"><button class="btn primary" id="winNext" type="button">Next puzzle</button><button class="btn" id="winChange" type="button">Change level…</button></div>
+    <div class="row"><button class="btn" id="winLook" type="button">Look at the board</button></div>
     <div id="winNav"></div>
   </div>
 </div>
 
 <!-- Mistake limit -->
-<div class="sheet" id="loseSheet" hidden>
+<div class="sheet" id="loseSheet" data-back="stay" hidden>
   <div class="panel" role="dialog" aria-labelledby="loseTitle">
     <h2 id="loseTitle">Three mistakes</h2>
     <p>You hit the mistake limit for this puzzle. You can keep going without a limit, start over, or try another puzzle.</p>
     <p id="loseElo"></p>
-    <div class="row"><button class="btn primary" id="loseGo" type="button">Keep going</button><button class="btn" id="loseRestart" type="button">Restart</button><button class="btn" id="loseNew" type="button">New puzzle</button></div>
+    <div class="row"><button class="btn primary" id="loseGo" type="button">Keep going</button><button class="btn" id="loseRestart" type="button">Restart</button><button class="btn" id="loseNew" type="button">New puzzle…</button></div>
+    <div class="row"><button class="btn" id="loseLook" type="button">Look at the board</button></div>
     <div id="loseNav"></div>
   </div>
 </div>
@@ -588,6 +590,7 @@ function place(i, d, changes){
 }
 function input(d){
   if (!S || S.done || paused) return;
+  if (S.failed && !S.demo){ fillLose(); GameNav.fillEnd('loseNav', 'sudoku'); open('loseSheet'); return; } // looked at the board after the mistake limit: the choice is still waiting
   const i = S.sel; if (i < 0 || S.puzzle[i]) return;
   const changes = [];
   if (S.notesMode){
@@ -796,6 +799,13 @@ function open(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s
 function close(){ document.querySelectorAll('.sheet').forEach(s => s.hidden = true); last = Date.now(); }
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && s.id !== 'loseSheet' && !(s.id === 'newSheet' && !S) && !(LEARN && s.id === 'guideSheet') && !(TRAIN && !D && s.id === 'trainSheet')) close(); }));
 
+// Back (the phone's gesture) closes a sheet the same way tapping its backdrop does
+GameNav.sheetClose('newSheet', () => { if (S) close(); else return false; });
+// the guide (Learn) and the training picker are the whole page when opened from the home screen: nothing is behind them, so Back leaves the page
+const backOut = () => { GameNav.leaving(); history.back(); };
+GameNav.sheetClose('guideSheet', () => { if (LEARN){ backOut(); return true; } close(); });
+GameNav.sheetClose('trainSheet', () => { if (TRAIN && !D){ backOut(); return true; } close(); });
+
 let segLevel = 'easy';
 function openNew(){
   segLevel = S ? S.level : 'easy';
@@ -843,6 +853,8 @@ $('restart').addEventListener('click', () => {
 });
 $('winNext').addEventListener('click', () => { close(); newGame(S.level); });
 $('winChange').addEventListener('click', openNew);
+$('winLook').addEventListener('click', close);
+$('loseLook').addEventListener('click', close); // the board stays as it is; the next number you enter brings this choice back
 $('loseGo').addEventListener('click', () => { S.limitOff = true; S.failed = false; close(); save(); render(); });
 $('loseRestart').addEventListener('click', () => { close(); restart(); });
 $('loseNew').addEventListener('click', openNew);
@@ -1077,7 +1089,7 @@ const trCount = k => SUDOKU_TRAINING[k].length;
 const trainMastery = k => { const b = trRead(k).best; return b >= MASTERED ? 3 : b >= 3 ? 2 : b >= 1 ? 1 : 0; };
 const meterHTML = n => `<span class="meter" role="img" aria-label="Mastery ${n} of 3">${[0, 1, 2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
 // open a mode of this page from another: the mode is read when the page loads, so change the address and reload
-function goMode(h){ location.hash = h; location.reload(); }
+function goMode(h){ GameNav.leaving(); location.hash = h; location.reload(); }
 const nextIdx = (st, from, n) => { for (let k = 1; k <= n; k++){ const j = (from + k) % n; if (!st.done.includes(j)) return j; } return (from + 1) % n; };
 
 function openTrainPicker(){
@@ -1095,7 +1107,7 @@ function openTrainPicker(){
   $('trainBack').hidden = !D;
   const saved = store.get('sudoku-game', null);
   $('trainPlay').textContent = saved && saved.puzzle && !saved.done ? 'Continue my puzzle' : 'Start a puzzle';
-  if (!D) try { history.replaceState(null, '', '#train'); } catch (e) {}
+  if (!D) GameNav.settle(() => { try { history.replaceState(history.state, '', '#train'); } catch (e) {} });
   open('trainSheet'); $('trainSheet').firstElementChild.scrollTop = 0;
 }
 $('trainList').addEventListener('click', e => {
@@ -1124,8 +1136,8 @@ function loadPosition(key, idx, mixed){
         elims: elims.slice(), mistakes:0, counted:[], hints:0, elapsed:0, done:false, failed:false, limitOff:true, history:[], future:[], sel:-1, notesMode:false,
         crossed: D.crossed, badX: D.bad, flash: -1 };
   T = null; paused = false;
-  try { history.replaceState(null, '', mixed ? '#train=mixed' : '#train=' + key); } catch (e) {}
   close(); showCoach(); render();
+  GameNav.settle(() => { try { history.replaceState(history.state, '', mixed ? '#train=mixed' : '#train=' + key); } catch (e) {} }); // once the picker's history entry is gone
 }
 // back to the position after a lesson: the original numbers, plus the one the player placed
 function syncDrill(){
@@ -1316,7 +1328,7 @@ GameNav.init({ id: 'sudoku', note: () => S && !S.done ? 'Your puzzle and time ar
     { icon: 'next', label: 'Strategy training', note: 'Practise finding each technique yourself. Your puzzle and time wait for you.', run: () => { if (S && !S.done) save(); goMode('#train'); } },
     S && !S.done && { icon: 'restart', label: 'Restart this puzzle', note: 'Clears your numbers, notes and the timer.', confirm: 'Tap again to restart', run: restart },
     { icon: 'new', label: 'New puzzle…', note: 'Choose a level or a puzzle number.', run: openNew },
-    S && !S.done && { icon: 'quit', label: 'Quit this puzzle', note: 'Throws it away and goes back to the games. Your stats are kept.', danger: true, confirm: 'Tap again to quit', leave: true,
+    S && !S.done && { icon: 'quit', label: 'Quit this puzzle', note: (S.rateDone || ownNumbers() < 5) ? 'Throws it away and goes back to the games. Your stats are kept.' : 'Goes back to the games. With 5 or more of your own numbers on the board this counts as a loss for your rating.', danger: true, confirm: 'Tap again to quit', leave: true,
       run: () => { abandon(); S.done = true; store.set('sudoku-game', null); } },
   ] });
 

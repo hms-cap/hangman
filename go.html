@@ -163,12 +163,13 @@
   </div>
 </div>
 
-<div class="sheet" id="overSheet" hidden>
+<div class="sheet" id="overSheet" data-back="#overLook" hidden>
   <div class="panel" role="dialog" aria-labelledby="overTitle">
     <h2 id="overTitle"></h2>
     <p id="overSub"></p>
     <div class="result" id="overScore"></div>
-    <div class="row"><button class="btn primary" id="overNew" type="button">New game</button><button class="btn" id="overLook" type="button">Look at the board</button></div>
+    <div class="row"><button class="btn primary" id="overAgain" type="button">Play again</button><button class="btn" id="overNew" type="button">New game…</button></div>
+    <div class="row"><button class="btn" id="overLook" type="button">Look at the board</button></div>
     <div id="overNav"></div>
   </div>
 </div>
@@ -420,6 +421,10 @@ function showOver(counted){
   if (window.GameNav && GameNav.fillEnd) GameNav.fillEnd('overNav', 'go');
   open('overSheet');
 }
+// same setup again: board, opponent, side, handicap and tutor mode as the game just played
+function sameSetup(){ return { N: G.N, mode: G.mode, side: G.human === WHITE ? 'w' : 'b', level: G.level, handicap: G.handicap, tutor: !!G.tutored }; }
+function playAgain(){ close(); startGame(sameSetup()); }
+$('overAgain').addEventListener('click', playAgain);
 $('overNew').addEventListener('click', openNew);
 $('overLook').addEventListener('click', close);
 
@@ -472,6 +477,7 @@ $('startBtn').addEventListener('click', () => { store.set('go-pick', pick); clos
 $('newCancel').addEventListener('click', close);
 $('newBtn').addEventListener('click', openNew);
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && (s.id !== 'newSheet' || (G && !G.over))) close(); }));
+GameNav.sheetClose('newSheet', () => { if (G && !G.over) close(); else return false; }); // Back = tapping the backdrop
 
 // ---------- boot ----------
 engine = mkWorker(); reviewer = mkWorker();
@@ -484,6 +490,7 @@ else { G = null; openNew(); }
 if (G === null){ /* draw an empty 9x9 behind the sheet */ G = { N: 9, handicap: 0, komi: 7.5, mode: 'ai', level: 2, human: BLACK, moves: [], over: null, phase: 'play', dead: [], reviews: {} }; rebuild(); render(); G.placeholder = true; }
 GameNav.init({ id: 'go', note: () => G && !G.over && !G.placeholder ? 'Your game is saved.' : '',
   actions: () => [
+    G && G.over && { icon: 'restart', label: 'Play again', note: `Same setup: ${G.N} × ${G.N}, ${G.mode === 'two' ? 'two players' : `vs ${Go.LEVELS[G.level].name} as ${G.human === WHITE ? 'White' : 'Black'}`}.`, run: playAgain },
     { icon: 'new', label: 'New game…', note: 'Choose the board, opponent and strength.', run: openNew },
     G && !G.over && !G.placeholder && { icon: 'quit', label: 'Quit this game', note: 'Throws it away and goes back to the games.', danger: true, confirm: 'Tap again to quit', leave: true, run: () => { store.set('go-game', null); } },
   ] });

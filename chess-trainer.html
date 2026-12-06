@@ -287,7 +287,7 @@
 </div>
 
 <!-- Results -->
-<div class="sheet" id="resSheet" hidden>
+<div class="sheet" id="resSheet" data-back="stay" hidden>
   <div class="panel" role="dialog" aria-labelledby="resTitle">
     <h2 id="resTitle"></h2>
     <p id="resSub"></p>
@@ -530,7 +530,7 @@ function showIntro(c, replay){
   introsSeen[introKey(c)] = 1; store.set('trainer-intros', introsSeen);
   const f = c.lesson && lessonFind(c.lesson), t = T.TRACKS.find(x => x.key === (f ? f.tk : c.tk));
   LessonView.open({ label: f ? `Lesson · ${f.L.name}` : `Lesson · ${t.name}`, title: f ? lessonLabel(f.les) : levelsOf(c.tk)[c.i].name, pages, figure: ChessLessons.figure,
-    done: 'Start the drills', skip: replay ? 'Close the lesson' : 'Skip to the drills',
+    done: 'Start the drills', skip: replay ? 'Close the lesson' : 'Skip to the drills', back: replay ? 'skip' : '',
     onDone: () => begin(c), onSkip: replay ? () => (c.lesson ? openLesson(c.lesson) : openLevel(c.tk, c.i)) : () => begin(c) });
 }
 // going into a level from anywhere (the map, Next level, Next step): the lesson first, the first time

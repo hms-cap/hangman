@@ -241,12 +241,13 @@
   </div>
 </div>
 
-<div class="sheet" id="overSheet" hidden>
+<div class="sheet" id="overSheet" data-back="#overReview" hidden>
   <div class="panel" role="dialog" aria-labelledby="overTitle">
     <h2 id="overTitle"></h2>
     <p id="overSub"></p>
     <div class="summary" id="overSummary" hidden></div>
-    <div class="row"><button class="btn primary" id="overAna" type="button">Analyze game</button><button class="btn" id="overNew" type="button">New game</button></div>
+    <div class="row"><button class="btn primary" id="overAna" type="button">Analyze game</button></div>
+    <div class="row"><button class="btn" id="overAgain" type="button">Play again</button><button class="btn" id="overNew" type="button">New game…</button></div>
     <div class="row"><button class="btn small" id="overReview" type="button">Look at the board</button><button class="btn small" id="overPgn" type="button">Copy game (PGN)</button></div>
     <div class="pgn" id="overPgnText" hidden></div>
     <div id="overNav"></div>
@@ -869,6 +870,7 @@ $('startBtn').addEventListener('click', () => { store.set('chess-last-setup', pi
 $('newCancel').addEventListener('click', closeAll);
 $('newBtn').addEventListener('click', openNew);
 $('overNew').addEventListener('click', openNew);
+$('overAgain').addEventListener('click', () => { closeAll(); cancelEngine(); newGame(sameSetup()); });
 $('overReview').addEventListener('click', closeAll);
 $('overAna').addEventListener('click', () => { closeAll(); startAnalysis(); });
 $('anaBtn').addEventListener('click', () => { closeAll(); startAnalysis(); });

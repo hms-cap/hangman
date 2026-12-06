@@ -84,7 +84,7 @@
   </div>
 </div>
 
-<div class="sheet" id="menuSheet" hidden>
+<div class="sheet" id="menuSheet" data-back="#resumeBtn" hidden>
   <div class="panel" role="dialog" aria-labelledby="menuTitle">
     <h2 id="menuTitle">Paused</h2>
     <div class="row"><button class="btn primary" id="resumeBtn" type="button">Resume</button><button class="btn" id="newBtn" type="button">New game</button></div>
@@ -103,7 +103,7 @@
   </div>
 </div>
 
-<div class="sheet" id="endSheet" hidden>
+<div class="sheet" id="endSheet" data-back="stay" hidden>
   <div class="panel" role="dialog" aria-labelledby="endTitle">
     <h2 id="endTitle">Game over</h2>
     <div class="result">
@@ -111,7 +111,8 @@
       <div><span class="label">Best</span><span class="big" id="endBest">0</span></div>
     </div>
     <p id="endNote"></p>
-    <div class="row"><button class="btn primary" id="againBtn" type="button">Play again</button><button class="btn" id="endMenu" type="button">Settings</button></div>
+    <div class="row"><button class="btn primary" id="againBtn" type="button">Play again</button><button class="btn" id="endMenu" type="button">Settings…</button></div>
+    <div class="row"><button class="btn" id="endLook" type="button">Look at the board</button></div>
     <div id="endNav"></div>
   </div>
 </div>
@@ -274,6 +275,7 @@ $('resumeBtn').addEventListener('click', () => { if (S.over) newGame(); else { c
 $('newBtn').addEventListener('click', newGame);
 $('againBtn').addEventListener('click', newGame);
 $('endMenu').addEventListener('click', openMenu);
+$('endLook').addEventListener('click', () => { $('endSheet').hidden = true; }); // the finished board and score stay on screen
 $('menuSheet').addEventListener('click', e => { if (e.target === $('menuSheet')){ closeSheets(); if (S.over) newGame(); else resume(); } });
 $('optWrap').addEventListener('change', e => change('wrap', e.target.checked));
 $('optRamp').addEventListener('change', e => { set.ramp = e.target.checked; store.set('snake-settings', set); });
@@ -426,10 +428,10 @@ GameNav.init({ id: 'snake', note: () => S && S.started && !S.over ? 'Paused. You
   actions: () => S && S.started && !S.over ? [
     { icon: 'restart', label: 'Restart', note: 'A new game on the same board and speed.', confirm: 'Tap again to restart', run: newGame },
     { icon: 'flag', label: 'End this game', note: `Stops here and keeps your score of ${S.score}.`, danger: true, confirm: 'Tap again to end it', run: () => { S.over = true; finish('You ended the game'); } },
-    { icon: 'mode', label: 'Settings', note: 'Board, speed, edges.', run: openMenu },
+    { icon: 'mode', label: 'Settings…', note: 'Board, speed, edges.', run: openMenu },
   ] : [
     { icon: 'new', label: 'New game', run: newGame },
-    { icon: 'mode', label: 'Settings', note: 'Board, speed, edges.', run: openMenu },
+    { icon: 'mode', label: 'Settings…', note: 'Board, speed, edges.', run: openMenu },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

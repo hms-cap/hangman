@@ -152,7 +152,7 @@
     <div class="meter"><i id="meter"></i></div>
     <button class="chipBtn icon-chip" id="rotateBtn" type="button" aria-label="Rotate grid" title="Rotate grid (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button class="chipBtn" id="hintBtn" type="button">Hint</button>
-    <button class="chipBtn" id="newBtn" type="button" hidden>New grid</button>
+    <button class="chipBtn" id="newBtn" type="button" hidden>New grid…</button>
   </div>
 
   <div class="current" id="current" aria-live="polite"></div>
@@ -553,7 +553,7 @@ function openStats(){
     .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
   let after = '';
   if (S.done){
-    after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button>${mode === 'daily' ? `<button class="btn" id="toPractice" type="button">Practice grid</button>` : `<button class="btn" id="again" type="button">New grid</button>`}</div>`;
+    after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button>${mode === 'daily' ? `<button class="btn" id="toPractice" type="button">Practice grid</button>` : `<button class="btn" id="again" type="button">New grid…</button>`}</div>`;
     after += `<div class="shareText" id="shareText" hidden></div>`;
     if (mode === 'daily'){ const o = size === 'big' ? 'small' : 'big', od = store.get(DKEY[o], null); if (!(od && od.day === S.day && od.done)) after += `<button class="btn" id="otherSize" type="button">${od && od.day === S.day && od.found.length ? 'Continue' : 'Play'} today's ${SIZE_LABEL[o]} grid</button>`; }
   }

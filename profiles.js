@@ -129,6 +129,7 @@ function build(){
 }
 function show(v, arg){
   build(); view = v; clearTimeout(armTimer);
+  sheet.dataset.back = forced ? 'stay' : v === 'list' ? '#plClose' : v === 'confirm' ? '#plNo' : '#plBack'; // the Back gesture (game-nav.js)
   ({ list: drawList, edit: drawEdit, confirm: drawConfirm, welcome: drawEdit })[v](arg);
   sheet.hidden = false;
   const f = panel.querySelector('.pl-name') || panel.querySelector('[data-focus]');

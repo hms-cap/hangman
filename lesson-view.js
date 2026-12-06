@@ -65,6 +65,8 @@ function draw() {
 function open(opts) {
   ensure(); L = opts; i = 0;
   document.querySelectorAll('.sheet').forEach(s => { if (s.id !== 'lessonSheet' && !s.classList.contains('gnav')) s.hidden = true; });
+  // the Back gesture: a replayed lesson goes back to where it came from (its skip button); a first-time lesson just closes
+  $('lessonSheet').dataset.back = opts.back === 'skip' ? '#lsSkip' : 'hide';
   $('lessonSheet').hidden = false;
   draw();
 }
