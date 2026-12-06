@@ -71,14 +71,16 @@ button.chip:active{background:var(--peer)}
 .stage{display:flex;justify-content:center;align-items:center;flex:0 0 auto}
 .board{
   --bw:min(100%,540px,calc(100dvh - 345px));
-  width:var(--bw);min-width:min(100%,256px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));
+  width:var(--bw);min-width:min(100%,256px);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n,9),minmax(0,1fr));grid-template-rows:repeat(var(--n,9),minmax(0,1fr));
   gap:1px;padding:1px;background:var(--bd-line);border:2.5px solid var(--ink);border-radius:8px;overflow:hidden;container-type:inline-size;position:relative;
   touch-action:manipulation;
 }
+.app.n11 .board{--bw:min(100%,540px,calc(100dvh - 335px))}
+@media (max-width:360px){.app.n11 .stage{margin-left:-4px;margin-right:-4px}}
 .board:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
 .board .row{display:contents}
 .sq{
-  --sq:calc(100cqw / 9);
+  --sq:calc(100cqw / var(--n,9));
   position:relative;border:0;padding:0;margin:0;min-width:0;min-height:0;overflow:hidden;background:var(--bd);cursor:pointer;color:var(--ink);
   -webkit-tap-highlight-color:transparent;contain:layout paint;
 }
@@ -93,6 +95,14 @@ button.chip:active{background:var(--peer)}
 .sq.cur::after{position:absolute;right:6%;bottom:0;font-size:calc(var(--sq) * .3);line-height:1;color:var(--hit);font-weight:700;pointer-events:none}
 .board[data-dir="h"] .sq.cur::after{content:"▸"} .board[data-dir="v"] .sq.cur::after{content:"▾"}
 .sq.ghostc{background-image:none}
+/* 11 x 11: smaller squares, so a smaller letter, a larger value, and (below ~28px a square) no 2L/3W text: the leaf or blossom and the colour say it, and each square's aria-label and title name it */
+.board[data-n="11"] .t{font-size:calc(var(--sq) * .56)}
+.board[data-n="11"] .t i{font-size:max(.5em,7px);right:9%;bottom:3%}
+.board[data-n="11"] .sq .lab{font-size:calc(var(--sq) * .24)}
+@container (max-width:329px){
+  .board[data-n="11"] .sq .lab{display:none}
+  .board[data-n="11"] .sq .g,.board[data-n="11"] .sq.centre .g{left:12%;top:12%;width:76%;height:76%}
+}
 
 .t{
   position:absolute;inset:4%;border-radius:16%;background:var(--tile);color:var(--tile-ink);
@@ -157,6 +167,11 @@ button.chip:active{background:var(--peer)}
 #setup{display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;border-radius:16px;background:var(--sheet);border:1px solid var(--line)}
 #setup h2{font-family:var(--hand);font-weight:400;font-size:1.7rem;margin:0;line-height:1.05}
 #setup p{margin:0;color:var(--muted);line-height:1.4;font-size:.92rem}
+.sizes{display:flex;flex-direction:column;gap:5px}
+.sizes .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.sizes .seg button{border:0;background:transparent;border-radius:9px;padding:7px 2px;font-weight:600;font-size:.9rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
+.sizes .seg button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#setup .sizes small{color:var(--muted);font-size:.8rem;line-height:1.3}
 .levels{display:flex;flex-direction:column;gap:6px}
 .levels button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;width:100%;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--key);cursor:pointer;color:var(--ink)}
 .levels button b{font-weight:600}
@@ -261,7 +276,7 @@ button.chip:active{background:var(--peer)}
 
   <section id="play">
     <div class="scores" id="scores"></div>
-    <div class="stage"><div class="board" id="board" role="grid" aria-label="Pebble board, 9 by 9" data-dir="h"></div></div>
+    <div class="stage"><div class="board" id="board" role="grid" aria-label="Pebble board, 9 by 9" data-dir="h" data-n="9"></div></div>
     <div class="line" id="line" aria-live="polite"></div>
     <div class="rack" id="rack" role="group" aria-label="Your tiles"></div>
     <div class="acts" id="acts"></div>
@@ -275,7 +290,7 @@ button.chip:active{background:var(--peer)}
 <div class="sheet bs" id="helpSheet" hidden>
   <div class="panel help" role="dialog" aria-labelledby="helpTitle">
     <h2 id="helpTitle">How to play Pebble</h2>
-    <p>A small word-tile game on a 9 × 9 garden bed. Build words with lettered tiles, score points, and finish with more than your opponent.</p>
+    <p>A small word-tile game on a 9 × 9 garden bed (or a bigger 11 × 11 one). Build words with lettered tiles, score points, and finish with more than your opponent.</p>
     <h3>Your turn</h3>
     <ul>
       <li>You hold <b>7 tiles</b>. <b>Drag</b> them onto the board, or <b>tap a tile, then tap a square</b>. Tap a placed tile (or drag it back) to take it off again. With a keyboard, pick a square, type letters (tap the square again to switch between across and down), <b>Backspace</b> to take one back and <b>Enter</b> to play.</li>
@@ -307,6 +322,7 @@ button.chip:active{background:var(--peer)}
     </ul>
     <h3>Modes</h3>
     <ul>
+      <li><b>Board sizes</b>: vs Computer and Pass &amp; play can use a <b>9 × 9</b> bed (a quick game) or an <b>11 × 11</b> bed (longer, about 25 turns, with more bag tiles and more premium squares). The Daily and Practice are always 9 × 9.</li>
       <li><b>vs Computer</b>: four levels, Easy to Expert. <b>Pass &amp; play</b>: two players on one device; a cover screen hides each rack between turns.</li>
       <li><b>Daily</b>: the same tiles for everyone, just you and <b>10 turns</b>, no exchanging and no penalty at the end. Try to beat the day's <b>target</b>, which is what the Expert computer scores from the same tiles. Words flagged <b>rare</b> are valid but uncommon.</li>
       <li><b>Practice</b>: the same as the Daily, but as many games as you like, each with a new set of tiles and its own target. <b>Past dailies</b> replays an earlier day's tiles. Practice never changes your daily streak.</li>
@@ -374,9 +390,11 @@ button.chip:active{background:var(--peer)}
     <div class="stats4" id="stDaily"></div>
     <div class="label">Practice</div>
     <p id="stPractice" style="margin:0"></p>
-    <div class="label">Against the computer</div>
+    <div class="label">Against the computer, 9 × 9</div>
     <table class="tbl" id="stCpu"></table>
-    <div class="stats4" id="stMore"></div>
+    <div class="label">Against the computer, 11 × 11</div>
+    <table class="tbl" id="stCpu11"></table>
+    <div class="stats4" id="stMore" style="grid-template-columns:repeat(3,1fr)"></div>
     <button class="btn" id="statsClose" type="button">Close</button>
   </div>
 </div>
@@ -402,7 +420,9 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} },
 };
-const B = window.Bramble, N = 9, CENTER = B.CENTER, RACK = B.RACK;
+const B = window.Bramble, RACK = B.RACK;
+let N = 9, CENTER = B.CENTERS[9];   // the board's side and centre square: they follow the game in play (syncSize)
+let size = store.get('bramble-size', 9); if (size !== 11) size = 9;   // the board size chosen for new vs Computer / Pass & play games
 const EPOCH = new Date(2026, 10, 27); // No. 1 = 27 Nov 2026
 const dayIndex = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -433,7 +453,7 @@ let hint = null, hintList = null;
 let thinking = false, busy = false, covered = false, tok = 0, seqN = 0, anim = null, clickGuard = false, preview = null;
 let targets = store.get('bramble-targets', {});
 
-const stats = () => { const s = store.get('bramble-stats', null) || {}; return Object.assign({ v: 1, cpu: {}, best: 0, bestMove: null, hints: 0, pass: { games: 0 }, daily: { played: 0, won: 0, cur: 0, max: 0, last: null, best: 0 }, practice: { played: 0, beat: 0, best: 0, total: 0 } }, s); };
+const stats = () => { const s = store.get('bramble-stats', null) || {}; return Object.assign({ v: 1, cpu: {}, cpu11: {}, best: 0, best11: 0, bestMove: null, hints: 0, pass: { games: 0 }, daily: { played: 0, won: 0, cur: 0, max: 0, last: null, best: 0 }, practice: { played: 0, beat: 0, best: 0, total: 0 } }, s); };
 const solo = g => !!g && (g.mode === 'daily' || g.mode === 'practice');   // one player, 10 turns, a target
 const pstat = () => Object.assign({ played: 0, beat: 0, best: 0, total: 0 }, stats().practice);
 const practiceLine = () => { const p = pstat(); return p.played ? `Practice: ${p.played} played, beat the target ${p.beat}, best ${p.best}, average ${Math.round(p.total / p.played)}.` : 'Practice: no games yet.'; };
@@ -519,15 +539,15 @@ function discardSave(m){ store.del(KEYS[m]); }
 
 // ---------- starting and loading games ----------
 function freshOrders(S){ return S.racks.map(() => []); }
-function startCpu(lv){
+function startCpu(lv, sz = size){
   level = lv; store.set('bramble-level', lv);
-  const human = Math.random() < .5 ? 0 : 1, S = B.newGame({ players: 2 });
+  const human = Math.random() < .5 ? 0 : 1, S = B.newGame({ players: 2, size: sz });
   G = { v: 1, mode: 'cpu', S, level: lv, human, names: human === 0 ? ['You', 'Computer'] : ['Computer', 'You'], hints: 0, orders: freshOrders(S), pend: [], recorded: false };
   afterLoad(true);
 }
-function startPass(nm){
+function startPass(nm, sz = size){
   names = nm; store.set('bramble-names', names);
-  const S = B.newGame({ players: 2 });
+  const S = B.newGame({ players: 2, size: sz });
   G = { v: 1, mode: 'pass', S, names: nm.slice(), hints: 0, orders: freshOrders(S), pend: [], recorded: false };
   afterLoad(true);
 }
@@ -557,7 +577,7 @@ function loadGame(m){
 function afterLoad(isNew){
   resetTransient(); tok++;
   if (!G){ covered = false; thinking = false; render(); return; }
-  buildRack();
+  syncSize(); buildRack();
   if (!isNew && G.pend && G.pend.length && isMyTurn()){
     G.pend.forEach(p => { const it = R[p.i]; if (it && it.at < 0 && !G.S.board[p.at] && !isPending(p.at) && (it.ch !== '?' || p.letter)){ it.at = p.at; it.letter = p.letter || ''; it.seq = ++seqN; } });
   }
@@ -573,6 +593,11 @@ function afterLoad(isNew){
   }
   hubDaily = false;
   if (G.mode === 'cpu' && G.S.turn !== G.human) startThinking();
+}
+function syncSize(){   // the board follows the game's size (9 or 11); rebuilt only when it changes
+  const n = G && G.S.size === 11 ? 11 : 9, bd = $('board');
+  if (n === N && bd.dataset.n === String(n) && bd.firstChild) return;
+  N = n; CENTER = B.CENTERS[n]; buildBoard();
 }
 function resetTransient(){ selItem = null; cur = -1; err = null; hint = null; hintList = null; preview = null; anim = null; busy = false; }
 function buildRack(){
@@ -813,10 +838,11 @@ const tileHTML = (ch, cls = '', extra = '') => {
 const cellCache = [];
 function buildBoard(){
   const bd = $('board'); let html = '';
+  bd.dataset.n = N; bd.style.setProperty('--n', N); bd.setAttribute('aria-label', `Pebble board, ${N} by ${N}`); cellCache.length = 0;
   for (let r = 0; r < N; r++){
     html += '<div class="row" role="row">';
     for (let c = 0; c < N; c++){
-      const i = r * N + c, p = B.premium(r, c), centre = i === CENTER;
+      const i = r * N + c, p = B.premium(r, c, N), centre = i === CENTER;
       html += `<button type="button" class="sq${p ? ' p-' + p : ''}${centre ? ' centre' : ''}" role="gridcell" data-i="${i}" tabindex="-1"></button>`;
     }
     html += '</div>';
@@ -830,7 +856,7 @@ function drawBoard(){
   const ghost = {}; if (hint && canAct()) hint.placements.forEach(p => { ghost[p.r * N + p.c] = p.ch; });
   $('board').dataset.dir = dir;
   for (let i = 0; i < N * N; i++){
-    const el = cells[i], r = (i / N) | 0, c = i % N, p = B.premium(r, c), centre = i === CENTER;
+    const el = cells[i], r = (i / N) | 0, c = i % N, p = B.premium(r, c, N), centre = i === CENTER;
     const ch = S.board[i], k = pendIndex(i), an = anim && anim[i], g = ghost[i];
     const isBad = err && (err.all ? k >= 0 : err.cells.has(i));
     let html = '', label = `Row ${r + 1}, column ${c + 1}`;
@@ -847,7 +873,7 @@ function drawBoard(){
     }
     const cls = `sq${p ? ' p-' + p : ''}${centre ? ' centre' : ''}${i === cur ? ' cur' : ''}`;
     const key = cls + '|' + label + '|' + html;
-    if (cellCache[i] !== key){ cellCache[i] = key; el.className = cls; el.innerHTML = html; el.setAttribute('aria-label', label); }
+    if (cellCache[i] !== key){ cellCache[i] = key; el.className = cls; el.innerHTML = html; el.setAttribute('aria-label', label); if (p && !ch && !an && k < 0 && !g) el.title = PREM_NAME[p]; else el.removeAttribute('title'); }
     el.setAttribute('aria-selected', i === cur ? 'true' : 'false');
     el.tabIndex = (cur >= 0 ? i === cur : i === CENTER) ? 0 : -1;
   }
@@ -939,13 +965,16 @@ $('overbar').addEventListener('click', e => {
   if (b.id === 'obRes') openEnd(); else if (G.mode === 'daily') openStats(); else if (G.mode === 'practice'){ closeSheets(); startPractice(); } else { discardSave(G.mode); G = null; render(); }
 });
 
+const sizePick = () => `<div class="sizes"><div class="seg" id="sizes" role="group" aria-label="Board size">${[9, 11].map(n => `<button type="button" data-sz="${n}" aria-pressed="${n === size}">${n}×${n}</button>`).join('')}</div><small>11×11: a longer game, about 25 turns.</small></div>`;
+const cpuRec = (st, sz) => (sz === 11 ? st.cpu11 : st.cpu) || {};
 function drawSetup(){
   const el = $('setup');
   if (mode === 'cpu'){
-    const s = stats().cpu[level] || { w: 0, l: 0, d: 0 };
+    const s = cpuRec(stats(), size)[level] || { w: 0, l: 0, d: 0 }, bs = size === 11 ? ' on 11×11' : '';
     el.innerHTML = `<h2>Play the computer</h2><p>Pick a level. Who plays first is chosen at random.</p>
       <div class="levels" id="levels" role="group" aria-label="Computer level">${B.LEVELS.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === level}"><b>${B.LEVEL_NAMES[l]}</b><small>${LEVEL_NOTE[l]}</small></button>`).join('')}</div>
-      <p id="rec">${s.w + s.l + s.d ? `Your record at ${B.LEVEL_NAMES[level]}: ${s.w} won, ${s.l} lost, ${s.d} drawn.` : `No ${B.LEVEL_NAMES[level]} games yet.`}</p>
+      ${sizePick()}
+      <p id="rec">${s.w + s.l + s.d ? `Your record at ${B.LEVEL_NAMES[level]}${bs}: ${s.w} won, ${s.l} lost, ${s.d} drawn.` : `No ${B.LEVEL_NAMES[level]} games${bs} yet.`}</p>
       <div class="setup-r"><button class="btn primary" type="button" id="goCpu">Start game</button><button class="btn" type="button" id="goHelp">How to play</button></div>`;
   } else if (mode === 'practice'){
     const td = dayIndex(), res = dailyResults();
@@ -962,12 +991,14 @@ function drawSetup(){
   } else {
     el.innerHTML = `<h2>Pass and play</h2><p>Two players share one device. After each turn a cover screen hides the tiles until the next player taps it.</p>
       <div class="names"><label>Player 1<input id="n0" maxlength="14" autocomplete="off" value="${esc(names[0] || 'Player 1')}"></label><label>Player 2<input id="n1" maxlength="14" autocomplete="off" value="${esc(names[1] || 'Player 2')}"></label></div>
+      ${sizePick()}
       <div class="setup-r"><button class="btn primary" type="button" id="goPass">Start game</button><button class="btn" type="button" id="goHelp">How to play</button></div>`;
   }
 }
 $('setup').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.l){ level = b.dataset.l; store.set('bramble-level', level); drawSetup(); }
+  else if (b.dataset.sz){ size = +b.dataset.sz === 11 ? 11 : 9; store.set('bramble-size', size); if (mode === 'pass' && $('n0')) names = [$('n0').value, $('n1').value]; drawSetup(); }
   else if (b.id === 'goCpu') startCpu(level);
   else if (b.id === 'goPass'){ const f = i => ($('n' + i).value.trim() || 'Player ' + (i + 1)).slice(0, 14); let a = f(0), c = f(1); if (a.toLowerCase() === c.toLowerCase()) c = c + ' 2'; startPass([a, c]); }
   else if (b.id === 'goPractice') startPractice();
@@ -1002,7 +1033,7 @@ function syncMode(){
   $('mode').children[2].setAttribute('aria-label', 'Daily game, number ' + (dayIndex() + 1));
 }
 function render(){
-  syncMode();
+  syncMode(); if (G) syncSize(); document.querySelector('.app').classList.toggle('n11', !!G && N === 11);
   const inGame = !!G;
   $('setup').hidden = inGame; $('play').hidden = !inGame;
   if (!inGame){ drawSetup(); renderCover(); return; }
@@ -1024,10 +1055,10 @@ function finishGame(live){
     G.recorded = true;
     const s = stats();
     if (G.mode === 'cpu'){
-      const l = s.cpu[G.level] || (s.cpu[G.level] = { w: 0, l: 0, d: 0 }), w = S.final.winners;
+      const big = S.size === 11, tb = big ? (s.cpu11 = s.cpu11 || {}) : s.cpu, l = tb[G.level] || (tb[G.level] = { w: 0, l: 0, d: 0 }), w = S.final.winners;
       if (w.length > 1) l.d++; else if (w[0] === G.human) l.w++; else l.l++;
-      s.best = Math.max(s.best || 0, S.scores[G.human]);
-    } else if (G.mode === 'pass') s.pass.games++;
+      if (big) s.best11 = Math.max(s.best11 || 0, S.scores[G.human]); else s.best = Math.max(s.best || 0, S.scores[G.human]);
+    } else if (G.mode === 'pass'){ if (S.size === 11) s.pass.games11 = (s.pass.games11 || 0) + 1; else s.pass.games++; }
     else if (G.mode === 'practice'){ const p = s.practice = Object.assign({ played: 0, beat: 0, best: 0, total: 0 }, s.practice); p.played++; p.best = Math.max(p.best, S.scores[0]); p.total += S.scores[0]; }
     else {
       const d = s.daily; d.played++; d.best = Math.max(d.best || 0, S.scores[0]);
@@ -1110,7 +1141,7 @@ function openEnd(){
   } else {
     const w = f.winners, adj = f.adjustments, order = G.mode === 'cpu' ? [G.human, 1 - G.human] : [0, 1];
     title = w.length > 1 ? 'A draw' : G.mode === 'cpu' ? (w[0] === G.human ? 'You win!' : 'The computer wins') : `${pname(w[0])} wins!`;
-    sub = reason;
+    sub = reason + (S.size === 11 ? ' · 11×11 board' : '');
     body += `<table class="tbl"><tr><th></th><th class="n">Score</th><th class="n">Tile adjustment</th><th class="n">Final</th></tr>${order.map(p => `<tr class="${w.includes(p) ? 'me' : ''}"><td>${esc(pname(p))}${w.includes(p) ? ' 🌿' : ''}</td><td class="n">${S.scores[p] - adj[p]}</td><td class="n">${adj[p] > 0 ? '+' + adj[p] : adj[p] < 0 ? '\u2212' + (-adj[p]) : '0'}</td><td class="n">${S.scores[p]}</td></tr>`).join('')}</table>
       <p class="muted" style="margin:-4px 0 0;font-size:.8rem">${f.reason === 'out' ? 'Tile adjustment: leftover tiles count against their owner, and the player who went out gains their value.' : 'Tile adjustment: the value of the tiles left on each rack is taken off that player.'}</p>`;
     const bp = bestPlays();
@@ -1138,14 +1169,14 @@ $('endSheet').addEventListener('click', e => {
   else if (b.id === 'eBoard') closeSheets();
   else if (b.id === 'eNew'){ closeSheets(); startPractice(); }
   else if (b.id === 'ePast'){ closeSheets(); pastOpen = true; discardSave('practice'); tok++; G = null; render(); }
-  else if (b.id === 'eAgain'){ closeSheets(); G.mode === 'cpu' ? startCpu(G.level) : startPass(G.names.slice()); }
+  else if (b.id === 'eAgain'){ closeSheets(); G.mode === 'cpu' ? startCpu(G.level, G.S.size) : startPass(G.names.slice(), G.S.size); }
   else if (b.id === 'eLevel' || b.id === 'eNames'){ closeSheets(); G = null; render(); }
   else if (b.dataset.mode){ closeSheets(); setMode(b.dataset.mode); }
 });
 function shareText(){
   const S = G.S, t = tgt(G), H = S.history, nm = G.mode === 'daily' ? `No. ${G.day + 1}` : G.replay != null ? `No. ${G.replay + 1} (replay)` : 'practice';
   const em = H.map(h => h.type !== 'play' ? '⬜' : h.placements.length === RACK ? '💐' : h.score >= 60 ? '🌺' : h.score >= 40 ? '🌸' : h.score >= 20 ? '🌿' : '🌱').join('');
-  return `Pebble ${nm} · ${S.scores[0]} / ${t ? t.target : '?'} 🪨\n${em}${G.hints ? `\n💡 ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ''}`;
+  return `Pebble ${nm}${S.size === 11 ? ' 11×11' : ''} · ${S.scores[0]} / ${t ? t.target : '?'} 🪨\n${em}${G.hints ? `\n💡 ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ''}`;
 }
 async function share(){
   const text = shareText();
@@ -1157,8 +1188,8 @@ function openStats(){
   const s = stats(), d = s.daily;
   $('stDaily').innerHTML = [[d.played, 'Played'], [d.won, 'Beat target'], [d.cur, 'Day streak'], [d.max, 'Best streak']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
   $('stPractice').textContent = practiceLine().replace(/^Practice: /, '');
-  $('stCpu').innerHTML = '<tr><th>Level</th><th class="n">Won</th><th class="n">Lost</th><th class="n">Drawn</th></tr>' + B.LEVELS.map(l => { const x = s.cpu[l] || { w: 0, l: 0, d: 0 }; return `<tr><td>${B.LEVEL_NAMES[l]}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.d}</td></tr>`; }).join('');
-  $('stMore').innerHTML = [[s.best || '–', 'Best game'], [s.bestMove ? s.bestMove.score : '–', s.bestMove ? 'Best play (' + esc(s.bestMove.word) + ')' : 'Best play'], [d.best || '–', 'Best daily'], [s.hints, 'Hints used']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  [['stCpu', 9], ['stCpu11', 11]].forEach(([id, sz]) => { $(id).innerHTML = '<tr><th>Level</th><th class="n">Won</th><th class="n">Lost</th><th class="n">Drawn</th></tr>' + B.LEVELS.map(l => { const x = cpuRec(s, sz)[l] || { w: 0, l: 0, d: 0 }; return `<tr><td>${B.LEVEL_NAMES[l]}</td><td class="n">${x.w}</td><td class="n">${x.l}</td><td class="n">${x.d}</td></tr>`; }).join(''); });
+  $('stMore').innerHTML = [[s.best || '–', 'Best game, 9×9'], [s.best11 || '–', 'Best game, 11×11'], [s.bestMove ? s.bestMove.score : '–', s.bestMove ? 'Best play (' + esc(s.bestMove.word) + ')' : 'Best play'], [d.best || '–', 'Best daily'], [s.hints, 'Hints used']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
   openSheet('statsSheet');
 }
 
@@ -1306,7 +1337,7 @@ GameNav.init({ id: 'bramble',
     return a;
   } });
 function resign(){
-  const s = stats(), l = s.cpu[G.level] || (s.cpu[G.level] = { w: 0, l: 0, d: 0 }); l.l++; saveStats(s);
+  const s = stats(), tb = G.S.size === 11 ? (s.cpu11 = s.cpu11 || {}) : s.cpu, l = tb[G.level] || (tb[G.level] = { w: 0, l: 0, d: 0 }); l.l++; saveStats(s);
   discardSave('cpu'); tok++; G = null; thinking = false; render(); toast('You resigned: counted as a loss', 2200);
 }
 
