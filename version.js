@@ -3,9 +3,17 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.16.0',
+  version: '1.17.0',
   date: '2026-12-06',
   changes: [
+    { v: '1.17.0', date: '2026-12-06', notes: [
+      'All games: your phone\'s Back gesture now closes an open sheet or menu instead of leaving the game, and Escape closes sheets everywhere',
+      'Pebble: laid out like the other games, with Daily · Practice · Match at the top, a New button with a New game sheet, a line showing who you\'re playing, and the buttons at the bottom of the screen',
+      'Pebble: resigning now ends the game with a result and Play again',
+      'Chess and Go: Play again after a game, with the same setup',
+      'Sudoku, Chowka and Snake: Look at the board after a game; Chowka\'s Quit against the computer is now called Resign',
+      'Menus and buttons use the same words across the games',
+    ] },
     { v: '1.16.0', date: '2026-12-06', notes: [
       'Pebble: play on a bigger 11×11 board against the computer or with a friend, with its own bonus squares and an 80-tile bag. Daily and Practice stay 9×9',
       'Pebble: stats are kept separately for each board size',

@@ -245,6 +245,19 @@ function waitTouch(){
   }, 0);
   types.forEach(t => addEventListener(t, h, true));
 }
+// Escape closes the top-most open sheet the same way Back does (closeTop below), so every page gets it without its own code.
+// It stays out of the way when: the page's own handler already dealt with the key (preventDefault or stopped it, or the
+// sheet it would close is already shut), the person is typing in a text field, or the sheet says data-back="stay".
+let escTop = null, escGuard = false;
+addEventListener('keydown', e => { if (e.key === 'Escape'){ sync(); escTop = topSheet(); } }, true); // before the page's handlers see the key
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || escGuard || leavingFlag) return;
+  const t = e.target, tag = t && t.tagName;
+  if (t && (t.isContentEditable || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file)$/.test(t.type)))) return;
+  sync(); const top = topSheet();
+  if (!top || top.hidden || top !== escTop) return;
+  escTop = null; e.preventDefault(); closeTop(top);
+});
 // Close one sheet the way the page itself would. Returns false when the sheet must stay.
 function closeTop(s){
   const mode = s.dataset.back || '';
@@ -257,7 +270,7 @@ function closeTop(s){
   const btn = s.querySelector('button[id$="Close"], button[id$="Cancel"], [data-close]');
   if (btn) btn.click();
   if (!s.hidden) s.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); // tap on the backdrop
-  if (!s.hidden) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+  if (!s.hidden){ escGuard = true; try{ document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); }finally{ escGuard = false; } }
   if (!s.hidden) s.hidden = true;
   return true;
 }

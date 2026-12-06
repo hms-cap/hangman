@@ -192,7 +192,8 @@
   <div class="panel" role="dialog" aria-labelledby="endTitle">
     <h2 id="endTitle">Blue wins!</h2>
     <p id="endNote"></p>
-    <div class="row"><button class="btn primary" id="againBtn" type="button">Play again</button><button class="btn" id="endMenu" type="button">Menu</button></div>
+    <div class="row"><button class="btn primary" id="againBtn" type="button">Play again</button><button class="btn" id="endMenu" type="button">Settings…</button></div>
+    <div class="row"><button class="btn" id="endLook" type="button">Look at the board</button></div>
     <div id="endNav"></div>
   </div>
 </div>
@@ -470,11 +471,11 @@ async function move(i, k, pair){
 // "41 throws: 3 bara, 2 chowka" for one side's counts by number of shells up
 const tallyText = c => { const n = c.reduce((a, b) => a + b, 0); return `${n} throw${n === 1 ? '' : 's'}: ${c[0]} bara, ${c[4]} chowka`; };
 const pct = (x, n) => n ? (100 * x / n).toFixed(1) + '%' : '–';
-function win(p){
+function win(p, resigned){
   if (S.cpu){ const r = stats.cpu[S.cpu] || (stats.cpu[S.cpu] = [0, 0]); r[p === 0 ? 0 : 1]++; } else { stats.games++; stats.wins[p]++; }
   store.set('chowka-stats', stats); store.set('chowka-game', null);
-  say(`${name(p)} wins!`, p); render();
-  if (window.FX){
+  say(resigned ? 'You resigned' : `${name(p)} wins!`, p); render();
+  if (window.FX && !resigned){
     const c = FX.css(p ? '--p1' : '--p0'), o = FX.css(p ? '--p0' : '--p1'), human = !S.cpu || p === 0;
     if (human){
       FX.rangoli({ el: '#board', colors: [c, '#f0c24a', '#2fa36b', c] });
@@ -488,8 +489,8 @@ function win(p){
     const left = S.pawns[1 - p].filter(x => x === K.HOME).length;
     if (S.cpu){
       const r = stats.cpu[S.cpu], lv = LEVEL_NAMES[S.cpu];
-      $('endTitle').textContent = p === 0 ? `You beat the computer!` : 'The computer wins';
-      $('endNote').textContent = `${p === 0 ? `All four pawns home on ${lv}.` : `It got all four home${left ? `; you had ${left} in the centre` : ''}.`} Your record on ${lv}: ${r[0]} won, ${r[1]} lost. ${p === 0 ? 'The computer' : 'You'} start${p === 0 ? 's' : ''} the next game. ${times}` + (S.tally ? ` Throws this game: you ${tallyText(S.tally[0])}; the computer ${tallyText(S.tally[1])}.` : '');
+      $('endTitle').textContent = p === 0 ? `You beat the computer!` : resigned ? 'You resigned' : 'The computer wins';
+      $('endNote').textContent = `${p === 0 ? `All four pawns home on ${lv}.` : resigned ? `Counted as a loss on ${lv}.` : `It got all four home${left ? `; you had ${left} in the centre` : ''}.`} Your record on ${lv}: ${r[0]} won, ${r[1]} lost. ${p === 0 ? 'The computer' : 'You'} start${p === 0 ? 's' : ''} the next game. ${times}` + (S.tally ? ` Throws this game: you ${tallyText(S.tally[0])}; the computer ${tallyText(S.tally[1])}.` : '');
     } else {
       $('endTitle').textContent = `${name(p)} wins!`;
       $('endNote').textContent = `All four pawns home. ${name(1 - p)} had ${left ? left + ' in the centre' : 'none in the centre yet'}. ${name(1 - p)} starts the next game. ${times}` + (S.tally ? ` Throws this game: ${name(0)} ${tallyText(S.tally[0])}; ${name(1)} ${tallyText(S.tally[1])}.` : '');
@@ -497,6 +498,13 @@ function win(p){
     GameNav.fillEnd('endNav', 'chowka');
     $('endSheet').hidden = false;
   }, 900);
+}
+// Resign (against the computer): counts as a loss and you stay to see the result, like Chess
+function resignNow(){
+  if (!S || !S.cpu || S.phase === 'over') return;
+  gen++; busy = false; view = null; clearTimeout(cpuTimer);
+  S.winner = 1; S.phase = 'over';
+  win(1, true);
 }
 function newGame(starter){
   gen++;
@@ -549,6 +557,7 @@ $('optRoute').addEventListener('change', e => { set.route = e.target.checked; sa
 $('optFace').addEventListener('change', e => { set.face = e.target.checked; saveSet(); render(); });
 $('againBtn').addEventListener('click', () => newGame(S.winner == null ? 0 : 1 - S.winner));
 $('endMenu').addEventListener('click', openMenu);
+$('endLook').addEventListener('click', () => { $('endSheet').hidden = true; }); // the finished board stays on screen
 
 // ---------- input ----------
 $('mat').addEventListener('click', () => { if (!shaking) doThrow(false); });
@@ -725,11 +734,13 @@ const startedGame = () => S && S.phase !== 'over' && (S.pawns.some(a => a.some(x
 GameNav.init({ id: 'chowka', note: () => startedGame() ? 'Your game is saved.' : '',
   onClose: () => { clockLast = performance.now(); kick(); },
   actions: () => [
+    startedGame() && S.cpu && { icon: 'flag', label: 'Resign', note: `Counts as a loss against the computer (${LEVEL_NAMES[S.cpu]}). You stay to see the result.`, danger: true, confirm: 'Tap again to resign', run: resignNow },
     startedGame() && { icon: 'restart', label: 'Restart', note: S.cpu ? `A new game against the computer (${LEVEL_NAMES[S.cpu]}).` : 'A new game with the same players.', confirm: 'Tap again to restart', run: () => newGame(0) },
-    startedGame() && { icon: 'quit', label: 'Quit this game', note: S.cpu ? 'Counts as a loss against the computer, then goes back to the games.' : 'Ends it without a winner and goes back to the games.', danger: true, confirm: 'Tap again to quit', leave: true,
-      run: () => { if (S.cpu){ const r = stats.cpu[S.cpu] || (stats.cpu[S.cpu] = [0, 0]); r[1]++; store.set('chowka-stats', stats); } S.phase = 'over'; clearTimeout(cpuTimer); store.set('chowka-game', null); } },
+    startedGame() && !S.cpu && { icon: 'quit', label: 'Quit this game', note: 'Ends it without a winner and goes back to the games.', danger: true, confirm: 'Tap again to quit', leave: true,
+      run: () => { S.phase = 'over'; clearTimeout(cpuTimer); store.set('chowka-game', null); } },
     !startedGame() && S && S.phase !== 'over' && { icon: 'new', label: 'New game', run: () => newGame(0) },
-    { icon: 'mode', label: 'Players, level and rules', run: openMenu },
+    S && S.phase === 'over' && { icon: 'restart', label: 'Play again', note: S.cpu ? `A new game against the computer (${LEVEL_NAMES[S.cpu]}).` : 'A new game with the same players.', run: () => newGame(S.winner == null ? 0 : 1 - S.winner) },
+    { icon: 'mode', label: 'Settings…', note: 'Players, level, rules and your record.', run: openMenu },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

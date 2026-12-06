@@ -498,7 +498,6 @@ else setMode(mode);
 GameNav.init({ id: 'gpz', note: () => '',
   actions: () => [
     { icon: 'mode', label: mode === 'daily' ? 'Practice problems' : 'Today\'s daily problem', note: mode === 'daily' ? 'Problems picked near your rating.' : `No. ${today + 1}, the ${dInfo.weekday} problem.`, run: () => setMode(mode === 'daily' ? 'practice' : 'daily') },
-    { icon: 'eye', label: 'Stats', note: 'Rating, streaks and results by kind of problem.', run: openStats },
   ] });
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const had = !!navigator.serviceWorker.controller;

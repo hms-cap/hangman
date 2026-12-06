@@ -1059,7 +1059,7 @@ function drawSetup(){
   } else {   // Match, with nothing in progress
     el.innerHTML = `<h2>Play a match</h2><p>A game against the computer, or two players sharing this device. Your match waits here while you try the Daily or Practice.</p>
       <div class="contbtns">${contHTML()}</div>
-      <div class="setup-r"><button class="btn primary" type="button" id="goNew">New game</button></div>`;
+      <div class="setup-r"><button class="btn primary" type="button" id="goNew">New game…</button></div>`;
   }
 }
 $('setup').addEventListener('click', e => {
@@ -1163,11 +1163,10 @@ function render(){
   drawScores(); drawBoard(); drawRack(); drawLine(); drawActs(); renderCover();
 }
 function setMode(m){   // the top bar: 'daily', 'practice' or 'match'
-  if (m === tabOf(mode)){ if (m === 'match' && !G && !anySheet()) openNew(); return; }
+  if (m === tabOf(mode)) return;
   if (G) save();
   closeSheets(); tok++; mode = m === 'match' ? lastMatch : m; store.set('bramble-mode', mode);
-  loadGame(mode);
-  if (m === 'match' && !G) openNew();
+  loadGame(mode);   // with no match in progress the Play a match card shows; its New game button opens the sheet
 }
 $('mode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b) setMode(b.dataset.m); });
 
@@ -1181,7 +1180,7 @@ function finishGame(live){
     if (G.mode === 'cpu'){
       const big = S.size === 11, tb = big ? (s.cpu11 = s.cpu11 || {}) : s.cpu, l = tb[G.level] || (tb[G.level] = { w: 0, l: 0, d: 0 }), w = S.final.winners;
       if (w.length > 1) l.d++; else if (w[0] === G.human) l.w++; else l.l++;
-      if (big) s.best11 = Math.max(s.best11 || 0, S.scores[G.human]); else s.best = Math.max(s.best || 0, S.scores[G.human]);
+      if (S.final.reason !== 'resign'){ if (big) s.best11 = Math.max(s.best11 || 0, S.scores[G.human]); else s.best = Math.max(s.best || 0, S.scores[G.human]); }
     } else if (G.mode === 'pass'){ if (S.size === 11) s.pass.games11 = (s.pass.games11 || 0) + 1; else s.pass.games++; }
     else if (G.mode === 'practice'){ const p = s.practice = Object.assign({ played: 0, beat: 0, best: 0, total: 0 }, s.practice); p.played++; p.best = Math.max(p.best, S.scores[0]); p.total += S.scores[0]; }
     else {
@@ -1194,7 +1193,7 @@ function finishGame(live){
   }
   if (G.mode === 'daily') finalizeDaily(live);
   else if (G.mode === 'practice') finalizePractice(live);
-  else { if (live) celebrate(winnerIsMe()); openEnd(); }
+  else { if (live && S.final.reason !== 'resign') celebrate(winnerIsMe()); openEnd(); }
 }
 // the daily is finished: once the target is known, record whether it was beaten (once) and show the results
 function finalizeDaily(live){
@@ -1241,7 +1240,7 @@ function openEnd(){
   const S = G.S; if (!S.over) return;
   const f = S.final, H = S.history, d = solo(G), pr = G.mode === 'practice', t = d ? tgt(G) : null;
   let title, sub = '', body = '', btns = '';
-  const reason = f.reason === 'out' ? `${esc(pname(S.racks.findIndex(r => !r.length)))} used every tile.` : f.reason === 'stuck' ? 'Six turns in a row without a play, so the game ends.' : `All ${S.turnLimit} turns are played.`;
+  const reason = f.reason === 'resign' ? 'Counted as a loss.' : f.reason === 'out' ? `${esc(pname(S.racks.findIndex(r => !r.length)))} used every tile.` : f.reason === 'stuck' ? 'Six turns in a row without a play, so the game ends.' : `All ${S.turnLimit} turns are played.`;
   if (d){
     const won = t ? S.scores[0] >= t.target : false;
     title = !t ? (pr ? 'Practice finished' : 'Daily finished') : S.scores[0] > t.target ? 'Target beaten!' : won ? 'Target matched!' : 'So close';
@@ -1264,10 +1263,10 @@ function openEnd(){
     }
   } else {
     const w = f.winners, adj = f.adjustments, order = G.mode === 'cpu' ? [G.human, 1 - G.human] : [0, 1];
-    title = w.length > 1 ? 'A draw' : G.mode === 'cpu' ? (w[0] === G.human ? 'You win!' : 'The computer wins') : `${pname(w[0])} wins!`;
+    title = f.reason === 'resign' ? 'You resigned' : w.length > 1 ? 'A draw' : G.mode === 'cpu' ? (w[0] === G.human ? 'You win!' : 'The computer wins') : `${pname(w[0])} wins!`;
     sub = reason + (S.size === 11 ? ' · 11×11 board' : '');
     body += `<table class="tbl"><tr><th></th><th class="n">Score</th><th class="n">Tile adjustment</th><th class="n">Final</th></tr>${order.map(p => `<tr class="${w.includes(p) ? 'me' : ''}"><td>${esc(pname(p))}${w.includes(p) ? ' 🌿' : ''}</td><td class="n">${S.scores[p] - adj[p]}</td><td class="n">${adj[p] > 0 ? '+' + adj[p] : adj[p] < 0 ? '\u2212' + (-adj[p]) : '0'}</td><td class="n">${S.scores[p]}</td></tr>`).join('')}</table>
-      <p class="muted" style="margin:-4px 0 0;font-size:.8rem">${f.reason === 'out' ? 'Tile adjustment: leftover tiles count against their owner, and the player who went out gains their value.' : 'Tile adjustment: the value of the tiles left on each rack is taken off that player.'}</p>`;
+      ${f.reason === 'resign' ? '' : `<p class="muted" style="margin:-4px 0 0;font-size:.8rem">${f.reason === 'out' ? 'Tile adjustment: leftover tiles count against their owner, and the player who went out gains their value.' : 'Tile adjustment: the value of the tiles left on each rack is taken off that player.'}</p>`}`;
     const bp = bestPlays();
     body += order.filter(p => bp[p]).map(p => `<p>Best word, ${esc(pname(p))}: ${wordChip(bp[p].word)} for <b>${bp[p].score}</b></p>`).join('');
     const rareBy = new Map(); H.forEach(h => { if (h.type === 'play') h.words.forEach(x => { if (B.dict().isRare(x)){ if (!rareBy.has(x)) rareBy.set(x, []); if (!rareBy.get(x).includes(h.p)) rareBy.get(x).push(h.p); } }); });
@@ -1440,7 +1439,6 @@ store.set('bramble-mode', mode);
 buildBoard();
 syncMode();
 loadGame(mode);
-if (tabOf(mode) === 'match' && !G) openNew();   // nothing in progress: straight to the New game sheet (Escape or Cancel leaves the Play a match card)
 setTimeout(() => { try{ B.dict(); }catch(e){} }, 0);   // decode the word list now, not at the first move
 if (!store.get('bramble-seen-help', false)){ store.set('bramble-seen-help', true); openSheet('helpSheet'); }
 
@@ -1460,9 +1458,12 @@ GameNav.init({ id: 'bramble',
     }
     return a;
   } });
+// Resign (against the computer): the game ends with a "You resigned" result and the normal end sheet; finishGame counts the loss
 function resign(){
-  const s = stats(), tb = G.S.size === 11 ? (s.cpu11 = s.cpu11 || {}) : s.cpu, l = tb[G.level] || (tb[G.level] = { w: 0, l: 0, d: 0 }); l.l++; saveStats(s);
-  discardSave('cpu'); tok++; G = null; thinking = false; render(); toast('You resigned: counted as a loss', 2200);
+  if (!G || G.mode !== 'cpu' || G.S.over) return;
+  recallSilent(); tok++; thinking = false;
+  G.S.over = true; G.S.final = { reason: 'resign', adjustments: new Array(G.S.players).fill(0), winners: [1 - G.human] };
+  proceed();
 }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
