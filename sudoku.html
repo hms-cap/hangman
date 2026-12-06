@@ -798,8 +798,10 @@ document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e =
 
 // Back (the phone's gesture) closes a sheet the same way tapping its backdrop does
 GameNav.sheetClose('newSheet', () => { if (S) close(); else return false; });
-GameNav.sheetClose('guideSheet', () => { if (LEARN) return false; close(); });
-GameNav.sheetClose('trainSheet', () => { if (TRAIN && !D) return false; close(); });
+// the guide (Learn) and the training picker are the whole page when opened from the home screen: nothing is behind them, so Back leaves the page
+const backOut = () => { GameNav.leaving(); history.back(); };
+GameNav.sheetClose('guideSheet', () => { if (LEARN){ backOut(); return true; } close(); });
+GameNav.sheetClose('trainSheet', () => { if (TRAIN && !D){ backOut(); return true; } close(); });
 
 let segLevel = 'easy';
 function openNew(){
