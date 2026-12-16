@@ -3,9 +3,14 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.17.0',
-  date: '2026-12-06',
+  version: '1.18.0',
+  date: '2026-12-16',
   changes: [
+    { v: '1.18.0', date: '2026-12-16', notes: [
+      'Pebble: the home tile now has Match and Practice buttons, so a game in progress is one tap away (Match shows whose turn it is and the score)',
+      'Pebble: a dot on the Match and Practice tabs shows a game in progress, and a tick on Daily shows today\'s is done',
+      'Pebble: after the Daily, Continue your match takes you straight back to your game',
+    ] },
     { v: '1.17.0', date: '2026-12-06', notes: [
       'All games: your phone\'s Back gesture now closes an open sheet or menu instead of leaving the game, and Escape closes sheets everywhere',
       'Pebble: laid out like the other games, with Daily · Practice · Match at the top, a New button with a New game sheet, a line showing who you\'re playing, and the buttons at the bottom of the screen',
