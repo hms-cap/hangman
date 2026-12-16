@@ -123,7 +123,8 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
 .chips{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
 .chip{display:inline-flex;align-items:baseline;gap:6px;padding:7px 13px;border-radius:999px;color:var(--on);text-decoration:none;font-size:.86rem;
   box-shadow:inset 0 0 0 2px var(--on-line);-webkit-tap-highlight-color:transparent;white-space:nowrap}
-.chip b{font-weight:700} .chip span{color:var(--on-soft);font-family:var(--mono);font-size:.78rem}
+.chip{max-width:100%}
+.chip b{font-weight:700} .chip span{color:var(--on-soft);font-family:var(--mono);font-size:.78rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chip:active{background:var(--on-line)} .chip:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 .wide{align-items:center;gap:14px;padding:12px 14px 12px 12px;min-height:118px}
 .wide .art{flex:none;width:96px;height:96px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
@@ -252,10 +253,16 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
         <div class="art" id="artMini"></div>
         <div class="meta"><h3>Trellis</h3><p class="status" id="sMini"></p><div class="prog" id="bMini" hidden><i></i></div><span class="cta" id="cMini">Play</span></div>
       </a>
-      <a class="tile wide t-bramble span" href="bramble.html?daily" id="tBramble">
-        <div class="art" id="artBramble"></div>
-        <div class="meta"><h3>Pebble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
-      </a>
+      <div class="tile wide t-bramble span chipped" id="tBramble">
+        <a class="tmain" href="bramble.html?daily" id="tBrambleMain">
+          <div class="art" id="artBramble"></div>
+          <div class="meta"><h3>Pebble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
+        </a>
+        <nav class="chips" aria-label="More Pebble">
+          <a class="chip" href="bramble.html?match" id="tBrMatch"><b>Match</b><span id="sBrMatch">New</span></a>
+          <a class="chip" href="bramble.html?practice" id="tBrPractice"><b>Practice</b><span id="sBrPractice"></span></a>
+        </nav>
+      </div>
     </section>
     <h2 class="sec">Casual games</h2>
     <section class="library" aria-label="Casual games">
@@ -552,6 +559,39 @@ let brambleDone = false;
     $('sBramble').innerHTML = `No. ${brambleDay + 1}, turn <b>${Math.min(turns + 1, limit)}</b> of ${limit}, <b>${S.scores[0]}</b> points`;
     setBar('bBramble', turns / limit); $('cBramble').textContent = 'Continue';
   } else $('sBramble').innerHTML = `No. ${brambleDay + 1}: ten turns to beat the target`;
+})();
+
+// ---- Pebble chips: the Match in progress (the one played last, else the other) and a Practice game in progress ----
+(function(){
+  const live = k => { try{ const g = get('bramble-game-' + k, null); return g && g.S && g.mode === k && !g.S.over && Array.isArray(g.S.scores) && g.S.scores.length === 2 ? g : null; }catch(e){ return null; } };
+  const short = n => { n = String(n == null ? '' : n).trim(); return n.length > 9 ? n.slice(0, 8) + '\u2026' : n; };
+  let last = 'cpu'; try{ last = get('bramble-last-match', 'cpu') === 'pass' ? 'pass' : 'cpu'; }catch(e){}
+  const g = live(last) || live(last === 'cpu' ? 'pass' : 'cpu');
+  let txt = 'New', label = 'Match: start a new game';
+  if (g){
+    try{
+      const S = g.S, sz = S.size === 11 || S.board.length === 121 ? '11\u00d711' : '9\u00d79';
+      if (g.mode === 'cpu'){
+        const h = g.human === 1 ? 1 : 0, mine = S.scores[h] | 0, theirs = S.scores[1 - h] | 0, my = S.turn === h;
+        txt = `${my ? 'Your turn' : 'Computer\u2019s turn'} \u00b7 ${mine}\u2013${theirs}`;
+        label = `Match against the computer, ${my ? 'your turn' : 'the computer\u2019s turn'}, you ${mine} to ${theirs}`;
+      } else {
+        const a = g.names && g.names[0] || 'Player 1', b = g.names && g.names[1] || 'Player 2';
+        txt = `${short(a)} vs ${short(b)} \u00b7 ${sz}`;
+        label = `Match, ${a} against ${b}, ${sz}, in progress`;
+      }
+    }catch(e){ txt = 'In progress'; label = 'Match in progress'; }
+  }
+  $('sBrMatch').textContent = txt; $('tBrMatch').setAttribute('aria-label', label);
+  let ptxt = '', plabel = 'Practice: fresh tiles, beat the target';
+  try{
+    const p = get('bramble-practice', null);
+    if (p && p.S && p.mode === 'practice' && !p.S.over){
+      const lim = p.S.turnLimit || 10, t = Math.min((p.S.turns | 0) + 1, lim);
+      ptxt = `Turn ${t}/${lim}`; plabel = `Practice game in progress, turn ${t} of ${lim}`;
+    }
+  }catch(e){}
+  $('sBrPractice').textContent = ptxt; $('tBrPractice').setAttribute('aria-label', plabel);
 })();
 
 // ---- Sudoku chips: Learn (topics worked through) and Train (techniques mastered) ----

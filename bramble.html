@@ -54,6 +54,12 @@
 .mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
 .mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+.mode button{position:relative}
+/* what is going on in each tab: a dot for a game in progress (Match, Practice), a tick for today's daily done */
+.mode .st{position:absolute;top:3px;right:5px;width:8px;height:8px;pointer-events:none}
+.mode .st[hidden]{display:none}
+.mode .st.dot{border-radius:50%;background:var(--br)}
+.mode .st.tick{width:11px;height:11px;top:2px;right:4px;fill:none;stroke:var(--br);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .player{display:flex;align-items:baseline;gap:6px;min-height:18px;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;padding:0 2px}
 .player b{font-family:var(--hand);font-weight:400;font-size:1.15rem;color:var(--ink);line-height:1}
 .player[hidden]{display:none}
@@ -282,9 +288,9 @@ button.chip:active{background:var(--peer)}
   </header>
 
   <div class="mode" id="mode" role="group" aria-label="Game mode">
-    <button type="button" data-m="daily" aria-pressed="false" aria-label="Daily game"><span>Daily</span><small id="dayNo"></small></button>
-    <button type="button" data-m="practice" aria-pressed="false" aria-label="Practice games, unlimited">Practice</button>
-    <button type="button" data-m="match" aria-pressed="true" aria-label="Match: your game against the computer or a friend">Match</button>
+    <button type="button" data-m="daily" aria-pressed="false" aria-label="Daily game"><span>Daily</span><small id="dayNo"></small><svg class="st tick" id="stDaily" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></button>
+    <button type="button" data-m="practice" aria-pressed="false" aria-label="Practice games, unlimited">Practice<i class="st dot" id="stPractice" aria-hidden="true" hidden></i></button>
+    <button type="button" data-m="match" aria-pressed="true" aria-label="Match: your game against the computer or a friend">Match<i class="st dot" id="stMatch" aria-hidden="true" hidden></i></button>
   </div>
 
   <div class="player" id="player" hidden></div>
@@ -483,7 +489,8 @@ const isMatch = m => m === 'cpu' || m === 'pass';
 const tabOf = m => isMatch(m) ? 'match' : m;
 let lastMatch = isMatch(mode) ? mode : store.get('bramble-last-match', 'cpu'); if (!isMatch(lastMatch)) lastMatch = 'cpu';   // which match (computer or two players) the Match tab resumes
 let hubDaily = false;   // opened from the hub with ?daily: if today's daily is finished, show its results straight away
-{ const q = new URLSearchParams(location.search); if (q.has('daily')){ mode = 'daily'; hubDaily = true; } if ([...q.keys()].length) history.replaceState(null, '', location.pathname); }
+// the hub's links: ?daily, ?match (the match played last) and ?practice pick the tab; with none (the game switcher, the menus) the last mode used stays
+{ const q = new URLSearchParams(location.search); if (q.has('daily')){ mode = 'daily'; hubDaily = true; } else if (q.has('match')) mode = lastMatch; else if (q.has('practice')) mode = 'practice'; if ([...q.keys()].length) history.replaceState(null, '', location.pathname); }
 let level = store.get('bramble-level', 'casual'); if (!B.LEVELS.includes(level)) level = 'casual';
 let names = store.get('bramble-names', ['Player 1', 'Player 2']);
 let G = null;            // the game in this mode: {mode, S, level, human, names, hints, orders, pend, day, done, recorded, target}
@@ -577,8 +584,9 @@ function save(){
   G.pend = pend; G.orders[me()] = R.map(x => x.ch);
   store.set(KEYS[G.mode], G);
   if (isMatch(G.mode)){ lastMatch = G.mode; store.set('bramble-last-match', G.mode); }
+  syncTabs();
 }
-function discardSave(m){ store.del(KEYS[m]); }
+function discardSave(m){ store.del(KEYS[m]); syncTabs(); }
 
 // ---------- starting and loading games ----------
 function freshOrders(S){ return S.racks.map(() => []); }
@@ -1139,11 +1147,22 @@ function renderCover(){
 $('coverBtn').addEventListener('click', () => { covered = false; render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'pass' && !G.S.over && !covered){ covered = true; render(); } });
 
+// the tab bar's status marks, read from the saves (so they follow every move, finish and new game)
+const liveSave = k => { try{ const r = store.get(KEYS[k], null); return !!r && r.mode === k && !!r.S && r.S.over === false; }catch(e){ return false; } };
+function dailyDone(){ try{ const r = store.get(KEYS.daily, null); return !!r && r.mode === 'daily' && r.day === dayIndex() && !!(r.done || (r.S && r.S.over)); }catch(e){ return false; } }
+const matchLive = () => liveSave('cpu') || liveSave('pass');
+function syncTabs(){
+  const dd = dailyDone(), ml = matchLive(), pl = liveSave('practice'), b = $('mode').children;
+  $('stDaily').toggleAttribute('hidden', !dd); $('stMatch').toggleAttribute('hidden', !ml); $('stPractice').toggleAttribute('hidden', !pl);   // (an SVG has no .hidden property)
+  b[0].setAttribute('aria-label', dd ? 'Daily, done today' : 'Daily game, number ' + (dayIndex() + 1));
+  b[1].setAttribute('aria-label', pl ? 'Practice, game in progress' : 'Practice games, unlimited');
+  b[2].setAttribute('aria-label', ml ? 'Match, game in progress' : 'Match: your game against the computer or a friend');
+}
 function syncMode(){
   const t = tabOf(mode);
   [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === t));
   $('dayNo').textContent = '#' + (dayIndex() + 1);
-  $('mode').children[0].setAttribute('aria-label', 'Daily game, number ' + (dayIndex() + 1));
+  syncTabs();
   $('newBtn').hidden = t !== 'match'; $('histBtn').hidden = !G;
 }
 function drawPlayer(){   // who or what you are playing, as in Chess
@@ -1259,7 +1278,8 @@ function openEnd(){
     const s = stats().daily;
     body += `<div class="stats4"><div><b>${s.played}</b><span>Played</span></div><div><b>${s.won}</b><span>Beat target</span></div><div><b>${s.cur}</b><span>Day streak</span></div><div><b>${s.max}</b><span>Best streak</span></div></div>`;
     body += `<div class="shareText" id="shareText" hidden></div><div class="next"><span class="label">Next daily in</span><b id="countdown"></b></div>`;
-    btns = `<div class="row"><button class="btn primary" type="button" id="eShare">Share result</button><button class="btn" type="button" id="eBoard">Look at the board</button></div>`;
+    btns = `<div class="row"><button class="btn primary" type="button" id="eShare">Share result</button><button class="btn" type="button" id="eBoard">Look at the board</button></div>`
+      + (matchLive() ? `<div class="row"><button class="btn" type="button" id="eMatch">Continue your match</button></div>` : '');
     }
   } else {
     const w = f.winners, adj = f.adjustments, order = G.mode === 'cpu' ? [G.human, 1 - G.human] : [0, 1];
@@ -1273,7 +1293,7 @@ function openEnd(){
     const rare = [...rareBy].map(([x, ps]) => `${wordChip(x)}<span class="muted">(${ps.map(pname).map(esc).join(', ')})</span>`);
     body += rare.length ? `<p>Rare words played: ${rare.join(' ')}</p>` : '';
     btns = `<div class="row"><button class="btn primary" type="button" id="eAgain">Play again</button><button class="btn" type="button" id="eNewG">New game…</button></div>
-      <div class="row"><button class="btn small" type="button" id="eBoard">Look at the board</button></div>`;
+      <div class="row"><button class="btn small" type="button" id="eBoard">Look at the board</button>${dailyDone() ? '' : `<button class="btn small" type="button" id="eDaily">Today\u2019s Daily</button>`}</div>`;
   }
   $('endTitle').textContent = title; $('endSub').innerHTML = sub; $('endBody').innerHTML = body; $('endBtns').innerHTML = btns;
   $('endBtns').dataset.mode = G.mode;
@@ -1291,6 +1311,8 @@ $('endSheet').addEventListener('click', e => {
   else if (b.id === 'ePast'){ closeSheets(); pastOpen = true; discardSave('practice'); tok++; G = null; render(); }
   else if (b.id === 'eAgain'){ closeSheets(); startSame(G); }
   else if (b.id === 'eNewG') openNew();
+  else if (b.id === 'eMatch'){ closeSheets(); setMode('match'); }
+  else if (b.id === 'eDaily'){ closeSheets(); setMode('daily'); }
 });
 function shareText(){
   const S = G.S, t = tgt(G), H = S.history, nm = G.mode === 'daily' ? `No. ${G.day + 1}` : G.replay != null ? `No. ${G.replay + 1} (replay)` : 'practice';
