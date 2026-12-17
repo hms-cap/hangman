@@ -616,12 +616,20 @@ function startPractice(seed, replay){
   G = { v: 1, mode: 'practice', S, replay: replay == null ? null : replay, names: ['You'], hints: 0, orders: freshOrders(S), pend: [], done: false, recorded: false };
   afterLoad(true);
 }
+let movedDaily = null;   // set when an unfinished daily from an earlier day was moved to Practice
 function tryLoad(m){   // puts the saved game of this slot in G (or null)
   const raw = store.get(KEYS[m], null); G = null;
   if (raw && raw.S && raw.mode === m){
     try{
       const S = B.deserialize(raw.S);
-      if (m === 'daily' && raw.day !== dayIndex()) throw 0;       // yesterday's daily is gone
+      if (m === 'daily' && raw.day !== dayIndex()){                // an unfinished daily from an earlier day: keep it as a practice replay to finish
+        const pr = store.get(KEYS.practice, null), busy = pr && pr.S && (() => { try{ return !B.deserialize(pr.S).over; }catch(e){ return false; } })();
+        if (!S.over && !raw.done && !busy){
+          store.set(KEYS.practice, Object.assign({}, raw, { mode: 'practice', replay: raw.day, day: undefined, done: false, recorded: false, final: undefined }));
+          movedDaily = raw.day;
+        }
+        throw 0;
+      }
       if (m !== 'daily' && S.over && !(m === 'practice' && raw.recorded && !raw.final)) throw 0;   // a finished game is not resumed (a practice game waits only for its target)
       G = Object.assign(raw, { S }); G.orders = G.orders || freshOrders(S); G.hints = G.hints || 0;
       if (m === 'cpu'){ if (!B.LEVELS.includes(G.level)) G.level = 'casual'; }
@@ -642,6 +650,7 @@ function loadGame(m){
   if (isMatch(m)) return loadMatch();
   tryLoad(m);
   if (!G && m === 'daily') startDaily(dayIndex()); else afterLoad(false);
+  if (movedDaily != null){ toast(`Daily No. ${movedDaily + 1} wasn't finished: it's waiting in Practice`, 3200); movedDaily = null; syncTabs(); }
 }
 function afterLoad(isNew){
   resetTransient(); tok++;
@@ -653,8 +662,10 @@ function afterLoad(isNew){
   { const pl = placements(); preview = pl.length && !G.S.over ? B.validateMove(G.S, pl) : null; }
   covered = G.mode === 'pass' && !isNew && !G.S.over;
   thinking = false;
+  const resumeCpu = G.mode === 'cpu' && !G.S.over && G.S.turn !== G.human;   // left (tab switch, reload, app closed) while the computer was to move
   if (solo(G)) ensureTarget(G).then(() => { if (G && solo(G)){ drawScores(); if (G.S.over && !$('endSheet').hidden) openEnd(); } });
   save(); render();
+  if (resumeCpu) startThinking();
   if (G.S.over){
     if (G.mode === 'daily'){ if (!G.recorded) finishGame(false); else if (!G.final) finalizeDaily(false); else if (hubDaily) openEnd(); hubDaily = false; }
     else if (G.mode === 'practice'){ if (!G.recorded) finishGame(false); else if (!G.final) finalizePractice(false); }
@@ -1134,9 +1145,12 @@ function dailyResults(){
   return o;
 }
 
+addEventListener('resize', () => { if (!$('cover').hidden) renderCover(); });
 function renderCover(){
   const cv = $('cover'); cv.hidden = !(covered && G && !G.S.over && G.mode === 'pass');
-  document.querySelector('.app').inert = !cv.hidden;   // nothing behind the cover (a tile placed before a reload) is reachable by keyboard or screen reader
+  // the cover hides the board and racks but not the header or the Daily / Practice / Match bar, so you can still leave the game
+  for (const id of ['player', 'setup', 'play']){ const el = $(id); if (el) el.inert = !cv.hidden; }
+  if (!cv.hidden) cv.style.top = Math.round($('mode').getBoundingClientRect().bottom + 4) + 'px';
   if (!cv.hidden){
     $('coverH').textContent = `Pass to ${pname(G.S.turn)}`;
     const h = G.S.history[G.S.history.length - 1];
