@@ -259,8 +259,8 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
           <div class="meta"><h3>Pebble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
         </a>
         <nav class="chips" aria-label="More Pebble">
-          <a class="chip" href="bramble.html?match" id="tBrMatch"><b>Match</b><span id="sBrMatch">New</span></a>
-          <a class="chip" href="bramble.html?practice" id="tBrPractice"><b>Practice</b><span id="sBrPractice"></span></a>
+          <a class="chip" href="bramble.html?match" id="tBrMatch"><b id="bBrMatch">Match</b><span id="sBrMatch">New</span></a>
+          <a class="chip" href="bramble.html?practice" id="tBrPractice"><b id="bBrPractice">Practice</b><span id="sBrPractice"></span></a>
         </nav>
       </div>
     </section>
@@ -582,7 +582,8 @@ let brambleDone = false;
       }
     }catch(e){ txt = 'In progress'; label = 'Match in progress'; }
   }
-  $('sBrMatch').textContent = txt; $('tBrMatch').setAttribute('aria-label', label);
+  $('bBrMatch').textContent = g ? 'Resume' : 'Match';
+  $('sBrMatch').textContent = txt; $('tBrMatch').setAttribute('aria-label', g ? 'Resume your match: ' + label : label);
   let ptxt = '', plabel = 'Practice: fresh tiles, beat the target';
   try{
     const p = get('bramble-practice', null);
@@ -591,7 +592,8 @@ let brambleDone = false;
       ptxt = `Turn ${t}/${lim}`; plabel = `Practice game in progress, turn ${t} of ${lim}`;
     }
   }catch(e){}
-  $('sBrPractice').textContent = ptxt; $('tBrPractice').setAttribute('aria-label', plabel);
+  $('bBrPractice').textContent = ptxt ? 'Resume practice' : 'Practice';
+  $('sBrPractice').textContent = ptxt; $('tBrPractice').setAttribute('aria-label', ptxt ? 'Resume your ' + plabel.charAt(0).toLowerCase() + plabel.slice(1) : plabel);
 })();
 
 // ---- Sudoku chips: Learn (topics worked through) and Train (techniques mastered) ----

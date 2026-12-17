@@ -62,6 +62,9 @@
 .mode .st.tick{width:11px;height:11px;top:2px;right:4px;fill:none;stroke:var(--br);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .player{display:flex;align-items:baseline;gap:6px;min-height:18px;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;padding:0 2px}
 .player b{font-family:var(--hand);font-weight:400;font-size:1.15rem;color:var(--ink);line-height:1}
+.player > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.player .resume{margin-left:auto;flex:none;align-self:center;border:0;border-radius:999px;padding:5px 11px;font:600 .78rem var(--ui,system-ui);background:var(--bramble,#9b3358);color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.player .resume:active{transform:translateY(1px)} .player .resume:focus-visible{outline:3px solid var(--hit,currentColor);outline-offset:2px}
 .player[hidden]{display:none}
 .past{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;padding:2px}
 .past button{display:flex;justify-content:space-between;align-items:baseline;gap:8px;width:100%;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--key);cursor:pointer;color:var(--ink);text-align:left}
@@ -1187,7 +1190,10 @@ function drawPlayer(){   // who or what you are playing, as in Chess
     : G.mode === 'pass' ? `<b>${esc(G.names[0])} vs ${esc(G.names[1])}</b> <span>· ${sz}</span>`
     : G.mode === 'daily' ? `<b>Daily No. ${G.day + 1}</b> <span>· everyone gets the same tiles</span>`
     : G.replay != null ? `<b>Past daily No. ${G.replay + 1}</b> <span>· practice replay</span>` : `<b>Practice</b> <span>· fresh tiles, beat the target</span>`;
+  // a match waiting while you play the Daily or Practice: one tap back to it
+  if (!isMatch(G.mode) && matchLive()) el.insertAdjacentHTML('beforeend', '<button class="resume" type="button" id="resumeMatch" aria-label="Resume your match">Resume match \u203a</button>');
 }
+$('player').addEventListener('click', e => { if (e.target.closest('#resumeMatch')) setMode('match'); });
 function render(){
   syncMode(); if (G) syncSize(); document.querySelector('.app').classList.toggle('n11', !!G && N === 11);
   const inGame = !!G;
