@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en" data-pwa="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paper Games">
+<meta name="theme-color" content="#102a43">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Gauge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="paper.css">
+<script src="profiles.js"></script>
+<script src="playtime.js"></script>
+<script src="celebrate.js"></script>
+<style>
+/* Gauge's own colour: a clear sky blue, on its own among the other games */
+:root{ --em:#0b78ad; --em-ink:#ffffff; --em-soft:rgba(11,120,173,.12); --t-hit:#2e8b57; --t-ok:#c98a12 }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --em:#5ab9ec; --em-ink:#0b2338; --em-soft:rgba(90,185,236,.16); --t-hit:#62c08a; --t-ok:#d9a03a }}
+:root[data-theme="dark"]{ --em:#5ab9ec; --em-ink:#0b2338; --em-soft:rgba(90,185,236,.16); --t-hit:#62c08a; --t-ok:#d9a03a }
+
+.app{gap:8px}
+.icons{display:flex;gap:2px;justify-self:end}
+.icon{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bar{grid-template-columns:auto minmax(0,1fr) auto}
+.bar h1{font-size:1.85rem}
+.bar h1 .em{width:1.05em;height:1.05em;vertical-align:-.12em;margin-right:6px;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round}
+@media (max-width:440px){.back .txt{display:none}}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
+.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view[hidden]{display:none!important}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+
+/* status row, dots, timer */
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;color:var(--muted);min-height:20px}
+.status b{color:var(--ink);font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:4px}
+.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);background:transparent;display:block}
+.dots i.cur{border-color:var(--em);background:var(--em-soft)}
+.dots i.t0{background:var(--t-hit);border-color:var(--t-hit)} .dots i.t1{background:var(--em);border-color:var(--em)}
+.dots i.t2{background:var(--t-ok);border-color:var(--t-ok)} .dots i.t3{background:var(--muted);border-color:var(--muted);opacity:.6}
+.timer{display:flex;align-items:center;gap:8px}
+.track{flex:1;height:8px;border-radius:99px;background:var(--peer);border:1px solid var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:100%;background:var(--em);border-radius:99px;transform-origin:left center}
+.track.low i{background:var(--miss)}
+.secs{font-family:var(--mono);font-weight:600;font-size:.9rem;min-width:2.4ch;text-align:right;font-variant-numeric:tabular-nums}
+.timer.low .secs{color:var(--miss)}
+
+/* the question */
+.qcard{flex:1 1 auto;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--key);overflow:hidden}
+.qfam{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--em)}
+.qtext{font-weight:600;font-size:clamp(1.08rem,5.6vw,1.45rem);line-height:1.22;text-wrap:balance;max-width:100%;overflow-wrap:anywhere}
+.qtext.expr{font-family:var(--mono);font-weight:600;font-size:clamp(1.7rem,9.5vw,2.5rem);letter-spacing:-.01em}
+.qask{font-size:.8rem;color:var(--muted)}
+
+/* answer: readout, slider, keypad */
+.readout{display:flex;align-items:baseline;justify-content:center;gap:6px;min-height:46px;border-bottom:2px solid var(--em);padding:0 6px 2px;font-family:var(--mono);overflow:hidden;white-space:nowrap}
+.readout .pre,.readout .suf{font-size:1.05rem;color:var(--muted);font-weight:600}
+.readout b{font-size:clamp(1.7rem,9vw,2.3rem);font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.readout.empty b{color:var(--muted);opacity:.55}
+.readout .hint{font-family:var(--ui);font-size:.8rem;color:var(--muted);font-weight:500}
+.slidebox{position:relative;padding-top:2px}
+#slider{appearance:none;-webkit-appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;display:block;touch-action:none}
+#slider::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--em-soft),var(--em-soft));border:1px solid var(--line)}
+#slider::-moz-range-track{height:8px;border-radius:99px;background:var(--em-soft);border:1px solid var(--line)}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--em);border:3px solid var(--sheet);box-shadow:0 1px 4px rgba(0,0,0,.3);margin-top:-11px}
+#slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--em);border:3px solid var(--sheet);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#slider.untouched::-webkit-slider-thumb{background:var(--key);border-color:var(--em)}
+#slider.untouched::-moz-range-thumb{background:var(--key);border-color:var(--em)}
+#slider:focus-visible{outline:2px solid var(--hit);outline-offset:3px;border-radius:8px}
+.ticks{position:relative;height:18px;margin:0 14px}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);font-family:var(--mono);font-size:.68rem;color:var(--muted);white-space:nowrap;padding-top:5px}
+.ticks span::before{content:"";position:absolute;left:50%;top:-1px;width:1.5px;height:5px;background:var(--line);transform:translateX(-50%)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.key{border:1.5px solid var(--key-edge);border-bottom-width:3px;border-radius:12px;background:var(--key);color:var(--ink);height:clamp(44px,7.4vh,60px);font-family:var(--mono);font-size:1.4rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;transition:transform .06s}
+.key:active{transform:scale(.95)}
+.key svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.key.go{grid-column:span 3;background:var(--em);border-color:var(--em);color:var(--em-ink);font-family:var(--ui);font-size:1.05rem;letter-spacing:.01em}
+@media (max-height:700px){.key{height:44px}}
+
+/* feedback */
+.fb{display:flex;flex-direction:column;gap:8px;min-height:0}
+.fbtop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fbtop div{border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--key);display:flex;flex-direction:column;gap:1px;min-width:0}
+.fbtop .label{font-size:.64rem}
+.fbtop b{font-family:var(--mono);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fbtop .true b{color:var(--em)}
+.verdict{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:1rem;text-align:center;flex-wrap:wrap}
+.verdict .pts{font-family:var(--mono);background:var(--em);color:var(--em-ink);border-radius:99px;padding:1px 10px;font-size:.95rem}
+.verdict .pts.z{background:var(--muted);color:var(--paper)}
+.short{border:1.5px dashed var(--line);border-radius:10px;padding:7px 10px;font-size:.88rem;line-height:1.35;color:var(--muted);text-align:center}
+.short b{color:var(--ink);font-weight:600}
+.gline{position:relative;height:34px;margin:0 14px}
+.gline::before{content:"";position:absolute;left:0;right:0;top:15px;height:4px;border-radius:9px;background:var(--line)}
+.gline .dot{position:absolute;top:10px;width:14px;height:14px;border-radius:50%;background:var(--em);transform:translateX(-50%);border:2px solid var(--sheet)}
+.gline .bull{position:absolute;top:6px;width:4px;height:22px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.gline .lab{position:absolute;font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;transform:translateX(-50%);white-space:nowrap}
+.gline .lab.a{top:-2px;color:var(--ink)} .gline .lab.b{top:25px;color:var(--em)}
+.actions{display:flex;gap:8px}
+.actions .btn{flex:1;font-family:var(--ui);font-size:1rem;font-weight:700;padding:11px 16px}
+.btn.accent{background:var(--em);border-color:var(--em);color:var(--em-ink)}
+
+/* intro, setup, summary */
+.card{border:1.5px solid var(--line);border-radius:14px;background:var(--key);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.card h2{font-family:var(--hand);font-weight:400;font-size:1.8rem;margin:0;line-height:1.05}
+.card p{margin:0;color:var(--muted);line-height:1.4;font-size:.92rem}
+.card p b{color:var(--ink)}
+.center{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0}
+.bigscore{font-family:var(--mono);font-weight:700;font-size:3.2rem;line-height:1;color:var(--em);font-variant-numeric:tabular-nums}
+.bigscore small{font-size:1.2rem;color:var(--muted);font-weight:500}
+.emoji{font-size:1.25rem;letter-spacing:.02em;line-height:1.25;white-space:nowrap}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--key);border-radius:12px;padding:8px 10px;cursor:pointer;color:var(--muted);font-weight:600;font-size:.9rem;text-align:left;display:flex;flex-direction:column;gap:1px;min-height:46px;justify-content:center}
+.chip small{font-size:.68rem;font-weight:500;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--em-soft);border-color:var(--em);color:var(--ink);box-shadow:inset 0 0 0 1px var(--em)}
+.setuprow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.setuprow .label{margin:0}
+.linkbtn{border:0;background:transparent;color:var(--em);font-weight:700;font-size:.85rem;cursor:pointer;padding:6px 4px}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.next b{font-family:var(--mono);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
+
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-weight:600;font-size:.92rem;padding:9px 14px;border-radius:10px;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* sheets */
+.help ul{margin:0;padding-left:1.1em;color:var(--muted);line-height:1.5}
+.help b{color:var(--ink)}
+.bands{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center}
+.bands div{border:1px solid var(--line);border-radius:8px;padding:5px 2px;display:flex;flex-direction:column;gap:1px;font-size:.66rem;color:var(--muted)}
+.bands b{font-family:var(--mono);font-size:1rem;color:var(--ink)}
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats4 b{display:block;font-family:var(--mono);font-size:1.4rem;font-weight:500;font-variant-numeric:tabular-nums}
+.stats4 span{font-size:.72rem;color:var(--muted);line-height:1.2}
+.shareText{font-family:var(--mono);white-space:pre;user-select:text;-webkit-user-select:text;background:var(--peer);border-radius:8px;padding:10px;font-size:.9rem}
+.review{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.review li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--key);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}
+.review .q{font-weight:600;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.review .pt{font-family:var(--mono);font-weight:600;font-size:.88rem}
+.review .sub{grid-column:2 / 4;font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.famrows{display:flex;flex-direction:column;gap:5px}
+.famrow{display:grid;grid-template-columns:9.4em 1fr 3.2em;gap:8px;align-items:center;font-size:.8rem}
+.famrow span{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.famrow .meter{height:8px;border-radius:99px;background:var(--peer);border:1px solid var(--line);overflow:hidden}
+.famrow .meter i{display:block;height:100%;background:var(--em);border-radius:99px}
+.famrow b{font-family:var(--mono);font-weight:600;text-align:right;font-size:.8rem}
+.famrow.none b{color:var(--muted)}
+@media (max-height:620px){.qcard{min-height:48px}.readout{min-height:40px}.status{min-height:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
+    <h1><svg class="em" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 72a38 38 0 0176 0" /><path d="M50 72L72 40" stroke-width="8"/><circle cx="50" cy="72" r="5" fill="currentColor" stroke="none"/></svg>Gauge</h1>
+    <div class="icons">
+      <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="icon" id="statsBtn" type="button" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="mode" id="mode">
+    <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
+    <button type="button" data-m="practice" aria-pressed="false">Practice</button>
+  </div>
+
+  <main class="stage" id="stage">
+    <!-- before the daily starts -->
+    <section class="view" id="vIntro" hidden>
+      <div class="center">
+        <div class="card">
+          <h2 id="introTitle">Today's Gauge</h2>
+          <p><b>10 questions</b> from everyday life, each with <b>20 seconds</b>. Don't calculate: estimate. The closer you are, the more points, up to 100.</p>
+          <p id="introLine"></p>
+          <button class="btn primary" id="startBtn" type="button">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- practice: choose families -->
+    <section class="view" id="vSetup" hidden>
+      <div class="setuprow"><span class="label">Practice these</span><button class="linkbtn" id="allBtn" type="button">Select all</button></div>
+      <div class="chips" id="chips" role="group" aria-label="Question families"></div>
+      <div class="center" style="flex:0 0 auto">
+        <button class="btn primary" id="goPractice" type="button">Start 10 questions</button>
+      </div>
+    </section>
+
+    <!-- a question -->
+    <section class="view" id="vPlay" hidden>
+      <div class="status"><span id="qNo">Question 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span><span><b id="pts">0</b> pts</span></div>
+      <div class="timer" id="timer"><div class="track" id="track"><i id="fill"></i></div><span class="secs" id="secs" aria-hidden="true">20</span></div>
+      <div class="qcard"><div class="qfam" id="qFam"></div><div class="qtext" id="qText"></div></div>
+      <div id="answer">
+        <div class="readout empty" id="readout" role="group" aria-label="Your answer"></div>
+        <div class="slidebox">
+          <input type="range" id="slider" min="0" max="1000" step="1" value="0" class="untouched" aria-label="Slide to estimate">
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+        </div>
+        <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+      </div>
+      <div class="fb" id="fb" hidden></div>
+    </section>
+
+    <!-- set finished -->
+    <section class="view" id="vSum" hidden>
+      <div class="center">
+        <div class="card">
+          <span class="label" id="sumLabel"></span>
+          <div class="bigscore" id="sumScore"></div>
+          <div class="emoji" id="sumEmoji" aria-hidden="true"></div>
+          <p id="sumNote"></p>
+          <div class="actions" style="width:100%"><button class="btn primary" id="sumShare" type="button">Share</button><button class="btn" id="sumReview" type="button">Review</button></div>
+          <div class="actions" style="width:100%" id="sumMore"></div>
+          <div class="next" id="sumNext" style="width:100%"><span class="label">Next daily in</span><b id="countdown2"></b></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="sr" id="live" aria-live="polite" role="status"></div>
+
+<div class="sheet" id="helpSheet" hidden>
+  <div class="panel help" role="dialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to play</h2>
+    <p>Quick estimates from everyday life, to keep your number sense sharp. Ten questions, <b>20 seconds</b> each. The timer is soft: when it runs out, whatever you have set is submitted.</p>
+    <ul>
+      <li><b>Type</b> a number on the keypad (use the dot for decimals), or <b>drag the slider</b>. They move together.</li>
+      <li>The slider is on a <b>log scale</b>: each step is a percentage, not a fixed amount. Its ends are about a quarter and four times the answer, but not exactly.</li>
+      <li>After each answer you see the true value, how far off you were, and a <b>mental shortcut</b>.</li>
+      <li>Money is in <b>₹</b> and units are metric. Some questions convert to or from miles, pounds, feet and °F. Big numbers use Indian grouping: 12,34,567.</li>
+    </ul>
+    <p>Points come from your <b>relative error</b>, how far off you are as a share of the true value:</p>
+    <div class="bands"><div><b>10</b>≤ 2%</div><div><b>8</b>≤ 5%</div><div><b>6</b>≤ 10%</div><div><b>4</b>≤ 20%</div><div><b>2</b>≤ 35%</div><div><b>0</b>more</div></div>
+    <p><b>Daily:</b> one question from each of ten kinds (multiply, divide, percent, unit price, time, speed, area, convert, roots, interest), the same for everyone, once a day, out of 100. <b>Practice:</b> pick the kinds you want, as many sets as you like, with your average error for each kind.</p>
+    <p>Share line: 🎯 within 5%, 🟢 within 20%, 🟡 within 35%, ⚪ further off.</p>
+    <button class="btn primary" id="helpClose" type="button">Start</button>
+  </div>
+</div>
+
+<div class="sheet" id="statsSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Statistics</h2>
+    <div id="resultBox"></div>
+    <div class="stats4" id="stats4"></div>
+    <div><span class="label" id="famLabel">Typical error by kind</span><div class="famrows" id="famRows" style="margin-top:6px"></div></div>
+    <div id="after"></div>
+    <button class="btn" id="statsClose" type="button">Close</button>
+  </div>
+</div>
+
+<script src="gauge-core.js"></script>
+<script src="game-nav.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+};
+const Gx = window.Gauge, N = 10, SECS = 20;
+const dayNow = () => Gx.dayIndexFor(new Date());
+const famName = id => Gx.FAMILIES.find(f => f.id === id).name;
+
+// Saves (localStorage):
+//   gauge-daily     today's game  { kind:'daily', day, qs, i, ans:[{g,p,e}], done, started, rem, cur:{typed,g,t} }
+//   gauge-practice  the current practice set, same shape with seed and fams instead of day
+//   gauge-stats     { daily:{played,cur,max,last,total,best,fam}, practice:{played (sets),total,best,fam} }, fam: id -> {n, err (sum, each capped at 100%), pts}
+//   gauge-mode ('daily'|'practice'), gauge-fams (practice family choice), gauge-seen-help
+let mode = store.get('gauge-mode', 'daily') === 'practice' ? 'practice' : 'daily';
+let S = null, fbShown = false, setupOpen = false;
+let fams = (store.get('gauge-fams', null) || Gx.FAM_IDS).filter(f => Gx.FAM_IDS.includes(f));
+if (!fams.length) fams = Gx.FAM_IDS.slice();
+let stats = store.get('gauge-stats', {});
+const st = m => { const s = (stats[m] ||= {}); s.played ||= 0; s.total ||= 0; s.best ||= 0; s.cur ||= 0; s.max ||= 0; s.fam ||= {}; return s; };
+
+const blankCur = () => ({ typed: '', g: null, t: false });
+function newSet(kind, extra){
+  const s = { kind, i: 0, ans: [], done: false, started: false, rem: SECS, cur: blankCur(), ...extra };
+  s.qs = kind === 'daily' ? Gx.dailySet(extra.day) : Gx.practiceSet(extra.seed, extra.fams);
+  return s;
+}
+const saveKey = () => S.kind === 'daily' ? 'gauge-daily' : 'gauge-practice';
+const save = () => { if (S) store.set(saveKey(), S); };
+const Q = () => S.qs[S.i];
+const total = () => S.ans.reduce((a, x) => a + x.p, 0);
+
+function load(m){
+  mode = m; store.set('gauge-mode', m); fbShown = false;
+  if (m === 'daily'){
+    const day = dayNow(), d = store.get('gauge-daily', null);
+    S = d && d.day === day && Array.isArray(d.qs) && d.qs.length === N ? d : newSet('daily', { day });
+    store.set('gauge-daily', S);
+    setupOpen = false;
+  } else {
+    const p = store.get('gauge-practice', null);
+    S = p && Array.isArray(p.qs) && p.qs.length === N ? p : null;
+    setupOpen = !S;
+  }
+  if (S && S.ans.length > S.i && !S.done) fbShown = true;   // reloaded between the answer and "Next"
+  render();
+}
+
+// ---------- views ----------
+function viewName(){
+  if (mode === 'practice' && (!S || setupOpen)) return 'setup';
+  if (S.done && !fbShown) return 'sum';
+  if (!S.started) return 'intro';
+  return 'play';
+}
+function render(){
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('dayNo').textContent = 'No. ' + (dayNow() + 1);
+  const v = viewName();
+  for (const [id, n] of [['vIntro', 'intro'], ['vSetup', 'setup'], ['vPlay', 'play'], ['vSum', 'sum']]) $(id).hidden = v !== n;
+  if (v === 'intro') renderIntro();
+  if (v === 'setup') renderSetup();
+  if (v === 'sum') renderSum();
+  if (v === 'play'){ renderStatus(); renderQuestion(); renderFeedback(); }
+  lastTick = Date.now();
+}
+
+function renderIntro(){
+  $('introTitle').textContent = `Gauge No. ${S.day + 1}`;
+  $('introLine').textContent = 'Same ten questions for everyone today. One try.';
+}
+$('startBtn').addEventListener('click', () => { S.started = true; S.rem = SECS; S.cur = blankCur(); save(); render(); });
+
+function renderSetup(){
+  const pf = st('practice').fam;
+  $('chips').innerHTML = Gx.FAMILIES.map(f => {
+    const x = pf[f.id], avg = x && x.n ? `avg error ${Gx.fmtPct(x.err / x.n)}` : 'not tried yet';
+    return `<button type="button" class="chip" data-f="${f.id}" aria-pressed="${fams.includes(f.id)}">${f.name}<small>${avg}</small></button>`;
+  }).join('');
+  $('goPractice').disabled = !fams.length;
+  $('allBtn').textContent = fams.length === Gx.FAM_IDS.length ? 'Clear' : 'Select all';
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const f = b.dataset.f;
+  fams = fams.includes(f) ? fams.filter(x => x !== f) : Gx.FAM_IDS.filter(x => x === f || fams.includes(x));
+  store.set('gauge-fams', fams); renderSetup();
+});
+$('allBtn').addEventListener('click', () => { fams = fams.length === Gx.FAM_IDS.length ? [] : Gx.FAM_IDS.slice(); store.set('gauge-fams', fams); renderSetup(); });
+$('goPractice').addEventListener('click', startPractice);
+function startPractice(){
+  if (!fams.length) return;
+  S = newSet('practice', { seed: (Math.random() * 2147483647) | 0, fams: fams.slice() });
+  S.started = true; fbShown = false; setupOpen = false; save(); render();
+}
+
+// ---------- a question ----------
+function renderStatus(){
+  const q = S.i + 1;
+  $('qNo').textContent = `Question ${q} of ${N}`;
+  $('pts').textContent = total();
+  $('dots').innerHTML = S.qs.map((_, k) => {
+    const a = S.ans[k];
+    return `<i class="${a ? 't' + tierIdx(a) : k === S.i ? 'cur' : ''}"></i>`;
+  }).join('');
+}
+const tierIdx = a => a.g == null ? 3 : a.e <= 0.05 + 1e-9 ? 0 : a.e <= 0.20 + 1e-9 ? 1 : a.e <= 0.35 + 1e-9 ? 2 : 3;
+const TIER_EMOJI = ['🎯', '🟢', '🟡', '⚪'];
+
+let ptsLive = 0;
+function renderQuestion(){
+  const q = Q();
+  $('qFam').textContent = famName(q.fam);
+  const short = q.text.length <= 16;
+  $('qText').className = 'qtext' + (short ? ' expr' : '');
+  $('qText').textContent = q.text;
+  // ticks
+  $('ticks').innerHTML = q.ticks.map(v => `<span style="left:${(Gx.posOf(q, v) * 100).toFixed(2)}%">${Gx.fmtTick(v)}</span>`).join('');
+  $('pad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map(d => `<button type="button" class="key" data-k="${d}" aria-label="${d}">${d}</button>`).join('') +
+    `<button type="button" class="key" data-k="." aria-label="decimal point">.</button>` +
+    `<button type="button" class="key" data-k="back" aria-label="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h10a2 2 0 012 2v8a2 2 0 01-2 2H9l-6-6z"/><path d="M12 10l4 4M16 10l-4 4"/></svg></button>` +
+    `<button type="button" class="key go" id="submitBtn" data-k="go">Lock in</button>`;
+  paintInput();
+  $('answer').hidden = fbShown; $('fb').hidden = !fbShown;
+  $('timer').style.visibility = fbShown ? 'hidden' : 'visible';
+  paintTimer();
+}
+function paintInput(){
+  const q = Q(), c = S.cur, u = q.u || {};
+  const has = c.typed !== '' && c.typed != null;
+  const ro = $('readout');
+  ro.classList.toggle('empty', !has);
+  ro.innerHTML = (u.pre ? `<span class="pre">${u.pre}</span>` : '') + `<b>${has ? Gx.fmtTyped(c.typed) : '?'}</b>` + (u.suf ? `<span class="suf">${u.suf}</span>` : '') + (has ? '' : '<span class="hint">type or slide</span>');
+  ro.setAttribute('aria-label', has ? `Your answer: ${(u.pre || '')}${Gx.fmtTyped(c.typed)}${u.suf || ''}` : 'No answer yet');
+  const sl = $('slider');
+  sl.classList.toggle('untouched', !c.t && !has);
+  if (has && c.g > 0) sl.value = Math.round(Gx.posOf(q, c.g) * 1000); else if (!has) sl.value = 0;
+  sl.setAttribute('aria-valuetext', has ? `${(u.pre || '')}${Gx.fmtTyped(c.typed)}${u.suf || ''}` : 'not set');
+}
+function setTyped(t){
+  if (fbShown || S.done) return;
+  const c = S.cur; c.typed = t; c.t = true;
+  c.g = t === '' ? null : parseFloat(t);
+  if (c.g != null && !isFinite(c.g)) c.g = null;
+  paintInput(); save();
+}
+function press(k){
+  if (fbShown || S.done || viewName() !== 'play') return;
+  let t = S.cur.typed || '';
+  if (k === 'back') t = t.slice(0, -1);
+  else if (k === '.'){ if (t.includes('.')) return; t = t === '' ? '0.' : t + '.'; }
+  else {
+    if (t.replace('.', '').length >= 9) return;
+    if (t === '0') t = k; else t += k;
+  }
+  setTyped(t);
+}
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('.key'); if (!b) return;
+  const k = b.dataset.k;
+  if (k === 'go') submit(false); else press(k);
+  if (e.detail > 0) b.blur();   // a tap or click, not the keyboard: keep the Enter key free for "Lock in"
+});
+$('slider').addEventListener('input', () => {
+  if (fbShown || S.done) return;
+  const q = Q(), v = Gx.sig(Gx.valueAt(q, $('slider').value / 1000), 3);
+  const c = S.cur; c.g = v; c.typed = String(v); c.t = true;
+  paintInput(); save();
+});
+$('slider').addEventListener('keydown', e => {
+  const step = { ArrowLeft: -5, ArrowRight: 5, ArrowDown: -5, ArrowUp: 5, PageDown: -50, PageUp: 50 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const sl = $('slider'); sl.value = Math.min(1000, Math.max(0, +sl.value + step)); sl.dispatchEvent(new Event('input'));
+});
+
+// ---------- timer (soft: runs out, your current value is submitted) ----------
+let lastTick = Date.now(), lastSave = 0;
+const sheetOpen = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
+function paintTimer(){
+  const r = Math.max(0, S ? S.rem : SECS), low = r <= 5;
+  $('fill').style.transform = `scaleX(${(r / SECS).toFixed(3)})`;
+  $('secs').textContent = Math.ceil(r);
+  $('timer').classList.toggle('low', low); $('track').classList.toggle('low', low);
+}
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(1, Math.max(0, (now - lastTick) / 1000)); lastTick = now;
+  if (!S || viewName() !== 'play' || fbShown || document.hidden || sheetOpen()) return;   // paused while away, in a sheet, or between questions
+  S.rem -= dt; paintTimer();
+  if (now - lastSave > 1000){ lastSave = now; save(); }
+  if (S.rem <= 0) submit(true);
+}, 100);
+
+// ---------- answering ----------
+function submit(timedOut){
+  if (!S || S.done || fbShown || viewName() !== 'play') return;
+  const q = Q(), g = S.cur.g != null && isFinite(S.cur.g) ? S.cur.g : null;
+  const p = Gx.score(g, q.ans), e = g == null ? null : Gx.relErr(g, q.ans);
+  S.ans.push({ g, p, e });
+  if (S.ans.length === N){ S.done = true; record(); }
+  fbShown = true; save(); render();
+  const sgn = g == null ? '' : g > q.ans ? 'too high' : 'too low';
+  $('live').textContent = g == null ? `Time up, no answer. The true value is ${fmtU(q, q.ans)}. ${p} points.` : `The true value is ${fmtU(q, q.ans)}. You were off by ${Gx.fmtPct(e)}, ${sgn}. ${p} points.${timedOut ? ' Time ran out.' : ''}`;
+  if ($('nextBtn')) $('nextBtn').focus({ preventScroll: true });
+}
+const fmtU = (q, v) => `${q.u.pre || ''}${Gx.fmtVal(v)}${q.u.suf || ''}`;
+
+function renderFeedback(){
+  const box = $('fb');
+  if (!fbShown){ box.innerHTML = ''; return; }
+  const q = Q(), a = S.ans[S.i];
+  if (!a){ box.innerHTML = ''; return; }
+  const dir = a.g == null ? '' : a.g > q.ans ? 'too high' : a.g < q.ans ? 'too low' : 'spot on';
+  const gp = a.g == null ? null : Gx.posOf(q, Math.max(a.g, 1e-12)), tp = Gx.posOf(q, q.ans);
+  const gl = a.g == null ? '' : `<div class="gline" aria-hidden="true"><div class="bull" style="left:${(tp * 100).toFixed(2)}%"></div><div class="dot" style="left:${(gp * 100).toFixed(2)}%"></div>` +
+    `<div class="lab a" style="left:${(tp * 100).toFixed(2)}%">answer</div><div class="lab b" style="left:${(gp * 100).toFixed(2)}%">you</div></div>`;
+  box.innerHTML =
+    `<div class="fbtop"><div class="true"><span class="label">True value</span><b>${fmtU(q, q.ans)}</b></div>` +
+    `<div><span class="label">You said</span><b>${a.g == null ? 'no answer' : fmtU(q, a.g)}</b></div></div>` +
+    gl +
+    `<div class="verdict">${a.g == null ? 'Time ran out with no answer' : a.e < 5e-5 ? 'Spot on' : `Off by ${Gx.fmtPct(a.e)}, ${dir}`}<span class="pts${a.p ? '' : ' z'}">+${a.p} pt${a.p === 1 ? '' : 's'}</span></div>` +
+    `<div class="short"><b>Shortcut:</b> ${q.sc}</div>` +
+    `<div class="actions"><button class="btn primary accent" id="nextBtn" type="button">${S.done ? 'See results' : 'Next question'}</button></div>`;
+  $('nextBtn').addEventListener('click', next);
+}
+function next(){
+  if (!fbShown) return;
+  fbShown = false;
+  if (S.done){ render(); setTimeout(openStats, 250); celebrate(); return; }
+  S.i++; S.rem = SECS; S.cur = blankCur(); save(); render();
+}
+
+// ---------- end of a set ----------
+function emojiLine(s){ return s.ans.map((a, k) => Gx.tier(a.g, s.qs[k].ans)).join(''); }
+function record(){
+  const s = st(S.kind === 'daily' ? 'daily' : 'practice'), pts = total();
+  s.played++; s.total += pts; s.best = Math.max(s.best, pts);
+  S.ans.forEach((a, k) => {
+    const f = (s.fam[S.qs[k].fam] ||= { n: 0, err: 0, pts: 0 });
+    f.n++; f.err += a.e == null ? 1 : Math.min(1, a.e); f.pts += a.p;
+  });
+  if (S.kind === 'daily'){
+    if (s.last !== S.day){ s.cur = s.last === S.day - 1 ? s.cur + 1 : 1; s.last = S.day; }
+    s.max = Math.max(s.max, s.cur);
+  }
+  store.set('gauge-stats', stats);
+}
+const head = () => S.kind === 'daily' ? `Gauge No. ${S.day + 1}` : 'Gauge practice';
+function shareText(){ return `${head()} · ${total()}/100\n${emojiLine(S)}`; }
+function celebrate(){
+  if (!window.FX || total() < 70) return;
+  try{
+    const c = FX.css('--em', '#0b78ad');
+    FX.burst({ x: innerWidth / 2, y: innerHeight * .4, shapes: ['star', 'spark'], colors: [c, '#f0c24a'], count: 36, size: 18, speed: 900, gravity: 420 });
+    FX.stamp(total() >= 90 ? 'Bullseye!' : 'Sharp!', { color: c, top: 22 });
+  }catch(e){}
+}
+function renderSum(){
+  const daily = S.kind === 'daily';
+  $('sumLabel').textContent = daily ? `Daily No. ${S.day + 1}` : 'Practice set';
+  $('sumScore').innerHTML = `${total()}<small>/100</small>`;
+  $('sumEmoji').textContent = emojiLine(S);
+  const hit = S.ans.filter(a => a.g != null && a.e <= 0.05 + 1e-9).length;
+  $('sumNote').innerHTML = `<b>${hit}</b> of 10 within 5%.` + (daily ? ' Come back tomorrow for a new set.' : '');
+  $('sumShare').onclick = share;
+  $('sumReview').onclick = openStats;
+  $('sumMore').innerHTML = daily ? '<button class="btn" id="toPractice" type="button">Practice</button>' : '<button class="btn accent primary" id="newSet" type="button">New set</button>';
+  if (daily) $('toPractice').onclick = () => load('practice');
+  else $('newSet').onclick = () => { setupOpen = true; render(); };
+  $('sumNext').hidden = !daily;
+  startCountdown();
+}
+let tick;
+function startCountdown(){
+  clearInterval(tick);
+  const cd = () => {
+    const n = new Date(), x = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000);
+    const t = [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':');
+    for (const id of ['countdown', 'countdown2']){ const el = $(id); if (el) el.textContent = t; }
+  };
+  cd(); tick = setInterval(cd, 1000);
+}
+
+// ---------- sheets ----------
+let toastT;
+function toast(t, ms = 1400){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
+const anySheet = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
+function open(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
+function closeAll(){ document.querySelectorAll('.sheet').forEach(s => s.hidden = true); }
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
+
+function openStats(){
+  const kind = mode, s = st(kind), done = S && S.kind === kind && S.done;
+  $('statsTitle').textContent = kind === 'daily' ? 'Daily statistics' : 'Practice statistics';
+  let box = '';
+  if (done){
+    box = `<div style="text-align:center"><div class="bigscore">${total()}<small>/100</small></div><div class="emoji">${emojiLine(S)}</div></div><ul class="review">` +
+      S.qs.map((q, k) => {
+        const a = S.ans[k];
+        return `<li><span aria-hidden="true">${Gx.tier(a.g, q.ans)}</span><span class="q" title="${q.text.replace(/"/g, '&quot;')}">${q.text}</span><span class="pt">${a.p}</span>` +
+          `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}</span></li>`;
+      }).join('') + '</ul>';
+  } else if (S && S.kind === kind && S.started && S.ans.length) box = `<p>${S.ans.length} of ${N} answered so far, ${total()} points.</p>`;
+  $('resultBox').innerHTML = box;
+  const avg = s.played ? Math.round(s.total / s.played) : 0;
+  const live = kind === 'daily' && s.cur && (s.last === dayNow() || s.last === dayNow() - 1) ? s.cur : 0;
+  $('stats4').innerHTML = (kind === 'daily'
+    ? [[s.played, 'Played'], [avg, 'Average'], [s.best, 'Best'], [live, 'Day streak']]
+    : [[s.played, 'Sets'], [avg, 'Average'], [s.best, 'Best'], [Object.values(s.fam).reduce((a, f) => a + f.n, 0), 'Questions']])
+    .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('famLabel').textContent = 'Typical error by kind (lower is better)';
+  $('famRows').innerHTML = Gx.FAMILIES.map(f => {
+    const x = s.fam[f.id];
+    if (!x || !x.n) return `<div class="famrow none"><span>${f.name}</span><div class="meter"></div><b>-</b></div>`;
+    const e = x.err / x.n;
+    return `<div class="famrow"><span>${f.name}</span><div class="meter" title="${x.n} question${x.n === 1 ? '' : 's'}"><i style="width:${Math.max(3, Math.min(100, e / 0.5 * 100)).toFixed(0)}%"></i></div><b>${Gx.fmtPct(e)}</b></div>`;
+  }).join('');
+  let after = '';
+  if (done) after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button>` +
+    (kind === 'daily' ? '<button class="btn" id="toPrac" type="button">Practice</button>' : '<button class="btn" id="newSet2" type="button">New set</button>') + `</div><div class="shareText" id="shareText" hidden></div>`;
+  if (kind === 'daily' && done) after += `<div class="next"><span class="label">Next daily in</span><b id="countdown"></b></div>`;
+  if (done) after += GameNav.endButtons('gauge');
+  $('after').innerHTML = after;
+  if (done){
+    $('shareBtn').onclick = share;
+    if ($('toPrac')) $('toPrac').onclick = () => { closeAll(); load('practice'); };
+    if ($('newSet2')) $('newSet2').onclick = () => { closeAll(); setupOpen = true; render(); };
+    startCountdown();
+  }
+  open('statsSheet');
+}
+async function share(){
+  const text = shareText();
+  try{ if (navigator.share && matchMedia('(pointer: coarse)').matches){ await navigator.share({ text }); return; } }catch(e){ if (e && e.name === 'AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+  catch(e){
+    const b = $('shareText'); if (!b) return; b.textContent = text; b.hidden = false;
+    const r = document.createRange(); r.selectNodeContents(b); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+}
+$('helpBtn').addEventListener('click', () => open('helpSheet'));
+$('helpClose').addEventListener('click', closeAll);
+$('statsBtn').addEventListener('click', openStats);
+$('statsClose').addEventListener('click', closeAll);
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) load(b.dataset.m); });
+
+// keyboard: digits and the dot type, Backspace deletes, Enter locks in (or goes on), left/right nudge the slider
+document.addEventListener('keydown', e => {
+  if (anySheet() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const v = viewName();
+  if (e.key === 'Enter'){
+    if (e.target.closest && e.target.closest('button') && e.target.id !== 'submitBtn' && e.target.id !== 'nextBtn') return;
+    if (v === 'play'){ e.preventDefault(); fbShown ? next() : submit(false); }
+    else if (v === 'intro'){ e.preventDefault(); $('startBtn').click(); }
+    return;
+  }
+  if (v !== 'play' || fbShown) return;
+  if (/^[0-9]$/.test(e.key)){ e.preventDefault(); press(e.key); }
+  else if (e.key === '.' || e.key === ','){ e.preventDefault(); press('.'); }
+  else if (e.key === 'Backspace'){ e.preventDefault(); press('back'); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+    if (e.target === $('slider')) return;
+    e.preventDefault(); const sl = $('slider');
+    if (!S.cur.t) sl.value = 500;
+    sl.value = Math.min(1000, Math.max(0, +sl.value + (e.key === 'ArrowLeft' ? -5 : 5))); sl.dispatchEvent(new Event('input'));
+  }
+});
+addEventListener('pagehide', () => save());
+document.addEventListener('visibilitychange', () => {
+  lastTick = Date.now(); if (document.hidden) save();
+  if (!document.hidden && mode === 'daily' && S && S.day !== dayNow()) load('daily');   // midnight passed
+});
+
+// ?daily / ?practice from the home page
+{ const q = new URLSearchParams(location.search); if (q.has('daily')) mode = 'daily'; if (q.has('practice')) mode = 'practice'; if ([...q.keys()].length) history.replaceState(null, '', location.pathname); }
+load(mode);
+if (!store.get('gauge-seen-help', false)){ store.set('gauge-seen-help', true); open('helpSheet'); }
+
+GameNav.init({ id: 'gauge', note: () => S && S.started && !S.done && S.ans.length ? 'Your answers so far are saved.' : '',
+  actions: () => [
+    mode === 'practice' && { icon: 'new', label: 'New set', note: S && S.started && !S.done ? 'Leaves this set unfinished.' : 'Choose the kinds of question.', confirm: S && S.started && !S.done && S.ans.length ? 'Tap again to leave this set' : undefined,
+      run: () => { closeAll(); setupOpen = true; fbShown = false; render(); } },
+    { icon: 'mode', label: mode === 'daily' ? 'Practice' : "Today's daily", run: () => load(mode === 'daily' ? 'practice' : 'daily') },
+  ].filter(Boolean) });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const had = !!navigator.serviceWorker.controller; // reload once when an update takes over, so the new version shows straight away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
