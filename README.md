@@ -1,6 +1,6 @@
 # Paper Games
 
-Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake, Chowka Bara and four maths games (Hummingbird, Harvest, Gauge and Rill) on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
+Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake, Chowka Bara and three maths games (Hummingbird, Harvest and Gauge) on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
 
 **Play:** https://hms-cap.github.io/hangman/
 
@@ -262,7 +262,9 @@ An estimation game: no calculating, just a good guess.
 - **Daily** (No. 1 = 18 Dec 2026), the same seven for everyone (seven of the ten question families, which change by day), with a day streak and share. Saved in `gauge-daily` and `gauge-stats`.
 - **Practice**: new sets on demand, with the question families you choose, and per-family accuracy in the stats.
 
-### Rill
+### Rill (hidden for now)
+
+Rill is off the home page, the Switch game menu and Up next, but `rill.html` and all its code, data, saves and tests are kept. To bring it back: remove `'rill'` from `HIDDEN` in `index.html` and uncomment the two `rill` lines in `game-nav.js` (`GAMES` and `DAILIES`).
 Cross sums: fill every white square with 1 to 9 so each run adds to its clue, with no digit repeated in a run. Built for quick play: a Daily takes about three minutes.
 - Tap a square to see the digit combinations each of its runs can use (the strip under the board is always on). Tapping a digit moves on to the next empty square of the run; tap the selected square again to switch between its across and down run. A clue turns green when its run adds up (hidden when **Show mistakes** is off). **Notes** pencils in candidates and **Hint** fills one square (counted). Every puzzle has one answer, reachable by reasoning.
 - **Daily** (No. 1 = 18 Dec 2026): one small Gentle puzzle a day, the same every day of the week: a 6×6 board (5×5 playable), runs of 2 to 4 squares (never more than two 4s), solvable by digit combinations alone, with at least three runs that have a single combination (3 or 17 in two, 6 in three...) to start from. Timer, a day streak (showing the solution ends the streak) and share (`Rill No. 1 · 2:41 · no hints`). The 730 puzzles are in `rill-daily.js` (about 29 KB), made by `tools/generate-rill.js` (`--check` confirms the file still matches). Saved in `rill-daily` and `rill-stats`.

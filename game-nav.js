@@ -49,7 +49,7 @@ const GAMES = [
   ['hummingbird', 'Hummingbird', 'hummingbird.html'],
   ['harvest', 'Harvest', 'harvest.html'],
   ['gauge', 'Gauge', 'gauge.html'],
-  ['rill', 'Rill', 'rill.html'],
+  // ['rill', 'Rill', 'rill.html'],   // hidden for now; uncomment to bring Rill back
 ];
 // pages of one family, for a strip that links across them
 const FAMILIES = {
@@ -231,7 +231,7 @@ const DAILIES = [
   ['hummingbird', 'Hummingbird', 'hummingbird.html?daily', [2026, 11, 18]],
   ['harvest', 'Harvest', 'harvest.html?daily', [2026, 11, 18]],
   ['gauge', 'Gauge', 'gauge.html?daily', [2026, 11, 18]],
-  ['rill', 'Rill', 'rill.html?daily', [2026, 11, 18]],
+  // ['rill', 'Rill', 'rill.html?daily', [2026, 11, 18]],   // hidden for now
 ];
 const read = k => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
 const dayOf = ([y, m, d]) => { const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(y, m, d)) / 864e5); };

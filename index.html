@@ -329,7 +329,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
       <img class="ab-icon" src="icon-192.png" alt="" width="64" height="64">
       <div><h2 class="ab-name">Paper Games</h2><p class="ab-ver" id="abVer"></p></div>
     </section>
-    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Pebble, a word-tile board game), four daily maths games (Hummingbird, Harvest, Gauge and Rill), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
+    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Pebble, a word-tile board game), three daily maths games (Hummingbird, Harvest and Gauge), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
     <ul class="ab-facts">
       <li><b>Works offline</b> once it has been opened, and installs to your home screen like an app.</li>
       <li><b>Up to 5 players</b> on one device, each with their own colour, saved games, stats and time played.</li>
@@ -436,7 +436,9 @@ const BEADSTAR = `<svg viewBox="0 0 10 10" aria-hidden="true"><polygon points="$
 
 // ---- every daily becomes one record: { k (icon and colour), sec, name, href, st: new|prog|done|soon, sub, frac, stamp } ----
 const D = []; // dailies; nd: a game with no daily to show (its data is missing), kept off the counts and beads
-const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp: '' }, o)); return o; };
+// Games taken off the home page for now (their pages, saves and code stay; remove an id here to bring it back).
+const HIDDEN = new Set(['rill']);
+const add = o => { if (!HIDDEN.has(o.k)) D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp: '' }, o)); return o; };
 
 // Stelium (five-daily: day, guesses[], answer, done, won)
 (function(){
@@ -799,7 +801,7 @@ function greet(){
 greet();
 (function(){
   const live = (s, day) => s && s.cur && (s.last === day || s.last === day - 1) ? s.cur : 0;
-  const n = Math.max(live((get('five-stats', {}) || {}).daily, fiveDay), live((get('trail-stats', {}) || {}).daily, trailDay), live(get('cpz-dstats', null), chessDay), live((get('groups-stats', {}) || {}).daily, groupsDay), live((get('mini-stats', {}) || {}).daily, miniDay), live((get('bramble-stats', {}) || {}).daily, brambleDay), live((get('hb-daily-stats', {}) || {}), numDay), live((get('harvest-stats', {}) || {}).daily, numDay), live((get('gauge-stats', {}) || {}).daily, numDay), live((get('rill-stats', {}) || {}).daily, numDay));
+  const n = Math.max(live((get('five-stats', {}) || {}).daily, fiveDay), live((get('trail-stats', {}) || {}).daily, trailDay), live(get('cpz-dstats', null), chessDay), live((get('groups-stats', {}) || {}).daily, groupsDay), live((get('mini-stats', {}) || {}).daily, miniDay), live((get('bramble-stats', {}) || {}).daily, brambleDay), live((get('hb-daily-stats', {}) || {}), numDay), live((get('harvest-stats', {}) || {}).daily, numDay), live((get('gauge-stats', {}) || {}).daily, numDay), HIDDEN.has('rill') ? 0 : live((get('rill-stats', {}) || {}).daily, numDay));
   $('streakN').textContent = n; $('streak').classList.toggle('cold', !n);
   $('streak').setAttribute('aria-label', `${n}-day streak`);
 })();
