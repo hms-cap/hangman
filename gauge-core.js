@@ -127,8 +127,9 @@ T.mul_big = r => {
 
 // --- division ---
 function divShort(N, d, fmt){
-  const ed = Math.max(10, nearest(d, 5)), en = Math.round(N / ed) * ed;
-  return `${fmt(N)} ÷ ${d} ≈ ${fmt(en)} ÷ ${ed} = ${fmtNum(en / ed)}`;
+  // keep the divisor; round the quotient to 2 significant figures so the hint stays close
+  const q0 = N / d, mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(q0)) - 1)), q = Math.max(1, Math.round(q0 / mag) * mag);
+  return `${fmt(N)} ÷ ${d} ≈ ${fmt(q * d)} ÷ ${d} = ${fmtNum(q)}`;
 }
 T.div = r => {
   const d = r.intNot(21, 97, 10), q = r.int(15, 240), N = d * q + r.int(1, d - 1);

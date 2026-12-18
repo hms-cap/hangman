@@ -3,9 +3,14 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.19.0',
-  date: '2026-12-17',
+  version: '1.20.0',
+  date: '2026-12-18',
   changes: [
+    { v: '1.20.0', date: '2026-12-18', notes: [
+      'New Numbers tab with four maths games, each with a Daily (from No. 1 today) and Practice: Hummingbird, Harvest, Gauge and Rill',
+      'Hummingbird: a 60-second mental maths sprint. Harvest: combine six numbers to hit a target. Gauge: estimate answers in rupees and more. Rill: cross sums',
+      'Pebble: after a Daily or Practice game, watch how the target was made, turn by turn on the board',
+    ] },
     { v: '1.19.0', date: '2026-12-17', notes: [
       'Pebble: clear Resume buttons. The home tile says Resume (with whose turn it is and the score) or Resume practice when you have a game going',
       'Pebble: while you play the Daily or Practice, a Resume match button takes you straight back to your match',

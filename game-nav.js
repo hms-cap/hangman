@@ -73,8 +73,8 @@ const css = `
 .gn-player small{color:var(--muted);font-size:.8rem}
 .gn-player svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
 .gn-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.gn-game{display:flex;align-items:center;gap:7px;padding:7px 9px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);text-decoration:none;font-size:.82rem;font-weight:600;min-width:0}
-.gn-game i{flex:none;width:12px;height:12px;border-radius:4px;background:var(--gc)}
+.gn-game{display:flex;align-items:center;gap:5px;padding:7px 6px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);text-decoration:none;font-size:.75rem;font-weight:600;min-width:0}
+.gn-game i{flex:none;width:10px;height:10px;border-radius:4px;background:var(--gc)}
 .gn-game span{line-height:1.15;overflow-wrap:anywhere}
 .gn-game[aria-current="page"]{border-color:var(--gc);box-shadow:inset 0 0 0 1px var(--gc)}
 @media (max-width:360px){.gn-games{grid-template-columns:repeat(2,minmax(0,1fr))}}
