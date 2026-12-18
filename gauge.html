@@ -585,7 +585,7 @@ function openStats(){
   if (done) after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button>` +
     (kind === 'daily' ? '<button class="btn" id="toPrac" type="button">Practice</button>' : '<button class="btn" id="newSet2" type="button">New set</button>') + `</div><div class="shareText" id="shareText" hidden></div>`;
   if (kind === 'daily' && done) after += `<div class="next"><span class="label">Next daily in</span><b id="countdown"></b></div>`;
-  if (done) after += GameNav.endButtons('gauge');
+  if (done) after += GameNav.endButtons(kind === 'daily' ? 'gauge' : 'gauge-play');
   $('after').innerHTML = after;
   if (done){
     $('shareBtn').onclick = share;

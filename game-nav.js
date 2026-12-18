@@ -37,6 +37,10 @@ const GAMES = [
   ['snake', 'Snake', 'snake.html', '#4f7f2a'],
   ['chowka', 'Chowka Bara', 'chowka.html', '#a8592c'],
   ['bramble', 'Pebble', 'bramble.html', '#9b3358'],
+  ['hummingbird', 'Hummingbird', 'hummingbird.html', '#c2278f'],
+  ['harvest', 'Harvest', 'harvest.html', '#80961a'],
+  ['gauge', 'Gauge', 'gauge.html', '#0b78ad'],
+  ['rill', 'Rill', 'rill.html', '#4b52c4'],
 ];
 const css = `
 .gn-title{font:inherit;color:inherit;background:none;border:0;padding:2px 4px;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:10px;line-height:1}
@@ -165,6 +169,7 @@ function close(byAction){
 // ---- end-of-game buttons ----
 // Today's daily puzzles, in the order the home screen shows them, and whether each is finished
 // (same rules as the home screen: Clover counts once any level is solved, or all three are played).
+// The four Numbers games (Hummingbird, Harvest, Gauge, Rill) start on 18 Dec 2026; their ids with "-play" (practice) are not dailies.
 const DAILIES = [
   ['five', 'Stelium', 'fiveletters.html?daily', [2026, 9, 14]],
   ['trail', 'Tendril', 'trail.html?daily', [2026, 9, 16]],
@@ -172,6 +177,10 @@ const DAILIES = [
   ['groups', 'Clover', 'groups.html?daily', [2026, 9, 16]],
   ['mini', 'Trellis', 'mini.html', [2026, 9, 24]],
   ['bramble', 'Pebble', 'bramble.html?daily', [2026, 10, 27]],
+  ['hummingbird', 'Hummingbird', 'hummingbird.html?daily', [2026, 11, 18]],
+  ['harvest', 'Harvest', 'harvest.html?daily', [2026, 11, 18]],
+  ['gauge', 'Gauge', 'gauge.html?daily', [2026, 11, 18]],
+  ['rill', 'Rill', 'rill.html?daily', [2026, 11, 18]],
 ];
 const read = k => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
 const dayOf = ([y, m, d]) => { const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(y, m, d)) / 864e5); };
@@ -182,6 +191,10 @@ function dailyDone(id){
     return lv.some(x => x && x.done && x.won) || lv.every(x => x && x.done);
   }
   if (id === 'trail') return ['trail-daily', 'trail-daily-big'].some(k => { const t = read(k); return !!(t && t.day === day && t.done); }); // Tendril: either size counts
+  if (id === 'hummingbird'){ const h = read('hb-daily'); return !!(h && h.day === day && h.status === 'done'); }
+  if (id === 'harvest'){ const h = read('harvest-daily'); return !!(h && h.day === day && Array.isArray(h.rounds) && h.rounds.length && h.rounds.every(r => r && r.done)); }
+  if (id === 'gauge'){ const g = read('gauge-daily'); return !!(g && g.day === day && g.done === true); }
+  if (id === 'rill'){ const r = read('rill-daily'); return !!(r && r.day === day && r.done); } // done even when the solution was shown
   const s = read({ five: 'five-daily', trail: 'trail-daily', cpz: 'cpz-daily', mini: 'mini-daily', bramble: 'bramble-daily' }[id]);
   return !!(s && s.day === day && s.done);
 }

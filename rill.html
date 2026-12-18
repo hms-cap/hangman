@@ -521,7 +521,7 @@ function openStats(){
     setTimeout(() => { if ($('shareBtn')) $('shareBtn').onclick = share; $('morePuz').onclick = () => { closeAll(); if (G.mode === 'daily') load('practice'); else nextPractice(); }; });
   }
   if (dailyDone) after += `<div class="next"><span class="label">Next daily puzzle in</span><b id="countdown"></b></div>`;
-  if (G && G.done) after += GameNav.endButtons('rill');
+  if (G && G.done) after += GameNav.endButtons(G.mode === 'daily' ? 'rill' : 'rill-play');
   $('after').innerHTML = after;
   clearInterval(tick);
   const cd = () => { const el = $('countdown'); if (!el) return; const n = new Date(), ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n, x = Math.floor(ms / 1000);

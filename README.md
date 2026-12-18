@@ -1,10 +1,10 @@
 # Paper Games
 
-Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake and Chowka Bara on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
+Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake, Chowka Bara and four maths games (Hummingbird, Harvest, Gauge and Rill) on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
 
 **Play:** https://hms-cap.github.io/hangman/
 
-The home page has three tabs: **Casual** (the word dailies, Sudoku, Hangman, Snake, Chowka Bara), where it always opens, then **Chess** (Chess Puzzles daily, Chess, Chess Trainer) and **Go** (Go Problems daily, Go, Go Trainer). The **About** button above the tabs shows what the app is, its version and what's new. `#chess`, `#go` or `#about` in the address opens those tabs, and a dot marks a tab whose daily puzzle is still waiting. Swipe left or right anywhere on the page to move between tabs; the page follows your finger and goes round and round (Go → Casual and back).
+The home page has four tabs: **Casual** (the word dailies, Sudoku, Hangman, Snake, Chowka Bara), where it always opens, then **Numbers** (the four maths dailies and their practice), **Chess** (Chess Puzzles daily, Chess, Chess Trainer) and **Go** (Go Problems daily, Go, Go Trainer). The **About** button above the tabs shows what the app is, its version and what's new. `#chess`, `#go` or `#about` in the address opens those tabs, and a dot marks a tab whose daily puzzle is still waiting. Swipe left or right anywhere on the page to move between tabs; the page follows your finger and goes round and round (Go → Casual and back).
 
 ## Install
 **iPhone and iPad**
@@ -243,6 +243,32 @@ A small word-tile board game on a 9 × 9 garden bed. Seven tiles in your rack; m
 - Stats: wins, losses and draws at each level, best game and best play, hints used, the daily's played, beat-target, streak and best, and practice's played, beat-target, best and average. Saved in `bramble-game-cpu`, `bramble-game-pass`, `bramble-daily`, `bramble-stats`, `bramble-practice` (the practice game in progress), `bramble-targets` (the daily targets, so they are worked out once), `bramble-level`, `bramble-mode` (the slot last in play: cpu, pass, daily or practice), `bramble-last-match` (which match the Match tab resumes), `bramble-new-kind`, `bramble-size` and `bramble-names`
 - Word list credit: SCOWL by Kevin Atkinson, with word frequency data from wordfreq by Robyn Speer (CC BY-SA 4.0)
 
+### Hummingbird
+A 60-second mental-maths sprint: answer as many whole-number questions as you can before the bar runs out.
+- Type the answer on the keypad (or keyboard); it is checked as soon as all its digits are typed, so there is no Enter. A miss shakes and keeps the question; **Skip** (`Space`) moves on. Your **run** is the right answers in a row.
+- Topics: add and subtract, times tables to 12 × 12, division facts, doubles and halves, percentages and squares to 15².
+- **Daily** (No. 1 = 18 Dec 2026), the same questions for everyone, easy first and harder later; one go a day, a day streak and a share line. Leave mid-sprint and the clock stops with your time saved.
+- **Practice**: choose topics and a length; the questions adapt to how quick and right you are, and the stats show which topics need work. Saved in `hb-daily`, `hb-daily-stats`, `hb-practice-run`, `hb-practice-stats` and `hb-skill`.
+
+### Harvest
+Reach a target number from six given numbers with + − × ÷ (whole numbers above zero only; you needn't use them all).
+- Tap a number, an operation and another number; the answer becomes a new tile. **Undo** and **Reset** are free. If you can't hit the target, **Harvest this** banks the closest number.
+- **Daily** (No. 1 = 18 Dec 2026): three rounds of rising difficulty, scored out of 10 each (30 in all), every target reachable exactly; a shortest way to each is shown at the end. Day streak and share. Saved in `harvest-daily` and `harvest-stats`.
+- **Practice**: unlimited rounds at Easy, Medium or Hard, with a Show a solution button and its own stats.
+
+### Gauge
+An estimation game: no calculating, just a good guess.
+- Ten everyday questions (distances, weights, counts and so on), 20 seconds each; the closer you are, the more points, up to 100 a set.
+- **Daily** (No. 1 = 18 Dec 2026), the same ten for everyone, with a day streak and share. Saved in `gauge-daily` and `gauge-stats`.
+- **Practice**: new sets on demand, with the question families you choose, and per-family accuracy in the stats.
+
+### Rill
+Cross sums: fill every white square with 1 to 9 so each run adds to its clue, with no digit repeated in a run.
+- Tap a square to see the digit combinations each of its runs can use; **Notes** pencils in candidates and **Hint** fills one square (counted). Every puzzle has one answer, reachable by reasoning.
+- **Daily** (No. 1 = 18 Dec 2026), easier early in the week and harder at the weekend, with a timer, a day streak (showing the solution ends the streak) and share. Generated by `rill-daily.js` (`tools/generate-rill.js`). Saved in `rill-daily` and `rill-stats`.
+- **Practice**: unlimited Small, Medium and Large puzzles.
+- Each of the four has a `tools/test-*.js` check for its rules and generator (`test-hummingbird.js`, `test-harvest.js`, `test-gauge.js`, `test-rill.js`).
+
 ## Getting around
 Every game has a **‹ Games** link back to the home screen, and tapping the **game's title** opens its menu:
 - **Back to all games**, with the game in progress saved, and **Switch game** to jump straight to any other game
@@ -308,6 +334,10 @@ The version is in `version.js` and shows on the About page (the About button abo
 | `chess-puzzles.html`, `chess-puzzles.js`, `chess-daily.js` | Chess Puzzles page; its verified puzzle set; which puzzle is the daily one |
 | `snake.html` | Snake game |
 | `bramble.html`, `bramble-core.js`, `bramble-words.js`, `bramble-worker.js`, `bramble-daily-worker.js` | Pebble page; rules, scoring, move generator and the computer levels; packed word list; computer-player worker; worker that works out the daily target |
+| `hummingbird.html`, `hummingbird-core.js` | Hummingbird page; question generator, daily schedule, adaptive practice and stats |
+| `harvest.html`, `harvest-core.js` | Harvest page; number puzzles, solver (shortest ways) and scoring |
+| `gauge.html`, `gauge-core.js` | Gauge page; question templates, scoring bands and daily sets |
+| `rill.html`, `rill-core.js`, `rill-daily.js` | Rill page; cross-sum generator and solver; daily puzzles |
 | `chowka.html`, `chowka-core.js` | Chowka Bara page; rules (board paths, cowry scoring, moves, captures) and the computer player |
 | `paper.css` | Shared look and colors (light and dark) |
 | `emblems.js` | The Tendril, Stelium and Clover emblems (title marks, home-tile watermarks, progress pictures) |

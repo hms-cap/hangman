@@ -29,6 +29,10 @@ const GAMES = [
   ['snake', 'Snake', 'snake.html', '#4f7f2a'],
   ['chowka', 'Chowka Bara', 'chowka.html', '#a8592c'],
   ['bramble', 'Pebble', 'bramble.html', '#9b3358'],
+  ['hummingbird', 'Hummingbird', 'hummingbird.html', '#c2278f'],
+  ['harvest', 'Harvest', 'harvest.html', '#80961a'],
+  ['gauge', 'Gauge', 'gauge.html', '#0b78ad'],
+  ['rill', 'Rill', 'rill.html', '#4b52c4'],
 ];
 const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
 const HERE = (GAMES.find(g => g[2] === file) || GAMES[0])[0];

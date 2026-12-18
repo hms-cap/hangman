@@ -495,7 +495,7 @@ function renderResult(){
   h += res.length ? `<div class="label">Every question</div>${reviewHTML(res)}` : '<p class="streakLine">No questions answered.</p>';
   h += '<div id="endNav"></div></div>';
   $('vRes').innerHTML = h;
-  if (window.GameNav) GameNav.fillEnd('endNav', 'hummingbird');
+  if (window.GameNav) GameNav.fillEnd('endNav', daily ? 'hummingbird' : 'hummingbird-play');
   if (daily){
     $('shareBtn').onclick = share; $('toPractice').onclick = () => load('practice');
     clearInterval(cdTick);
