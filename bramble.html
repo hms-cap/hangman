@@ -178,6 +178,18 @@ button.chip:active{background:var(--peer)}
 .overbar{display:flex;gap:8px;flex:none}
 .overbar[hidden],.acts[hidden]{display:none}
 .overbar .btn{flex:1}
+/* the target's game, watched on the real board: the sheet takes the toolbar's place (inside .app), the rack shows the target's tiles */
+.sheet.rp{position:static;inset:auto;z-index:auto;background:none;display:block;flex:none}
+.sheet.rp .panel{max-width:none;max-height:none;overflow:visible;background:transparent;box-shadow:none;border-radius:0;padding:0;gap:0;animation:none}
+.rpbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.9fr);gap:4px;align-items:stretch}
+.rpbar .act.play{padding:4px 8px}
+.rpbar .act.play span{font-size:1.05rem;line-height:1;white-space:normal;text-align:center}
+body.rp .acts,body.rp .overbar{display:none}
+.rack.rp .slot{cursor:default}
+.rack.rp .slot.spent .t{opacity:.3}
+.rack.rp .slot.spent{background:transparent}
+.chip.static{cursor:default}
+.watch{align-self:flex-start}
 #endBtns{display:flex;flex-direction:column;gap:10px}
 #endBtns .row .btn.small{flex:1 1 0;padding:6px 8px;white-space:normal;line-height:1.1;font-size:1.05rem}
 
@@ -308,6 +320,9 @@ button.chip:active{background:var(--peer)}
   </section>
   <div class="acts" id="acts"></div>
   <div class="overbar" id="overbar" hidden></div>
+  <div class="sheet bs rp" id="replaySheet" hidden>
+    <div class="panel" role="group" aria-label="Watch how the target was made"><div class="rpbar" id="rpBar"></div></div>
+  </div>
 </div>
 
 <div class="cover" id="cover" hidden><div class="cv"><button type="button" id="coverBtn"><h2 id="coverH"></h2><p id="coverP"></p><span class="tap">Tap to show your tiles</span></button><a class="back" href="index.html">Back to all games</a></div></div>
@@ -504,6 +519,7 @@ let err = null;          // result of a failed Play press
 let hint = null, hintList = null;
 let thinking = false, busy = false, covered = false, tok = 0, seqN = 0, anim = null, clickGuard = false, preview = null;
 let targets = store.get('bramble-targets', {});
+let RP = null;           // the target's game being watched: {g, steps, i, playing, timer, land, mine(i), view()}; nothing of it is ever saved
 
 const stats = () => { const s = store.get('bramble-stats', null) || {}; return Object.assign({ v: 1, cpu: {}, cpu11: {}, best: 0, best11: 0, bestMove: null, hints: 0, pass: { games: 0 }, daily: { played: 0, won: 0, cur: 0, max: 0, last: null, best: 0 }, practice: { played: 0, beat: 0, best: 0, total: 0 } }, s); };
 const solo = g => !!g && (g.mode === 'daily' || g.mode === 'practice');   // one player, 10 turns, a target
@@ -538,8 +554,9 @@ const targetWait = {};
 // Targets are kept under 'd<day>' (the daily) or 's<seed>' (a practice game). A replay of a past daily reuses the daily's target when it is there.
 const tkey = g => g.mode === 'daily' ? 'd' + g.day : (g.replay != null && targets['d' + g.replay] ? 'd' + g.replay : 's' + g.S.seed);
 const tgt = g => (g && targets[tkey(g)]) || null;
-function ensureTarget(g){
-  const key = tkey(g), t = targets[key]; if (t) return Promise.resolve(t);
+const hasSteps = t => !!t && t.plays.every(p => p.type !== 'play' || Array.isArray(p.placements));   // the plays carry their tiles (older saved targets don't)
+function ensureTarget(g, steps){
+  const key = tkey(g), t = targets[key]; if (t && (!steps || hasSteps(t))) return Promise.resolve(t);
   if (targetWait[key]) return targetWait[key];
   if (!tworker){
     try{
@@ -551,7 +568,8 @@ function ensureTarget(g){
   const msg = g.mode === 'daily' ? { day: g.day } : { seed: g.S.seed };
   const run = () => ask(tworker, msg).catch(() => new Promise(res => setTimeout(() => res(g.mode === 'daily' ? B.dailyTarget(g.day) : B.practiceTarget(g.S.seed)), 50)));
   return (targetWait[key] = run().then(r => {
-    const t = { target: r.target, plays: r.plays.map(p => ({ type: p.type, score: p.score, main: p.main })) };
+    const hist = (r.state && r.state.history) || [];
+    const t = { target: r.target, plays: r.plays.map((p, i) => { const h = hist[i] || {}, o = { type: p.type, score: p.score, main: p.main }; if (p.type === 'play'){ o.placements = p.placements || h.placements; o.words = p.words || h.words; } return o; }) };
     targets[key] = t;
     const ks = Object.keys(targets), keep = ks.filter(k => k[0] === 'd').sort().slice(-30).concat(ks.filter(k => k[0] === 's').slice(-15)); const o = {}; keep.forEach(k => o[k] = targets[k]); targets = o;
     store.set('bramble-targets', targets);
@@ -857,7 +875,7 @@ function doPass(){
 // ---------- sheets ----------
 function openSheet(id){ document.querySelectorAll('.sheet.bs').forEach(s => s.hidden = s.id !== id); }
 function closeSheets(silent){ document.querySelectorAll('.sheet.bs').forEach(s => s.hidden = true); }
-document.querySelectorAll('.sheet.bs').forEach(s => s.addEventListener('click', e => { if (e.target === s){ s.id === 'blankSheet' ? cancelBlank() : closeSheets(); } }));
+document.querySelectorAll('.sheet.bs').forEach(s => s.addEventListener('click', e => { if (e.target === s && s.id !== 'replaySheet'){ s.id === 'blankSheet' ? cancelBlank() : closeSheets(); } }));
 ['helpClose', 'moreClose', 'unClose', 'histClose', 'statsClose', 'newCancel'].forEach(id => $(id).addEventListener('click', () => closeSheets()));
 // Escape closes the sheet on top, the same as its own Close / Cancel button. And whatever else hides a sheet (the browser's Back gesture, say) gets the same clean-up.
 document.addEventListener('keydown', e => {
@@ -866,7 +884,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); e.stopImmediatePropagation();
   open.id === 'blankSheet' ? cancelBlank() : closeSheets();
 });
-function sheetHidden(id){ if (id === 'blankSheet' && blankFor) cancelBlank(); else if (id === 'newSheet') disarmNew(); }
+function sheetHidden(id){ if (id === 'blankSheet' && blankFor) cancelBlank(); else if (id === 'newSheet') disarmNew(); else if (id === 'replaySheet') closeReplay(); }
 const sheetObs = new MutationObserver(ms => ms.forEach(m => { if (m.target.hidden) sheetHidden(m.target.id); }));
 document.querySelectorAll('.sheet.bs').forEach(sh => sheetObs.observe(sh, { attributes: true, attributeFilter: ['hidden'] }));
 function confirmBox(title, text, ok, fn){
@@ -896,7 +914,7 @@ $('moreMenu').addEventListener('click', e => {
 });
 
 function openUnseen(){
-  if (!G || covered) return;
+  if (!G || covered || RP) return;
   const un = B.unseenTiles(G.S, me()), cnt = {}; un.forEach(t => cnt[t] = (cnt[t] || 0) + 1);
   const bag = G.S.bag.length, opp = un.length - bag;
   $('unNote').textContent = G.S.players > 1 ? `${un.length} tiles not on the board or your rack: ${bag} in the bag and ${opp} on ${G.mode === 'cpu' ? 'the computer\'s' : 'the other'} rack.`
@@ -940,7 +958,7 @@ function buildBoard(){
 }
 function drawBoard(){
   if (!G){ return; }
-  const S = G.S, cells = $('board').querySelectorAll('.sq'), hist = S.history, lastH = hist[hist.length - 1];
+  const S = RP ? RP.view() : G.S, cells = $('board').querySelectorAll('.sq'), hist = S.history, lastH = hist[hist.length - 1];
   const lastSet = new Set(lastH && lastH.type === 'play' ? lastH.placements.map(p => p.r * N + p.c) : []);
   const ghost = {}; if (hint && canAct()) hint.placements.forEach(p => { ghost[p.r * N + p.c] = p.ch; });
   $('board').dataset.dir = dir;
@@ -950,7 +968,7 @@ function drawBoard(){
     const isBad = err && (err.all ? k >= 0 : err.cells.has(i));
     let html = '', label = `Row ${r + 1}, column ${c + 1}`;
     if (p) label += `, ${PREM_NAME[p]}`; if (centre) label += ', centre star';
-    if (ch){ html = tileHTML(ch, (lastSet.has(i) ? 'last ' : '') + (isBad ? 'bad' : '')); label += `, ${ch >= 'a' ? 'blank tile as ' : 'tile '}${ch.toUpperCase()}${ch >= 'a' ? '' : ', worth ' + tv(ch)}`; }
+    if (ch){ html = tileHTML(ch, (lastSet.has(i) ? 'last ' + (RP && RP.land && !reduced ? 'land ' : '') : '') + (isBad ? 'bad' : '')); label += `, ${ch >= 'a' ? 'blank tile as ' : 'tile '}${ch.toUpperCase()}${ch >= 'a' ? '' : ', worth ' + tv(ch)}`; }
     else if (an){ html = tileHTML(an.ch, `last land`, ` style="animation-delay:${an.delay}ms"`); label += `, tile ${an.ch.toUpperCase()}`; }
     else if (k >= 0){
       const it = R[k], shown = it.ch === '?' ? (it.letter || '?') : it.ch;
@@ -969,6 +987,12 @@ function drawBoard(){
 }
 function drawRack(){
   const rk = $('rack'); if (!G){ rk.innerHTML = ''; return; }
+  rk.classList.toggle('rp', !!RP);
+  if (RP){
+    const st = RP.steps[RP.i]; rk.classList.remove('cov'); rk.setAttribute('aria-label', 'The target\'s tiles for this turn');
+    rk.innerHTML = st.rack.map((ch, k) => { const blank = ch === '?', sp = st.used.includes(k); return `<div class="slot${sp ? ' spent' : ''}" role="img" aria-label="${blank ? 'Blank tile' : 'Tile ' + ch + ', worth ' + tv(ch)}${sp ? ', played this turn' : ''}"><span class="t${blank ? ' blank' : ''}">${blank ? '?' : ch}${blank ? '' : `<i>${tv(ch)}</i>`}</span></div>`; }).join('');
+    return;
+  }
   rk.classList.toggle('cov', covered);
   if (covered){ rk.innerHTML = Array.from({ length: RACK }, () => '<div class="slot" aria-hidden="true"><span class="t"></span></div>').join(''); rk.setAttribute('aria-label', 'Tiles hidden'); return; }
   rk.setAttribute('aria-label', 'Your tiles');
@@ -981,6 +1005,14 @@ function drawRack(){
 function drawScores(){
   const sc = $('scores'); if (!G){ sc.innerHTML = ''; return; }
   const S = G.S, cp = G.mode === 'cpu' ? 1 - G.human : -1;
+  if (RP){
+    const st = RP.steps[RP.i], mine = RP.mine(RP.i);
+    sc.innerHTML = `<div class="chip" aria-label="Your score at this turn: ${mine}"><span class="nm">You</span><b>${mine}</b></div>
+      <div class="chip on" aria-label="The target at this turn: ${st.total}"><span class="nm">Target</span><b>${st.total}</b></div>
+      <div class="chip" aria-label="Turn ${RP.i} of ${S.turnLimit}"><span class="nm">Turn</span><b>${RP.i}/${S.turnLimit}</b></div>
+      <div class="chip static" aria-label="${st.bag} tiles left in the bag"><span class="nm">Bag</span><b>${st.bag}</b></div>`;
+    return;
+  }
   const chip = (p) => `<div class="chip${S.turn === p && !S.over ? ' on' : ''}${thinking && p === cp ? ' think' : ''}" aria-label="${esc(pname(p))}: ${S.scores[p]} points"><span class="nm">${esc(pname(p))}</span><b>${S.scores[p]}</b></div>`;
   let html;
   const bag = `<button type="button" class="chip" id="bagChip" aria-label="${S.bag.length} tiles in the bag. Show unseen tiles"><span class="nm">Bag</span><b>${S.bag.length}</b></button>`;
@@ -1003,6 +1035,7 @@ function lastMoveText(){
 }
 function drawLine(){
   const el = $('line'); if (!G){ el.innerHTML = ''; return; }
+  if (RP){ el.innerHTML = replayLine(); return; }
   const S = G.S; let html = '';
   if (S.over) html = '<span>Game over</span>';
   else if (thinking) html = `<span class="think">${esc(pname(S.turn))} is thinking<i></i><i></i><i></i></span>`;
@@ -1186,6 +1219,7 @@ function drawPlayer(){   // who or what you are playing, as in Chess
   const el = $('player'); if (!G){ el.hidden = true; el.innerHTML = ''; return; }
   const sz = nn(G.S.size);
   el.hidden = false;
+  if (RP){ el.innerHTML = `<b>How the target was made</b> <span>· ${G.mode === 'daily' ? 'Daily No. ' + (G.day + 1) : G.replay != null ? 'Past daily No. ' + (G.replay + 1) : 'Practice game'}</span>`; return; }
   el.innerHTML = G.mode === 'cpu' ? `<b>Computer</b> <span>· ${B.LEVEL_NAMES[G.level]} · ${sz}</span>`
     : G.mode === 'pass' ? `<b>${esc(G.names[0])} vs ${esc(G.names[1])}</b> <span>· ${sz}</span>`
     : G.mode === 'daily' ? `<b>Daily No. ${G.day + 1}</b> <span>· everyone gets the same tiles</span>`
@@ -1286,10 +1320,13 @@ function openEnd(){
     sub = `${pr ? (G.replay != null ? `Past daily No. ${G.replay + 1}` : 'Practice game') : `No. ${G.day + 1}`} · ${reason}`;
     body += `<div class="bigscore"><b>${S.scores[0]}</b><span>${t ? `/ ${t.target} target` : '/ working out the target…'}</span></div>`;
     const bp = bestPlays()[0]; if (bp) body += `<p>Your best play: ${wordChip(bp.word)} for <b>${bp.score}</b>.${G.hints ? ` You used ${G.hints} hint${G.hints > 1 ? 's' : ''}.` : ''}</p>`;
+    const ready = hasSteps(t);
+    body += `<button class="btn small watch" type="button" id="eWatch"${ready ? '' : ' disabled'}>${ready ? 'Watch how the target was made' : 'Working out the target…'}</button>`;
     if (t){
       const mine = H.map(h => h.type === 'play' ? `${wordChip(h.words[0])} <b>${h.score}</b>` : 'pass');
       body += `<div class="label">How the target was made</div><table class="tbl"><tr><th>Turn</th><th>You</th><th>Target play</th></tr>${t.plays.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${mine[i] || ''}</td><td>${p.type === 'play' ? `${wordChip(p.main)} <b>${p.score}</b>` : 'pass'}</td></tr>`).join('')}</table>`;
     }
+    if (t && !ready && !stepTried.has(tkey(G))){ stepTried.add(tkey(G)); const g = G; ensureTarget(g, true).then(() => { if (G === g && g.S.over && !$('endSheet').hidden) openEnd(); }); }
     if (pr){
       body += `<p class="muted" style="margin:0;font-size:.85rem">${practiceLine()}</p><div class="shareText" id="shareText" hidden></div>`;
       btns = `<div class="row"><button class="btn primary" type="button" id="eNew">New game</button><button class="btn" type="button" id="eShare">Share result</button></div>
@@ -1323,16 +1360,93 @@ function openEnd(){
       el.textContent = [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':'); }; c(); cd = setInterval(c, 1000); }
 }
 let cd = 0;
+const stepTried = new Set();   // targets already asked to be worked out again with their tiles (once each)
 $('endSheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'eShare') share();
   else if (b.id === 'eBoard') closeSheets();
+  else if (b.id === 'eWatch') openReplay();
   else if (b.id === 'eNew'){ closeSheets(); startPractice(); }
   else if (b.id === 'ePast'){ closeSheets(); pastOpen = true; discardSave('practice'); tok++; G = null; render(); }
   else if (b.id === 'eAgain'){ closeSheets(); startSame(G); }
   else if (b.id === 'eNewG') openNew();
   else if (b.id === 'eMatch'){ closeSheets(); setMode('match'); }
   else if (b.id === 'eDaily'){ closeSheets(); setMode('daily'); }
+});
+// ---------- watching the target's game ----------
+// The target is replayed from the same seed: its plays (tiles and all) go back onto a fresh game, which also gives the rack it held each turn.
+// Step 0 is the start (empty board, first rack); step n shows the board after the target's n-th play and the rack it played from.
+function buildReplay(g, t){
+  let s = B.newSeedGame(g.S.seed); const steps = [{ board: s.board.slice(), rack: s.racks[0].slice(), used: [], hist: [], words: [], main: '', score: 0, type: 'start', total: 0, bag: s.bag.length }];
+  for (const p of t.plays){
+    const rack = s.racks[0].slice(), r = p.type === 'play' ? B.applyMove(s, p.placements) : B.pass(s);
+    if (!r.ok) throw new Error(r.reason || 'replay');
+    const used = [], left = rack.map((ch, k) => k);
+    if (p.type === 'play') for (const q of p.placements){ const want = q.ch >= 'a' ? '?' : q.ch, j = left.findIndex(k => rack[k] === want); if (j >= 0) used.push(left.splice(j, 1)[0]); }
+    s = r.state;
+    steps.push({ board: s.board.slice(), rack, used, hist: [{ type: p.type, placements: p.type === 'play' ? p.placements : [] }], words: p.words || [p.main], main: p.main, score: p.score, type: p.type, total: s.scores[0], bag: s.bag.length });
+  }
+  return steps;
+}
+function openReplay(){
+  if (!G || !solo(G) || !G.S.over || RP) return;
+  const g = G, t = tgt(g);
+  if (!hasSteps(t)){ toast('Working out the target…'); ensureTarget(g, true).then(() => { if (G === g && g.S.over && !$('endSheet').hidden) openEnd(); }); return; }
+  let steps; try{ steps = buildReplay(g, t); }catch(e){ toast('Couldn\u2019t replay the target'); return; }
+  const H = g.S.history;
+  RP = { g, steps, i: 0, playing: false, timer: 0, land: false,
+    mine: n => H.slice(0, n).reduce((a, h) => a + (h.type === 'play' ? h.score : 0), 0),
+    view(){ const st = steps[this.i]; return { board: st.board, history: st.hist }; } };
+  document.body.classList.add('rp'); closeSheets(); openSheet('replaySheet');
+  drawPlayer(); drawReplay();
+  const b = $('rpBar').querySelector('#rpNext'); b && b.focus({ preventScroll: true });
+}
+function closeReplay(){
+  if (!RP) return;
+  clearInterval(RP.timer); RP = null; document.body.classList.remove('rp');
+  if (G){ drawPlayer(); drawScores(); drawBoard(); drawRack(); drawLine(); drawActs(); }
+}
+function rpGo(n, anim){
+  if (!RP) return; const to = Math.max(0, Math.min(RP.steps.length - 1, n));
+  RP.land = !!anim && to > RP.i; RP.i = to; drawReplay(); RP.land = false;
+  if (RP.playing && to >= RP.steps.length - 1) rpPlay(false);
+}
+function rpPlay(on){
+  if (!RP) return; clearInterval(RP.timer); RP.playing = !!on;
+  if (on){ if (RP.i >= RP.steps.length - 1){ RP.i = 0; drawReplay(); } RP.timer = setInterval(() => rpGo(RP.i + 1, true), 1200); }
+  drawReplayBar();
+}
+function replayLine(){
+  const st = RP.steps[RP.i], n = RP.i;
+  if (!n) return `<span>Start · the target begins with the same board and the same first tiles as you. Press Next, or Play.</span>`;
+  const what = st.type === 'play' ? `${[...new Set(st.words)].slice(0, 3).map(w => `<span class="w">${esc(w)}</span>`).join('')}<b>${st.score}</b>${st.hist[0].placements.length === RACK ? ' <span class="bing">all 7 tiles</span>' : ''}` : '<b>pass</b>';
+  return `<span>Turn ${n} · ${what} · target <b>${st.total}</b> · you <b>${RP.mine(n)}</b></span>`;
+}
+function drawReplayBar(){
+  if (!RP) return; const n = RP.steps.length - 1;
+  const I = { prev: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', next: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>' };
+  $('rpBar').innerHTML = `<button class="act" type="button" id="rpPrev" aria-label="Previous turn"${RP.i ? '' : ' disabled'}>${I.prev}<span>Prev</span></button>
+    <button class="act" type="button" id="rpPlay" aria-label="${RP.playing ? 'Pause' : 'Play the target\'s game'}">${RP.playing ? I.pause : I.play}<span>${RP.playing ? 'Pause' : 'Play'}</span></button>
+    <button class="act" type="button" id="rpNext" aria-label="Next turn"${RP.i < n ? '' : ' disabled'}>${I.next}<span>Next</span></button>
+    <button class="act play" type="button" id="replayClose" aria-label="Back to your game"><span>Back to your game</span></button>`;
+}
+function drawReplay(){
+  if (!RP) return;
+  const keep = document.activeElement && document.activeElement.id;
+  drawScores(); drawBoard(); drawRack(); drawLine(); drawReplayBar();
+  if (keep && $(keep) && !$(keep).disabled) $(keep).focus({ preventScroll: true });
+}
+$('rpBar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'rpPrev'){ rpPlay(false); rpGo(RP.i - 1); }
+  else if (b.id === 'rpNext'){ rpPlay(false); rpGo(RP.i + 1, true); }
+  else if (b.id === 'rpPlay') rpPlay(!RP.playing);
+  else if (b.id === 'replayClose') closeSheets();
+});
+document.addEventListener('keydown', e => {
+  if (!RP || e.ctrlKey || e.metaKey || e.altKey || (window.GameNav && GameNav.isOpen)) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); rpPlay(false); rpGo(RP.i + 1, true); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); rpPlay(false); rpGo(RP.i - 1); }
 });
 function shareText(){
   const S = G.S, t = tgt(G), H = S.history, nm = G.mode === 'daily' ? `No. ${G.day + 1}` : G.replay != null ? `No. ${G.replay + 1} (replay)` : 'practice';
@@ -1498,6 +1612,7 @@ GameNav.init({ id: 'bramble',
     } else if (mode === 'practice' && G && !G.S.over){
       a.push({ icon: 'new', label: 'New game', note: 'Throws this game away. No result is recorded.', confirm: 'Tap again for a new game', run: () => { discardSave(G.mode); tok++; G = null; thinking = false; covered = false; render(); } });
     }
+    if (G && solo(G) && G.S.over && !RP){ const ready = hasSteps(tgt(G)); a.push({ icon: 'eye', label: 'Watch how the target was made', note: ready ? 'Replay the target\u2019s ten plays on the board.' : 'Working out the target\u2026', run: openReplay }); }
     return a;
   } });
 // Resign (against the computer): the game ends with a "You resigned" result and the normal end sheet; finishGame counts the loss
