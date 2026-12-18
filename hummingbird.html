@@ -31,11 +31,7 @@
 .icon{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:440px){.back .txt{display:none}}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:6px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
-.mode .tick{color:var(--ok);margin-left:4px}
+.strip .tick{color:var(--ok);margin-left:4px}
 
 /* score, run and clock; the bar under them empties over the sprint */
 .hud{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px}
@@ -179,7 +175,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -239,6 +235,7 @@
 </div>
 
 <script src="hummingbird-core.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -580,7 +577,6 @@ GameNav.init({ id: 'hummingbird', note: () => G && (G.status === 'paused' || G.s
   onOpen: () => pauseRun(),
   actions: () => [
     mode === 'practice' && G && G.started && G.status !== 'done' && { icon: 'flag', label: 'End this run', note: 'Shows your results so far.', danger: true, confirm: 'Tap again to end', run: () => { finish(G); shownKey = ''; render(); } },
-    { icon: 'mode', label: mode === 'daily' ? 'Practice' : "Today's sprint", run: () => { pauseRun(); load(mode === 'daily' ? 'practice' : 'daily'); } },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

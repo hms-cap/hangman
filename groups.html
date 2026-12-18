@@ -31,10 +31,6 @@
 .bar{grid-template-columns:auto minmax(0,1fr) auto}
 .bar h1{font-size:1.85rem}
 @media (max-width:440px){.back .txt{display:none}}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 .lead{margin:0;text-align:center;color:var(--muted);font-size:.95rem}
 .lead b{color:var(--ink);font-weight:600}
 
@@ -128,7 +124,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -205,6 +201,7 @@
 <script src="groups-core.js"></script>
 <script src="emblems.js"></script>
 <script>document.querySelector('.bar h1').insertAdjacentHTML('afterbegin', Emblems.icon('clover')); document.getElementById('whyName').insertAdjacentHTML('afterbegin', Emblems.icon('clover'));</script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -469,7 +466,6 @@ GameNav.init({ id: 'groups', note: () => G && !G.done && G.guesses.length ? 'You
       run: () => { delete progress[key]; store.set('groups-progress', progress); load('practice', key); } },
     mode === 'practice' && { icon: 'next', label: 'New puzzle', note: `${LNAME[level]} level.`, run: nextPractice },
     mode === 'practice' && { icon: 'new', label: 'Pick a puzzle…', note: 'Past dailies and the classics.', run: openPicker },
-    { icon: 'mode', label: mode === 'daily' ? 'Practice puzzles' : "Today's puzzles", run: () => load(mode === 'daily' ? 'practice' : 'daily') },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

@@ -176,6 +176,7 @@
 
 <script src="go-core.js"></script>
 <script src="go-tutor.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -488,7 +489,7 @@ if (G && Array.isArray(G.moves)){
 if (G){ render(); if (G.over) showOver(false); else if (G.phase === 'score') startCounting(); else computerTurn(); }
 else { G = null; openNew(); }
 if (G === null){ /* draw an empty 9x9 behind the sheet */ G = { N: 9, handicap: 0, komi: 7.5, mode: 'ai', level: 2, human: BLACK, moves: [], over: null, phase: 'play', dead: [], reviews: {} }; rebuild(); render(); G.placeholder = true; }
-GameNav.init({ id: 'go', note: () => G && !G.over && !G.placeholder ? 'Your game is saved.' : '',
+GameNav.init({ id: 'go', family: 'go', note: () => G && !G.over && !G.placeholder ? 'Your game is saved.' : '',
   actions: () => [
     G && G.over && { icon: 'restart', label: 'Play again', note: `Same setup: ${G.N} × ${G.N}, ${G.mode === 'two' ? 'two players' : `vs ${Go.LEVELS[G.level].name} as ${G.human === WHITE ? 'White' : 'Black'}`}.`, run: playAgain },
     { icon: 'new', label: 'New game…', note: 'Choose the board, opponent and strength.', run: openNew },

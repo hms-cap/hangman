@@ -33,10 +33,6 @@
 .bar h1{font-size:1.85rem}
 .bar h1 .em{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em}
 @media (max-width:440px){.back .txt{display:none}}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:5px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 .sizes{display:inline-flex;gap:3px;padding:2px;border-radius:10px;background:var(--peer);border:1px solid var(--line);flex:none}
 .sizes[hidden]{display:none}
 .sizes button{position:relative;border:0;background:transparent;border-radius:8px;width:34px;height:28px;font-family:var(--mono);font-weight:700;font-size:.85rem;cursor:pointer;color:var(--muted);padding:0}
@@ -160,7 +156,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -240,6 +236,7 @@
 
 <script src="rill-core.js"></script>
 <script src="rill-daily.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -623,8 +620,6 @@ GameNav.init({ id: 'rill', note: () => G && !G.done && G.values.some(Boolean) ? 
     G && !G.done && { icon: 'eye', label: 'Give up', note: G.mode === 'daily' ? "Shows the solution. Today's puzzle won't count as solved." : 'Shows the solution.', danger: true, confirm: 'Tap again to give up', run: giveUp },
     G && !G.done && G.mode === 'practice' && G.values.some(Boolean) && { icon: 'restart', label: 'Start this puzzle over', note: 'Clears your squares, notes and the timer.', confirm: 'Tap again to start over', run: restart },
     mode === 'practice' && { icon: 'next', label: 'New puzzle', note: `${SNAME[size]}, made just now.`, run: nextPractice },
-    { icon: 'mode', label: mode === 'daily' ? 'Practice puzzles' : "Today's puzzle", run: () => load(mode === 'daily' ? 'practice' : 'daily') },
-    { icon: 'new', label: 'Settings', run: () => open('setSheet') },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

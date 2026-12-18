@@ -208,6 +208,7 @@
 <script src="go-explain.js"></script>
 <script src="go-lessons.js"></script>
 <script src="lesson-view.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -581,7 +582,7 @@ const CTL = {
 
 // ---------- boot ----------
 drawMap();
-GameNav.init({ id: 'gtrainer', note: () => D ? 'Leaving now ends this level.' : '',
+GameNav.init({ id: 'gtrainer', family: 'go', helpLabel: 'Go terms', note: () => D ? 'Leaving now ends this level.' : '',
   actions: () => [
     D && { icon: 'restart', label: 'Restart this level', note: 'New positions, score back to zero.', run: () => startLevel(D.tk, D.li) },
     D && { icon: 'mode', label: 'All drills', note: 'Back to the list of levels.', run: backToMap },

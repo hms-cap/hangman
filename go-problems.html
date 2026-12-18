@@ -35,10 +35,6 @@
 .rating small{font-size:.66rem;color:var(--muted)}
 .rating .delta{font-family:var(--mono);font-size:.7rem;font-weight:600}
 .delta.up{color:var(--good)} .delta.down{color:var(--miss)}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 .filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .filters::-webkit-scrollbar{display:none}
 .filters[hidden]{display:none}
@@ -116,7 +112,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode" role="group" aria-label="Daily or practice">
+  <div class="mode strip" id="mode" role="group" aria-label="Daily or practice">
     <button type="button" data-m="daily">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice">Practice</button>
   </div>
@@ -171,6 +167,7 @@
 <script src="go-explain.js"></script>
 <script src="go-glossary.js"></script>
 <script src="go-daily.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -495,10 +492,7 @@ $('dailyClose').addEventListener('click', close);
 // ---------- boot ----------
 if (!PZ.length){ document.querySelector('.boardWrap').innerHTML = '<p>No problems found.</p>'; }
 else setMode(mode);
-GameNav.init({ id: 'gpz', note: () => '',
-  actions: () => [
-    { icon: 'mode', label: mode === 'daily' ? 'Practice problems' : 'Today\'s daily problem', note: mode === 'daily' ? 'Problems picked near your rating.' : `No. ${today + 1}, the ${dInfo.weekday} problem.`, run: () => setMode(mode === 'daily' ? 'practice' : 'daily') },
-  ] });
+GameNav.init({ id: 'gpz', helpLabel: 'Go terms', actions: () => [] });
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
   const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });

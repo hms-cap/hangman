@@ -102,10 +102,6 @@
 
 .actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .actions .btn{font-family:var(--ui);font-size:.95rem;font-weight:600;padding:9px 16px}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 .tries{display:inline-flex;gap:3px;vertical-align:-1px;margin-left:4px}
 .tries i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--muted)}
 .tries i.used{background:var(--miss);border-color:var(--miss)}
@@ -132,7 +128,7 @@
     <button class="rating" id="ratingBtn" type="button" aria-label="Your puzzle rating and stats"><small>Rating</small><b id="rating">1200</b><span class="delta" id="delta"></span></button>
   </header>
 
-  <div class="mode" id="mode" role="group" aria-label="Daily or practice">
+  <div class="mode strip" id="mode" role="group" aria-label="Daily or practice">
     <button type="button" data-m="daily">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice">Practice</button>
   </div>
@@ -179,6 +175,7 @@
 <script src="chess-pieces.js"></script>
 <script src="chess-puzzles.js"></script>
 <script src="chess-daily.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -595,12 +592,10 @@ if (qs.has('daily') || qs.has('practice')) history.replaceState(null, '', locati
 GameNav.init({ id: 'cpz',
   actions: () => isDaily() ? [
     Z && Z.status === 'play' && !D.done && { icon: 'eye', label: 'Give up', note: 'Plays out the solution. Counts as a miss for today.', danger: true, confirm: 'Tap again to give up', run: showSolution },
-    { icon: 'mode', label: 'Practice puzzles', note: 'Rated puzzles you can filter by theme.', run: () => switchMode('practice') },
   ] : [
     Z && (Z.step > 0 || Z.status !== 'play') && !busy && { icon: 'restart', label: 'Try this puzzle again', note: 'From the start. The result already counted.', run: retry },
     Z && Z.status === 'play' && { icon: 'eye', label: 'Show solution', note: 'Counts as a miss.', run: showSolution },
     { icon: 'next', label: Z && Z.status === 'play' ? 'Skip to the next puzzle' : 'Next puzzle', run: () => start(pick()) },
-    { icon: 'mode', label: "Today's puzzle", run: () => switchMode('daily') },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

@@ -318,6 +318,7 @@
 <script src="chess-trainer-core.js"></script>
 <script src="chess-lessons.js"></script>
 <script src="lesson-view.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -1506,7 +1507,7 @@ function lineCtl(it, isMate){
 
 // ---------- boot ----------
 drawMap();
-GameNav.init({ id: 'trainer', note: () => D ? 'Leaving now ends this level.' : '',
+GameNav.init({ id: 'trainer', family: 'chess', note: () => D ? 'Leaving now ends this level.' : '',
   actions: () => [
     D && { icon: 'restart', label: D.custom ? `Restart the ${D.custom.kind === 'placement' ? 'placement test' : 'checkpoint'}` : 'Restart this level', note: 'New positions, score back to zero.', run: () => { const { tk, li, custom } = D; custom ? (custom.kind === 'placement' ? startPlacement() : startCheckpoint(custom.path)) : startLevel(tk, li); } },
     D && { icon: 'mode', label: 'All drills', note: 'Back to the list of levels.', run: backToMap },

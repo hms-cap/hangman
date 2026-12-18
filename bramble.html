@@ -50,16 +50,7 @@
 .icons .btn.small{margin-left:4px;flex:none}
 @media (max-width:360px){.icon{width:34px}.icons .btn.small{padding:4px 10px;margin-left:2px}.bar{gap:4px}}
 
-.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0;white-space:nowrap}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
-.mode button{position:relative}
 /* what is going on in each tab: a dot for a game in progress (Match, Practice), a tick for today's daily done */
-.mode .st{position:absolute;top:3px;right:5px;width:8px;height:8px;pointer-events:none}
-.mode .st[hidden]{display:none}
-.mode .st.dot{border-radius:50%;background:var(--br)}
-.mode .st.tick{width:11px;height:11px;top:2px;right:4px;fill:none;stroke:var(--br);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .player{display:flex;align-items:baseline;gap:6px;min-height:18px;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;padding:0 2px}
 .player b{font-family:var(--hand);font-weight:400;font-size:1.15rem;color:var(--ink);line-height:1}
 .player > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -302,10 +293,10 @@ body.rp .acts,body.rp .overbar{display:none}
     </div>
   </header>
 
-  <div class="mode" id="mode" role="group" aria-label="Game mode">
-    <button type="button" data-m="daily" aria-pressed="false" aria-label="Daily game"><span>Daily</span><small id="dayNo"></small><svg class="st tick" id="stDaily" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4.5 12.5l5 5L19.5 6.5"/></svg></button>
-    <button type="button" data-m="practice" aria-pressed="false" aria-label="Practice games, unlimited">Practice<i class="st dot" id="stPractice" aria-hidden="true" hidden></i></button>
+  <div class="mode strip" id="mode" role="group" aria-label="Game mode">
+    <button type="button" data-m="daily" aria-pressed="false" aria-label="Daily game"><span>Daily</span><small id="dayNo"></small><svg class="st tick" id="stDaily" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M4.5 12.5l5 5L19.5 6.5"/></svg><i class="st dot" id="stDailyDot" aria-hidden="true" hidden></i></button>
     <button type="button" data-m="match" aria-pressed="true" aria-label="Match: your game against the computer or a friend">Match<i class="st dot" id="stMatch" aria-hidden="true" hidden></i></button>
+    <button type="button" data-m="practice" aria-pressed="false" aria-label="Practice games, unlimited">Practice<i class="st dot" id="stPractice" aria-hidden="true" hidden></i></button>
   </div>
 
   <div class="player" id="player" hidden></div>
@@ -474,6 +465,7 @@ body.rp .acts,body.rp .overbar{display:none}
 
 <script src="bramble-words.js"></script>
 <script src="bramble-core.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -1203,15 +1195,15 @@ function dailyDone(){ try{ const r = store.get(KEYS.daily, null); return !!r && 
 const matchLive = () => liveSave('cpu') || liveSave('pass');
 function syncTabs(){
   const dd = dailyDone(), ml = matchLive(), pl = liveSave('practice'), b = $('mode').children;
-  $('stDaily').toggleAttribute('hidden', !dd); $('stMatch').toggleAttribute('hidden', !ml); $('stPractice').toggleAttribute('hidden', !pl);   // (an SVG has no .hidden property)
+  $('stDaily').toggleAttribute('hidden', !dd); $('stDailyDot').toggleAttribute('hidden', dd); $('stMatch').toggleAttribute('hidden', !ml); $('stPractice').toggleAttribute('hidden', !pl);   // (an SVG has no .hidden property)
   b[0].setAttribute('aria-label', dd ? 'Daily, done today' : 'Daily game, number ' + (dayIndex() + 1));
-  b[1].setAttribute('aria-label', pl ? 'Practice, game in progress' : 'Practice games, unlimited');
-  b[2].setAttribute('aria-label', ml ? 'Match, game in progress' : 'Match: your game against the computer or a friend');
+  b[1].setAttribute('aria-label', ml ? 'Match, game in progress' : 'Match: your game against the computer or a friend');
+  b[2].setAttribute('aria-label', pl ? 'Practice, game in progress' : 'Practice games, unlimited');
 }
 function syncMode(){
   const t = tabOf(mode);
   [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === t));
-  $('dayNo').textContent = '#' + (dayIndex() + 1);
+  $('dayNo').textContent = 'No. ' + (dayIndex() + 1);
   syncTabs();
   $('newBtn').hidden = t !== 'match'; $('histBtn').hidden = !G;
 }
@@ -1600,7 +1592,7 @@ if (!store.get('bramble-seen-help', false)){ store.set('bramble-seen-help', true
 
 const setupName = g => g.mode === 'cpu' ? `${B.LEVEL_NAMES[g.level]} · ${nn(g.S.size)}` : `two players · ${nn(g.S.size)}`;
 function startSame(g){ g.mode === 'cpu' ? startCpu(g.level, g.S.size) : startPass(g.names.slice(), g.S.size); }
-GameNav.init({ id: 'bramble',
+GameNav.init({ id: 'bramble', dots: false,
   note: () => !G ? '' : G.mode === 'daily' ? 'Your daily progress is saved.' : G.S.over ? '' : 'Your game is saved.',
   actions: () => {
     const a = [];

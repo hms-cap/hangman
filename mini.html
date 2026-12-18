@@ -40,11 +40,10 @@
 .tools{display:flex;gap:6px}
 .tools .btn.ico{padding:5px 8px;display:flex;align-items:center}
 .tools .btn.ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.mode,.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
 .seg{grid-template-columns:repeat(3,1fr);margin-top:6px}
-.mode button,.seg button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0}
-.mode button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);min-width:0}
+.seg button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .opt .grp{padding:9px 0;border-bottom:1px solid var(--line)}
 .opt .grp small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
 .opt .grp b{font-weight:600}
@@ -136,7 +135,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -242,6 +241,7 @@
 
 <script src="mini-data.js"></script>
 <script src="mini-practice.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -684,14 +684,12 @@ GameNav.init({ id: 'mini', note: () => G && !G.done && G.fill.some(Boolean) ? 'Y
       run: () => { G.fill = G.fill.map((v, i) => G.rev.includes(i) || G.st.includes(i) ? v : ''); G.ok = []; G.bad = []; save(); render(); } },
     { icon: 'next', label: G && G.done ? 'Next puzzle' : 'New puzzle', note: G && !G.done && startedP() ? 'Skipping a started puzzle counts as played, not solved.' : '', confirm: G && !G.done && startedP() ? 'Tap again for a new puzzle' : false, run: nextPractice },
     { icon: 'mode', label: 'Practice options…', note: 'Auto-check, starter letters, timer.', run: openOpts },
-    { icon: 'mode', label: 'Daily puzzle', note: 'Your practice puzzle is saved.', run: () => switchMode('daily') },
   ] : [
     G && !G.done && { icon: 'eye', label: 'Reveal the grid', note: isToday() ? 'Shows the answers. Ends today\'s streak.' : 'Shows the answers.', danger: true, confirm: 'Tap again to reveal', run: () => assist('reveal', 'all') },
     G && !G.done && G.fill.some(Boolean) && { icon: 'restart', label: 'Clear the grid', note: 'Removes your letters (the clock keeps running).', confirm: 'Tap again to clear',
       run: () => { G.fill = G.fill.map((v, i) => G.rev.includes(i) ? v : ''); G.ok = []; G.bad = []; save(); render(); } },
     { icon: 'new', label: 'Past puzzles…', note: 'Every earlier daily.', run: openPicker },
     !isToday() && { icon: 'mode', label: "Today's puzzle", run: () => { tickStop(); save(); load(dayIndex()); } },
-    PRAC.grids.length && { icon: 'mode', label: 'Practice puzzles', note: 'Unlimited puzzles with options and their own stats. Today\'s puzzle stays as it is.', run: () => switchMode('practice') },
     { icon: 'mode', label: 'Options…', note: 'Skip filled squares, show timer.', run: openOpts },
   ] });
 

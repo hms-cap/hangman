@@ -32,10 +32,6 @@
 .bar h1{font-size:1.85rem}
 .bar h1 .em{width:1.05em;height:1.05em;vertical-align:-.12em;margin-right:6px;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round}
 @media (max-width:440px){.back .txt{display:none}}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 
 .stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
 .view[hidden]{display:none!important}
@@ -168,7 +164,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -261,6 +257,7 @@
 </div>
 
 <script src="gauge-core.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -653,7 +650,6 @@ GameNav.init({ id: 'gauge', note: () => S && S.started && !S.done && S.ans.lengt
   actions: () => [
     mode === 'practice' && { icon: 'new', label: 'New set', note: S && S.started && !S.done ? 'Leaves this set unfinished.' : 'Choose the kinds of question.', confirm: S && S.started && !S.done && S.ans.length ? 'Tap again to leave this set' : undefined,
       run: () => { closeAll(); setupOpen = true; fbShown = false; render(); } },
-    { icon: 'mode', label: mode === 'daily' ? 'Practice' : "Today's daily", run: () => load(mode === 'daily' ? 'practice' : 'daily') },
   ].filter(Boolean) });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

@@ -1,9 +1,17 @@
-// Game menu shared by every game page. Tapping the game's title opens it:
-//   - the game's own actions (restart, new game, quit, give up, resign), supplied by the page; anything that
-//     throws away progress asks for a second tap first
-//   - Back to all games (the game in progress stays saved)
-//   - Switch game: straight to any other game
-// A page calls GameNav.init({ id, actions, onOpen, onClose, note }) after its own script has set up.
+// Top bar and game menu shared by every game page. A page calls GameNav.init({ id, actions, onOpen, onClose, note, items, strip, family })
+// after its own script has set up. It then:
+//   - rebuilds the header bar (the markup in the page is `<header class="bar"><h1>Name</h1> ...the page's own buttons...</header>`):
+//       <- Back (always index.html)   [game icon ball] Name   ... menu button
+//     The page's own header buttons (#helpBtn, #statsBtn, #ratingBtn, #cluesBtn, #histBtn, #setBtn) are kept, hidden, inside
+//     `.gn-legacy`, so the page's code still works; the menu shows an item for each that is visible and clicks it.
+//   - opens the game menu from the ... button: How to play, Stats and the like, then the game's own actions (supplied by the
+//     page; anything that throws away progress asks for a second tap first), then Switch game (a grid of round icons)
+//   - draws a mode strip when the page asks for one (the page's own `#mode` strip, if any, is just styled by paper.css `.strip`):
+//       strip: [{ label, active, run | href, dot }]  or  family: 'chess' | 'go'  (links across the pages of one family)
+//   - paints a dot on a segment of the strip where a game is waiting (daily not done, practice in progress)
+// cfg: id (see GAMES), note (string or function: a line of small print in the menu), actions (function: [{ icon, label, note,
+// run, danger, confirm, leave }]), items (function or array of the same, shown with How to play and Stats), helpLabel,
+// onOpen, onClose, dots (false: the page paints its own dots).
 //
 // Back gesture / Android back button (works for every `.sheet` element shown by removing `hidden`, and for the menu above):
 //   - when a sheet opens, one history entry is pushed ({ gn: depth, sheet: id }); one entry per open sheet
@@ -19,66 +27,35 @@
 //     backdrop, else sends Escape, else hides it.
 //   - GameNav.settle(fn) runs fn once the history is in step (use before history.replaceState while sheets may be closing)
 //   - GameNav.leaving() tells the mechanism the page is about to navigate or reload, so it leaves the history alone
+// The look of the bar, the strip and the menu is in paper.css (.gn-*, .strip); the icons are in game-icons.js.
 (function(){
 'use strict';
 const GAMES = [
-  ['hangman', 'Hangman', 'hangman.html', '#c0393f'],
-  ['sudoku', 'Sudoku', 'sudoku.html', '#1f7a63'],
-  ['five', 'Stelium', 'fiveletters.html', '#d38c1f'],
-  ['trail', 'Tendril', 'trail.html', '#2e5ea6'],
-  ['groups', 'Clover', 'groups.html', '#7457a6'],
-  ['mini', 'Trellis', 'mini.html', '#1f8796'],
-  ['chess', 'Chess', 'chess.html', '#33424f'],
-  ['cpz', 'Chess Puzzles', 'chess-puzzles.html', '#2b6c84'],
-  ['trainer', 'Chess Trainer', 'chess-trainer.html', '#8a4f7d'],
-  ['go', 'Go', 'go.html', '#5a6b3a'],
-  ['gpz', 'Go Problems', 'go-problems.html', '#7a6a2e'],
-  ['gtrainer', 'Go Trainer', 'go-trainer.html', '#3f6f5a'],
-  ['snake', 'Snake', 'snake.html', '#4f7f2a'],
-  ['chowka', 'Chowka Bara', 'chowka.html', '#a8592c'],
-  ['bramble', 'Pebble', 'bramble.html', '#9b3358'],
-  ['hummingbird', 'Hummingbird', 'hummingbird.html', '#c2278f'],
-  ['harvest', 'Harvest', 'harvest.html', '#80961a'],
-  ['gauge', 'Gauge', 'gauge.html', '#0b78ad'],
-  ['rill', 'Rill', 'rill.html', '#4b52c4'],
+  ['hangman', 'Hangman', 'hangman.html'],
+  ['sudoku', 'Sudoku', 'sudoku.html'],
+  ['five', 'Stelium', 'fiveletters.html'],
+  ['trail', 'Tendril', 'trail.html'],
+  ['groups', 'Clover', 'groups.html'],
+  ['mini', 'Trellis', 'mini.html'],
+  ['chess', 'Chess', 'chess.html'],
+  ['cpz', 'Chess Puzzles', 'chess-puzzles.html'],
+  ['trainer', 'Chess Trainer', 'chess-trainer.html'],
+  ['go', 'Go', 'go.html'],
+  ['gpz', 'Go Problems', 'go-problems.html'],
+  ['gtrainer', 'Go Trainer', 'go-trainer.html'],
+  ['snake', 'Snake', 'snake.html'],
+  ['chowka', 'Chowka Bara', 'chowka.html'],
+  ['bramble', 'Pebble', 'bramble.html'],
+  ['hummingbird', 'Hummingbird', 'hummingbird.html'],
+  ['harvest', 'Harvest', 'harvest.html'],
+  ['gauge', 'Gauge', 'gauge.html'],
+  ['rill', 'Rill', 'rill.html'],
 ];
-const css = `
-.gn-title{font:inherit;color:inherit;background:none;border:0;padding:2px 4px;margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;border-radius:10px;line-height:1}
-.gn-title .em{width:1.05em;height:1.05em;margin:0 6px 0 0;opacity:1;stroke-width:7}
-.gn-title svg:not(.em){width:14px;height:14px;flex:none;opacity:.55;margin-top:4px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.gn-title:active{background:var(--peer)}
-.sheet.gnav{z-index:40}
-.gnav .panel{gap:12px}
-.gn-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.gn-note{font-size:.85rem}
-.gn-acts{flex:none;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--key)}
-.gn-acts:empty{display:none}
-.gn-act{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:12px 14px;cursor:pointer;color:var(--ink)}
-.gn-act:last-child{border-bottom:0}
-.gn-act:active{background:var(--peer)}
-.gn-act svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
-.gn-act span{display:flex;flex-direction:column;gap:2px;min-width:0}
-.gn-act b{font-weight:600;font-size:1rem}
-.gn-act small{color:var(--muted);font-size:.8rem;line-height:1.3}
-.gn-act.danger{color:var(--miss)}
-.gn-act.armed{background:color-mix(in srgb,var(--miss) 12%,transparent)}
-.gn-act.armed b{color:var(--miss)}
-.gn-home{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-size:1.3rem;padding:10px 18px}
-.gn-home svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.gn-player{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--key);padding:9px 12px;cursor:pointer;color:var(--ink)}
-.gn-player:active{background:var(--peer)}
-.gn-player .pl-av{width:34px;height:34px;font-size:1.2rem}
-.gn-player .gn-pt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.gn-player b{font-weight:600;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gn-player small{color:var(--muted);font-size:.8rem}
-.gn-player svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
-.gn-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.gn-game{display:flex;align-items:center;gap:5px;padding:7px 6px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--key);color:var(--ink);text-decoration:none;font-size:.75rem;font-weight:600;min-width:0}
-.gn-game i{flex:none;width:10px;height:10px;border-radius:4px;background:var(--gc)}
-.gn-game span{line-height:1.15;overflow-wrap:anywhere}
-.gn-game[aria-current="page"]{border-color:var(--gc);box-shadow:inset 0 0 0 1px var(--gc)}
-@media (max-width:360px){.gn-games{grid-template-columns:repeat(2,minmax(0,1fr))}}
-`;
+// pages of one family, for a strip that links across them
+const FAMILIES = {
+  chess: [['chess', 'Play', 'chess.html'], ['cpz', 'Puzzles', 'chess-puzzles.html'], ['trainer', 'Trainer', 'chess-trainer.html']],
+  go: [['go', 'Play', 'go.html'], ['gpz', 'Problems', 'go-problems.html'], ['gtrainer', 'Trainer', 'go-trainer.html']],
+};
 const ICONS = {
   restart: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>',
   new: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -88,48 +65,113 @@ const ICONS = {
   learn: '<svg viewBox="0 0 24 24"><path d="M4 5.5C6.2 4.4 9.2 4.4 12 6c2.8-1.6 5.8-1.6 8-.5V19c-2.2-1.1-5.2-1.1-8 .5-2.8-1.6-5.8-1.6-8-.5z"/><path d="M12 6v13.5"/></svg>',
   next: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   mode: '<svg viewBox="0 0 24 24"><path d="M4 7h11M4 17h7"/><circle cx="18" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>',
+  stats: '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
 };
-let cfg = null, sheet = null, isOpen = false, armedBtn = null, armTimer = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ball = id => window.GameIcons ? GameIcons.svg(id) : '';
+let cfg = null, sheet = null, isOpen = false, armedBtn = null, armTimer = null, moreBtn = null, legacy = null, strip = null, swLabel = null;
 
 function build(){
-  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const here = (GAMES.find(g => g[0] === cfg.id) || [])[1] || document.title;
+  if (window.GameIcons) document.documentElement.style.setProperty('--game', GameIcons.color(cfg.id));
   sheet = document.createElement('div');
   sheet.className = 'sheet gnav'; sheet.id = 'gnavSheet'; sheet.hidden = true;
-  const here = (GAMES.find(g => g[0] === cfg.id) || [])[1] || document.title;
-  sheet.innerHTML = `<div class="panel" role="dialog" aria-labelledby="gnTitle">
-    <div class="gn-head"><h2 id="gnTitle">${here}</h2></div>
-    <p class="gn-note" id="gnNote"></p>
+  sheet.innerHTML = `<div class="panel gn-pop" role="dialog" aria-label="${esc(here)}: game menu">
     <div class="gn-acts" id="gnActs"></div>
+    <p class="gn-note" id="gnNote"></p>
+    <span class="label gn-swh" id="gnSwh">Switch game</span>
+    <div class="gn-games">${GAMES.map(([id, name, href]) => `<a class="gn-game" href="${href}" data-name="${esc(name)}" aria-label="${esc(name)}" title="${esc(name)}"${id === cfg.id ? ' aria-current="page"' : ''}>${ball(id)}</a>`).join('')}</div>
     <button class="gn-player" type="button" id="gnPlayer" hidden></button>
-    <a class="btn primary gn-home" href="index.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Back to all games</a>
-    <span class="label">Switch game</span>
-    <div class="gn-games">${GAMES.map(([id, name, href, c]) => `<a class="gn-game" href="${href}" style="--gc:${c}"${id === cfg.id ? ' aria-current="page"' : ''}><i></i><span>${name}</span></a>`).join('')}</div>
-    <button class="btn" type="button" id="gnClose">Keep playing</button>
   </div>`;
   document.body.appendChild(sheet);
+  swLabel = sheet.querySelector('#gnSwh');
   sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
-  sheet.querySelector('#gnClose').addEventListener('click', close);
   // Switch player (profiles.js): close this menu, open the player list; switching reloads the page as them
   sheet.querySelector('#gnPlayer').addEventListener('click', () => { close(); window.Players && Players.open(); });
-  sheet.querySelector('.gn-games').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.getAttribute('aria-current')){ e.preventDefault(); close(); } });
-  // the title in the header becomes the button that opens this menu
-  const h1 = document.querySelector('.bar h1');
-  if (h1){
-    const label = h1.textContent.trim(), em = h1.querySelector('.em');
-    h1.innerHTML = `<button class="gn-title" type="button" aria-haspopup="dialog" aria-label="${label}: game menu">${em ? em.outerHTML : ''}${label}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>`;
-    h1.firstElementChild.addEventListener('click', () => isOpen ? close() : open());
-  }
+  const grid = sheet.querySelector('.gn-games');
+  grid.addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.getAttribute('aria-current')){ e.preventDefault(); close(); } });
+  const say = e => { const a = e.target.closest && e.target.closest('.gn-game'); swLabel.textContent = a ? a.dataset.name : 'Switch game'; };
+  grid.addEventListener('pointerover', say); grid.addEventListener('focusin', say);
+  grid.addEventListener('pointerleave', () => { swLabel.textContent = 'Switch game'; }); grid.addEventListener('focusout', () => { swLabel.textContent = 'Switch game'; });
+  buildBar(here);
+  buildStrip();
   // while the menu is open, keys don't reach the game (Escape closes it)
   addEventListener('keydown', e => {
     if (!sheet || sheet.hidden) return;
     if (e.key === 'Escape'){ e.preventDefault(); close(); }
     if (e.key !== 'Tab') e.stopImmediatePropagation();
   }, true);
+  paintDots();
+  setInterval(paintDots, 2500);
+  ['pointerup', 'keyup'].forEach(t => addEventListener(t, () => setTimeout(paintDots, 250), true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) paintDots(); });
+  addEventListener('pageshow', paintDots);
+  // clearTop: a page whose own sheets are its content (Sudoku Learn/Train) keeps the bar and strip uncovered (sheet top = --gn-top)
+  if (cfg.clearTop){ const fit = () => { const e = strip || document.querySelector('.bar'); document.documentElement.style.setProperty('--gn-top', Math.round(e.getBoundingClientRect().bottom + 8) + 'px'); }; document.documentElement.classList.add('gn-clear'); fit(); addEventListener('resize', fit); }
+  // the bar and the strip changed the page's layout after its own script measured it
+  dispatchEvent(new Event('resize'));
+}
+
+// <- Back | ball Name | ...   The page's own buttons are kept (hidden) so its code still finds them.
+function buildBar(here){
+  const bar = document.querySelector('header.bar, .bar'); if (!bar) return;
+  const h1 = bar.querySelector('h1');
+  legacy = document.createElement('div'); legacy.className = 'gn-legacy'; legacy.hidden = true;
+  [...bar.children].forEach(c => { if (c === h1) return; if (c.classList.contains('back')) c.remove(); else legacy.appendChild(c); });
+  const back = document.createElement('a');
+  back.className = 'gn-btn gn-back'; back.href = 'index.html'; back.setAttribute('aria-label', 'Back to all games');
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  if (h1) h1.innerHTML = `<span class="gn-ball">${ball(cfg.id)}</span><span class="gn-name">${esc(here)}</span>`;
+  moreBtn = document.createElement('button');
+  moreBtn.type = 'button'; moreBtn.className = 'gn-btn gn-more'; moreBtn.setAttribute('aria-label', 'Game menu'); moreBtn.setAttribute('aria-haspopup', 'dialog'); moreBtn.setAttribute('aria-expanded', 'false');
+  moreBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
+  moreBtn.addEventListener('click', () => isOpen ? close() : open());
+  bar.classList.add('gn-bar');
+  bar.prepend(back); bar.append(moreBtn, legacy);
+}
+
+// The mode strip: the page's own #mode is only styled (class "strip" in the markup); a page without one asks for it here.
+function buildStrip(){
+  let items = typeof cfg.strip === 'function' ? cfg.strip() : cfg.strip;
+  if (!items && cfg.family) items = FAMILIES[cfg.family].map(([id, label, href]) => ({ label, href, active: id === cfg.id }));
+  if (!items) return;
+  const bar = document.querySelector('.bar'); if (!bar) return;
+  strip = document.createElement('div'); strip.className = 'strip'; strip.id = 'gnStrip'; strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Mode');
+  items.forEach(it => {
+    const el = document.createElement(it.href ? 'a' : 'button');
+    if (it.href){ el.href = it.href; if (it.active) el.setAttribute('aria-current', 'page'); }
+    else { el.type = 'button'; el.setAttribute('aria-pressed', String(!!it.active)); el.addEventListener('click', () => { if (!it.active) it.run(); }); }
+    el.textContent = it.label;
+    if (it.active) el.classList.add('on');
+    if (it.dot){ el._dot = it.dot; const d = document.createElement('i'); d.className = 'st dot'; d.hidden = true; d.setAttribute('aria-hidden', 'true'); el.appendChild(d); }
+    strip.appendChild(el);
+  });
+  bar.after(strip);
 }
 
 function disarm(){ clearTimeout(armTimer); if (armedBtn){ armedBtn.classList.remove('armed'); armedBtn.querySelector('b').textContent = armedBtn.dataset.label; armedBtn = null; } }
+
+// the page's own header buttons, as menu items (only those that are showing right now)
+function legacyItems(){
+  const out = [], L = id => legacy && legacy.querySelector('#' + id);
+  const add = (el, label, icon, note) => { if (el && !el.hidden && !el.disabled) out.push({ icon, label, note, run: () => el.click() }); };
+  add(L('helpBtn'), cfg.helpLabel || 'How to play', 'help');
+  const rb = L('ratingBtn'), rate = L('rating');
+  add(L('statsBtn') || rb, 'Stats', 'stats', rb && rate && rate.textContent.trim() ? 'Rating ' + rate.textContent.trim() : '');
+  add(L('cluesBtn'), 'All clues', 'list');
+  add(L('histBtn'), 'Move history', 'list');
+  add(L('setBtn'), 'Settings', 'gear');
+  return out;
+}
+const asList = v => (typeof v === 'function' ? v() : v) || [];
 function drawActions(){
-  const list = (cfg.actions ? cfg.actions() : []).filter(Boolean), box = sheet.querySelector('#gnActs');
+  const box = sheet.querySelector('#gnActs');
+  const list = [...legacyItems(), ...asList(cfg.items), ...asList(cfg.actions)].filter(Boolean);
+  if (window.PlayTime){ const t = PlayTime.todayIn(PlayTime.here); list.push({ icon: 'clock', label: 'Time played', note: PlayTime.fmt(t, true) + ' here today', run: () => PlayTime.open() }); }
   box.innerHTML = '';
   list.forEach(a => {
     const b = document.createElement('button');
@@ -151,20 +193,29 @@ function drawActions(){
   sheet.querySelector('#gnNote').hidden = !note;
   const pb = sheet.querySelector('#gnPlayer'), me = window.Players && Players.current;
   pb.hidden = !window.Players;
-  if (window.Players) pb.innerHTML = me ? `${Players.avatar(me)}<span class="gn-pt"><b>Playing as ${me.name.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</b><small>Switch player</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`
+  if (window.Players) pb.innerHTML = me ? `${Players.avatar(me)}<span class="gn-pt"><b>Playing as ${esc(me.name)}</b><small>Switch player</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`
     : `${Players.avatar({ name: '+', color: 'blue' })}<span class="gn-pt"><b>Players</b><small>Up to ${Players.MAX} people can keep their own games here</small></span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
+}
+function place(){ // the menu hangs under the ... button
+  const pop = sheet.querySelector('.gn-pop');
+  if (!moreBtn){ pop.style.top = '12px'; pop.style.right = '12px'; return; }
+  const r = moreBtn.getBoundingClientRect();
+  const top = Math.round(r.bottom + 6); pop.style.top = top + 'px'; pop.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; pop.style.maxHeight = Math.max(160, innerHeight - top - 10) + 'px';
 }
 function open(){
   if (!sheet) return;
   if (cfg.onOpen) cfg.onOpen();
-  drawActions(); sheet.hidden = false; isOpen = true;
-  const first = sheet.querySelector('.gn-act, .gn-home'); first && first.focus({ preventScroll: true });
+  drawActions(); place(); sheet.hidden = false; isOpen = true;
+  if (moreBtn) moreBtn.setAttribute('aria-expanded', 'true');
+  const first = sheet.querySelector('.gn-act, .gn-game'); first && first.focus({ preventScroll: true });
 }
 function close(byAction){
   if (!sheet || sheet.hidden) { isOpen = false; return; }
   disarm(); sheet.hidden = true; isOpen = false;
+  if (moreBtn){ moreBtn.setAttribute('aria-expanded', 'false'); if (!byAction) moreBtn.focus({ preventScroll: true }); }
   if (cfg.onClose) cfg.onClose(!!byAction);
 }
+addEventListener('resize', () => { if (isOpen && sheet) place(); });
 
 // ---- end-of-game buttons ----
 // Today's daily puzzles, in the order the home screen shows them, and whether each is finished
@@ -207,6 +258,36 @@ function endButtons(id){
   const up = next ? `<a class="btn homebtn upnext" href="${next[2]}"><span class="label">Up next</span>${next[1]}${left > 1 ? ` <small>· ${left} daily puzzles left</small>` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`
     : daily ? '<p class="alldone">All of today\'s daily puzzles are done. See you tomorrow!</p>' : '';
   return `<div class="endnav">${up}${home}</div>`;
+}
+
+// ---- dots on the mode strip ----
+// A small dot on a segment says a game is waiting there: the daily not done yet, or a practice game in progress.
+// (Pebble paints its own: cfg.dots === false.) Read from the saves, so it follows every move and finish.
+const LIVE = { // practice game in progress, per game
+  five: () => { const g = read('five-practice'); return !!(g && !g.done && g.guesses && g.guesses.length); },
+  trail: () => { const g = read('trail-practice'); return !!(g && !g.done && g.found && g.found.length); },
+  mini: () => { const g = read('mini-practice'); return !!(g && !g.done && g.fill && g.fill.some(Boolean)); },
+  gauge: () => { const g = read('gauge-practice'); return !!(g && g.started && !g.done && g.ans && g.ans.length); },
+  hummingbird: () => { const g = read('hb-practice-run'); return !!(g && (g.status === 'paused' || g.status === 'running')); },
+  rill: () => { const all = read('rill-practice'); return !!all && Object.values(all).some(g => g && !g.done && g.values && g.values.some(Boolean)); },
+};
+function gpzDailyDone(){ try{ const d = read('gpz-daily'); return !!(d && window.GoDaily && d.day === GoDaily.dayIndex() && d.done); }catch(e){ return true; } }
+function paintDots(){
+  try{
+    const m = document.getElementById('mode');
+    if (m && cfg && cfg.dots !== false){
+      const id = cfg.id, mark = (key, on) => {
+        const b = m.querySelector(`[data-m="${key}"]`); if (!b) return;
+        let d = b.querySelector('.st.dot.gn-dot');
+        if (!d){ if (!on) return; d = document.createElement('i'); d.className = 'st dot gn-dot'; d.setAttribute('aria-hidden', 'true'); b.appendChild(d); }
+        d.hidden = !on;
+      };
+      if (DAILIES.some(x => x[0] === id)) mark('daily', !dailyDone(id));
+      else if (id === 'gpz') mark('daily', !gpzDailyDone());
+      if (LIVE[id]) mark('practice', LIVE[id]());
+    }
+    if (strip) strip.querySelectorAll('button, a').forEach(el => { if (el._dot){ const d = el.querySelector('.st.dot'); if (d) d.hidden = !el._dot(); } });
+  }catch(e){}
 }
 
 // Put the end buttons into a page element (by id) for the given game.

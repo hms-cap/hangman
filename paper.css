@@ -115,3 +115,61 @@ button{font:inherit;color:inherit}
 }
 @keyframes em-in{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes em-spin{from{transform:scale(.4) rotate(-144deg);opacity:0}to{transform:none;opacity:1}}
+
+/* ---- Game top bar, mode strip and game menu (built by game-nav.js; icons from game-icons.js) ---- */
+:root{--dot:#f2a516}
+.bar.gn-bar{display:flex;align-items:center;gap:10px;min-height:38px}
+.gn-btn{flex:none;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:var(--key);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--key-edge);cursor:pointer;text-decoration:none}
+.gn-btn:active{background:var(--peer)}
+.gn-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.gn-more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.bar.gn-bar h1{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;font-size:1.75rem;line-height:1;position:relative}
+.gn-ball{flex:none;width:34px;height:34px;display:block}
+.gn-ball svg{width:100%;height:100%;display:block}
+.gn-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+.gn-bar .pt-cap{display:none}  /* time played today lives in the game menu */
+@media (max-width:360px){.bar.gn-bar{gap:8px}.bar.gn-bar h1{font-size:1.5rem;gap:7px}.gn-ball{width:30px;height:30px}}
+
+/* One segmented control for the mode of a game: Daily · Practice, Daily · Match · Practice, Play · Learn · Train, Play · Puzzles · Trainer.
+   Put class "strip" on the container; its buttons (or links) are the segments, the chosen one has aria-pressed="true" (aria-current="page" for links).
+   <small> inside a segment is the daily's number; a dot (<i class="st dot">) says a game is waiting there, a tick (svg.st.tick) that it is done. */
+.strip{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 9%,var(--paper))}
+.strip>button,.strip>a{position:relative;display:block;margin:0;border:0;border-radius:10px;background:transparent;padding:8px 2px;font:600 .87rem/1.2 var(--ui);text-align:center;color:var(--muted);cursor:pointer;white-space:nowrap;text-decoration:none;min-width:0}
+.strip>[aria-pressed="true"],.strip>[aria-current="page"]{background:var(--key);color:var(--ink);font-weight:700;box-shadow:0 1px 0 var(--key-edge)}
+.strip small{font:inherit;font-weight:700;margin-left:4px;color:color-mix(in srgb,var(--game,var(--hit)) 62%,var(--ink))}
+.strip .st{pointer-events:none}
+.strip .st.dot{display:inline-block;width:7px;height:7px;margin:0 0 0 3px;border-radius:50%;background:var(--dot);vertical-align:top;position:relative;top:-1px}
+.strip>[aria-pressed="true"] .st.dot{display:none}
+.strip .st.tick{display:inline-block;width:11px;height:11px;margin-left:3px;vertical-align:top;fill:none;stroke:var(--game,var(--hit));stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.strip.sm>button{padding:5px 2px;font-size:.82rem}
+@media (max-height:700px){.strip>button,.strip>a{padding:6px 2px}.strip.sm>button{padding:4px 2px}}
+
+/* The game menu: a card under the ... button */
+.sheet.gnav{z-index:40;align-items:flex-start;background:rgba(20,30,40,.16)}
+.gn-pop{position:absolute;width:min(292px,calc(100% - 16px));max-width:none;max-height:calc(100% - 70px);border-radius:16px;padding:6px;gap:6px;box-shadow:0 12px 36px rgba(0,0,0,.26),0 0 0 1px var(--line);animation:gnpop .16s ease-out;transform-origin:top right}
+@keyframes gnpop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
+.gn-acts{flex:none;display:flex;flex-direction:column}
+.gn-acts:empty{display:none}
+.gn-act{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:10px;background:transparent;padding:10px 10px;cursor:pointer;color:var(--ink)}
+.gn-act:active{background:var(--peer)}
+.gn-act svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.gn-act span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gn-act b{font-weight:600;font-size:.98rem}
+.gn-act small{color:var(--muted);font-size:.78rem;line-height:1.3}
+.gn-act.danger{color:var(--miss)}
+.gn-act.armed{background:color-mix(in srgb,var(--miss) 12%,transparent)}
+.gn-act.armed b{color:var(--miss)}
+.gn-note{font-size:.8rem;padding:0 10px}
+.gn-note[hidden]{display:none}
+.gn-swh{display:block;margin:2px 10px 0;padding-top:10px;border-top:1px solid var(--line);font-size:.8rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600;min-height:1.9em}
+.gn-games{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:2px 10px 8px}
+.gn-game{display:block;aspect-ratio:1;border-radius:50%;line-height:0;text-decoration:none}
+.gn-game svg{width:100%;height:100%;display:block}
+.gn-game[aria-current="page"]{outline:2px solid var(--ink);outline-offset:2px}
+.gn-player{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0 0 10px 10px;background:transparent;padding:9px 10px 6px;cursor:pointer;color:var(--ink)}
+.gn-player:active{background:var(--peer)}
+.gn-player .pl-av{width:30px;height:30px;font-size:1.05rem}
+.gn-player .gn-pt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.gn-player b{font-weight:600;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gn-player small{color:var(--muted);font-size:.78rem}
+.gn-player svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.5}

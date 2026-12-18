@@ -31,10 +31,6 @@
 .bar{grid-template-columns:auto minmax(0,1fr) auto}
 .bar h1{font-size:1.85rem}
 @media (max-width:440px){.back .txt{display:none}}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
-.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
-.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
 
 /* round chooser (daily) and level chooser (practice) */
 .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -162,7 +158,7 @@
     </div>
   </header>
 
-  <div class="mode" id="mode">
+  <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
     <button type="button" data-m="practice" aria-pressed="false">Practice</button>
   </div>
@@ -223,6 +219,7 @@
 </div>
 
 <script src="harvest-core.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -596,11 +593,9 @@ GameNav.init({ id: 'harvest', note: () => { const r = R(); return r && !r.done &
     return mode === 'daily' ? [
       started && { icon: 'restart', label: 'Reset this round', note: 'Puts the numbers back. Your round stays open.', confirm: 'Tap again to reset', run: () => { r.steps = []; sel = { i: null, op: null }; save(); render(); } },
       r && !r.done && { icon: 'flag', label: 'Harvest what I have', note: started ? 'Banks your closest number for this round. It is final.' : 'Make a number first.', run: harvest },
-      { icon: 'mode', label: 'Practice rounds', note: "Unlimited rounds. Today's daily stays as it is.", run: () => startMode('practice') },
     ] : [
       r && !r.done && { icon: 'eye', label: 'Show a solution', note: 'Ends this round. It counts as played, not solved.', confirm: 'Tap again to show', run: () => { armed = 'show'; showSolution(); } },
       { icon: 'next', label: r && r.done ? 'Next round' : 'New round', note: started ? 'Skipping a started round counts as played.' : `${LNAME[level]} level.`, confirm: started ? 'Tap again for a new round' : false, run: nextPractice },
-      { icon: 'mode', label: "Today's daily", run: () => startMode('daily') },
     ];
   } });
 

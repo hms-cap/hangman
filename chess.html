@@ -276,6 +276,7 @@
 <script src="chess-core.js"></script>
 <script src="chess-tutor.js"></script>
 <script src="chess-pieces.js"></script>
+<script src="game-icons.js"></script>
 <script src="game-nav.js"></script>
 <script>
 'use strict';
@@ -913,12 +914,11 @@ else { newGame(pick); openNew(); }
 // ---- game menu (tap the title) ----
 function sameSetup(){ return { mode: G.mode, level: G.level, side: G.mode === 'ai' ? (G.human === WHITE ? 'w' : 'b') : 'w', tutor: G.tutor }; }
 function setupName(){ return G.mode === 'two' ? 'two players' : `vs ${LEVELS[G.level].name} as ${G.human === WHITE ? 'White' : 'Black'}`; }
-GameNav.init({ id: 'chess', note: () => G && !G.over && G.moves.length ? 'Your game is saved.' : '',
+GameNav.init({ id: 'chess', family: 'chess', note: () => G && !G.over && G.moves.length ? 'Your game is saved.' : '',
   actions: () => [
     G && !G.over && G.moves.length && { icon: 'flag', label: 'Resign', note: G.mode === 'ai' ? 'Counts as a loss against this level.' : `${pos.turn === WHITE ? 'White' : 'Black'} (to move) resigns.`, danger: true, confirm: 'Tap again to resign', run: resignNow },
     G && { icon: 'restart', label: G.over ? 'Play again' : 'Restart', note: `Same setup: ${setupName()}.`, confirm: G.over || !G.moves.length ? false : 'Tap again to restart', run: () => { cancelEngine(); newGame(sameSetup()); } },
     { icon: 'new', label: 'New game…', note: 'Choose the computer’s level, your side, or two players.', run: openNew },
-    { icon: 'mode', label: 'Learn the moves', note: 'Beginner lessons in the Chess Trainer: how each piece moves, check, mate and castling.', run: () => { location.href = 'chess-trainer.html'; } },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){
