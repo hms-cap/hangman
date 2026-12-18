@@ -126,7 +126,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .gt:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px var(--tile-edge),0 0 0 var(--tile-edge)}
 .gi{width:56px;height:56px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);flex:none}
 .gi svg{width:34px;height:34px}
-.gt.done .gi{opacity:.5} .gt.soon{opacity:.6}
+.gt.done .gi{opacity:.82} .gt.soon{opacity:.6}
 .gt.live .gi{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 3px var(--tile),0 0 0 5px var(--bg)} /* a game is paused: a ring round the ball */
 .gn{font-family:var(--hand);font-size:1.2rem;line-height:1;margin-top:7px;max-width:100%;overflow-wrap:break-word}
 .gn.long{font-size:1.02rem;letter-spacing:-.01em}
@@ -136,11 +136,20 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .gs b{color:var(--ink);font-weight:600}
 .gb{display:block;width:70%;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden;opacity:.9}
 .gb i{display:block;height:100%;background:var(--bg);border-radius:3px}
-.stamp{position:absolute;top:7px;left:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--edge));color:var(--stamp-c,var(--edge));border-radius:6px;padding:1px 5px;
-  font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.05em;text-align:center;line-height:1.15;background:var(--stamp-bg);white-space:nowrap;max-width:calc(100% - 34px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+/* Result badge: a small sticker on the ball's top-left (trophy, gold star, silver rosette, green tick seal, grey peeking eye) */
+.bdg{position:absolute;top:0;left:calc(50% - 41px);width:32px;height:32px;transform:rotate(var(--tilt,-9deg));pointer-events:none;filter:drop-shadow(0 1.5px 1.2px rgba(0,0,0,.32));animation:bdgPop .55s cubic-bezier(.3,1.6,.5,1) both}
+.bdg svg{display:block;width:100%;height:100%;overflow:visible}
+.bdg-trophy{--tilt:-8deg} .bdg-gold{--tilt:-12deg} .bdg-silver{--tilt:7deg} .bdg-tick{--tilt:-6deg} .bdg-eye{--tilt:5deg}
+@keyframes bdgPop{0%{transform:rotate(calc(var(--tilt,-9deg) - 40deg)) scale(.1);opacity:0}60%{opacity:1}100%{transform:rotate(var(--tilt,-9deg)) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.bdg{animation:none}}
+.gs.res{font-size:.68rem}
+.gs.res em{font-style:normal;color:var(--ink);font-weight:600}
+.gs.res .nx{display:block;font-family:inherit;letter-spacing:0;margin-top:1px}
+.bead svg{display:block;width:9px;height:9px;margin:3px;fill:#fff;stroke:rgba(0,0,0,.35);stroke-width:.6;paint-order:stroke}
+@media (min-width:390px){.bead svg{margin:3.5px}}
 @supports (color:color-mix(in srgb,red,blue)){
-  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stamp,:root:not([data-theme="light"]) .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
-  :root[data-theme="dark"] .stamp,:root[data-theme="dark"] .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
+  :root[data-theme="dark"] .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
   /* dark: a lighter fill on a paler track, so progress shows against the card */
   @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gb{background:rgba(255,255,255,.2)} :root:not([data-theme="light"]) .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}}
   :root[data-theme="dark"] .gb{background:rgba(255,255,255,.2)} :root[data-theme="dark"] .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}
@@ -389,6 +398,42 @@ const ICON = {
 ICON.chess = ICON.cpz;
 const icon = k => `<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k]}</svg>`;
 
+
+// ---- Result badges: ONE place to tune. A finished daily gets a tier from how well it went; TIERS says how each looks and reads. ----
+const TIERS = { trophy: { say: 'Trophy!', aria: 'trophy' }, gold: { say: 'Gold', aria: 'gold star' }, silver: { say: 'Silver', aria: 'silver rosette' }, tick: { say: '', aria: 'done' }, eye: { say: '', aria: 'not solved' } };
+const frac3 = (r, t, g, s) => r >= t ? 'trophy' : r >= g ? 'gold' : r >= s ? 'silver' : 'tick'; // a share of the best score: trophy, gold, silver, else tick
+const RULES = {
+  five:    (won, n) => !won ? 'eye' : n <= 2 ? 'trophy' : n === 3 ? 'gold' : n === 4 ? 'silver' : 'tick',   // guesses used
+  groups:  (won, slips) => won === 0 ? 'eye' : won === 3 ? (slips ? 'gold' : 'trophy') : won === 2 ? 'silver' : 'tick', // levels solved of 3; slips = mistakes + hints on them
+  trail:   (small, big) => small && big ? 'trophy' : big ? 'gold' : 'silver',                                  // both sizes, Big only, Small only
+  mini:    (won, secs) => !won ? 'eye' : secs < 120 ? 'trophy' : secs < 240 ? 'gold' : 'silver',              // solve time
+  bramble: (f) => !f ? 'tick' : f.won || f.score >= f.target ? 'trophy' : frac3(f.score / f.target, 9, .9, .7), // score against the target
+  hb:      right => right >= 30 ? 'trophy' : right >= 22 ? 'gold' : right >= 15 ? 'silver' : 'tick',        // right answers in 60s
+  harvest: total => total >= 30 ? 'trophy' : total >= 25 ? 'gold' : total >= 18 ? 'silver' : 'tick',         // of 30
+  gauge:   (pts, max) => frac3(pts / max, .9, .7, .5),                                                        // share of the maximum
+  rill:    (won, slips) => !won ? 'eye' : slips === 0 ? 'trophy' : slips === 1 ? 'gold' : 'silver',          // slips = mistakes + hints
+  puzzle:  (won, slips) => !won ? 'eye' : slips === 0 ? 'trophy' : slips === 1 ? 'gold' : 'silver',          // chess and go: wrong moves + hint
+};
+// badge art, 32 x 32, each with a white sticker edge under it
+const W = 'stroke="#fff" stroke-linejoin="round" stroke-linecap="round"';
+const STAR = (cx, cy, R, r) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; return (cx + q * Math.cos(a)).toFixed(1) + ',' + (cy + q * Math.sin(a)).toFixed(1); }).join(' ');
+const BADGE = {
+  trophy: `<path d="M9 4.5h14v8c0 5-3 8-7 8s-7-3-7-8zM9 7H4.5c0 5 2 7.500 5 8.500M23 7h4.500c0 5-2 7.500-5 8.500M14 20h4v4h-4zM9.500 24h13v4h-13z" fill="#f2b705" ${W} stroke-width="4.600"/>`
+    + `<path d="M9.500 7H5.500c.2 3.500 1.800 5.300 4 6.200M22.500 7h4c-.2 3.500-1.800 5.300-4 6.200" fill="none" stroke="#c98a00" stroke-width="2" stroke-linecap="round"/>`
+    + `<path d="M9 4.500h14v8c0 5-3 8-7 8s-7-3-7-8z" fill="#ffd23f"/><path d="M12 7v5.500c0 2.500 1 4 2.500 4.800" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.800" stroke-linecap="round"/>`
+    + `<path d="M14 20h4v4h-4z" fill="#e0a000"/><rect x="9.500" y="24" width="13" height="4" rx="1" fill="#c98a00"/><polygon points="${STAR(16, 11.500, 4, 1.700)}" fill="#fff6c9" stroke="#c98a00" stroke-width=".7" stroke-linejoin="round"/>`,
+  gold: `<polygon points="${STAR(16, 17, 14.500, 6.200)}" fill="#ffd23f" ${W} stroke-width="4"/><polygon points="${STAR(16, 17, 14.500, 6.200)}" fill="#ffd23f" stroke="#d99a00" stroke-width="1.200" stroke-linejoin="round"/>`
+    + `<polygon points="${STAR(16, 17, 8, 3.400)}" fill="#fff0a0" opacity=".85"/><circle cx="12.500" cy="12" r="1.200" fill="#fff"/>`,
+  silver: `<path d="M10 20l-3.500 9 5-2.300 2.300 3.500 2.500-8zM22 20l3.500 9-5-2.300-2.300 3.500-2.500-8z" fill="#7fa6e0" ${W} stroke-width="3.600"/><path d="M10 20l-3.500 9 5-2.300 2.300 3.500 2.500-8zM22 20l3.500 9-5-2.300-2.300 3.500-2.500-8z" fill="#7fa6e0"/>`
+    + `<circle cx="16" cy="13" r="11" fill="#d5dce6" ${W} stroke-width="4"/><circle cx="16" cy="13" r="11" fill="#d5dce6" stroke="#8c99aa" stroke-width="1.300"/><circle cx="16" cy="13" r="7.500" fill="#eef2f7" stroke="#aab5c4" stroke-width="1"/><polygon points="${STAR(16, 13.300, 5, 2.200)}" fill="#8c99aa"/>`,
+  tick: `<g transform="rotate(22.500 16 16)"><rect x="5" y="5" width="22" height="22" rx="5" fill="#2fa95a" ${W} stroke-width="4"/></g><rect x="5" y="5" width="22" height="22" rx="5" fill="#2fa95a" ${W} stroke-width="4"/>`
+    + `<g transform="rotate(22.500 16 16)"><rect x="5" y="5" width="22" height="22" rx="5" fill="#2fa95a"/></g><rect x="5" y="5" width="22" height="22" rx="5" fill="#35b863"/><path d="M10 16.500l4.300 4.300 7.700-9" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>`,
+  eye: `<path d="M2.500 16c3.500-6 8-9 13.500-9s10 3 13.500 9c-3.500 6-8 9-13.500 9S6 22 2.500 16z" fill="#e3e7ec" ${W} stroke-width="4"/><path d="M2.500 16c3.500-6 8-9 13.500-9s10 3 13.500 9c-3.500 6-8 9-13.500 9S6 22 2.500 16z" fill="#e3e7ec" stroke="#9aa5b2" stroke-width="1.300"/>`
+    + `<circle cx="16" cy="16" r="6" fill="#8793a1"/><circle cx="16" cy="16" r="2.800" fill="#3d4651"/><circle cx="14.200" cy="14.200" r="1.300" fill="#fff"/>`,
+};
+const badge = t => `<span class="bdg bdg-${t}" aria-hidden="true"><svg viewBox="0 0 32 32">${BADGE[t]}</svg></span>`;
+const BEADSTAR = `<svg viewBox="0 0 10 10" aria-hidden="true"><polygon points="${STAR(5, 5.300, 4.600, 1.900)}"/></svg>`;
+
 // ---- every daily becomes one record: { k (icon and colour), sec, name, href, st: new|prog|done|soon, sub, frac, stamp } ----
 const D = []; // dailies; nd: a game with no daily to show (its data is missing), kept off the counts and beads
 const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp: '' }, o)); return o; };
@@ -397,7 +442,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
 (function(){
   const d = get('five-daily', null), playing = d && d.day === fiveDay, n = playing && d.guesses ? d.guesses.length : 0;
   const o = { k: 'five', sec: 'words', name: 'Stelium', href: 'fiveletters.html?daily', sub: '5-letter word' };
-  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? `${n}/6` : 'X/6'; o.res = d.won ? `solved in ${n}` : 'not this time'; }
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? `${n}/6` : 'X/6'; o.res = d.won ? `solved in ${n}` : 'not this time'; o.tier = RULES.five(!!d.won, n); }
   else if (playing && n){ o.st = 'prog'; o.sub = `<b>${n}</b> of 6 guesses`; o.frac = n / 6; }
   add(o);
 })();
@@ -412,8 +457,9 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const o = { k: 'groups', sec: 'words', name: 'Clover', href: 'groups.html?daily&level=' + lv, sub: 'Easy, Medium, Hard' };
   if (won.length > 0 || done.length === 3){
     o.st = 'done'; o.stamp = `${won.length}/3`; o.res = `${won.length} of 3 levels solved`;
+    o.tier = RULES.groups(won.length, won.reduce((a, l) => a + (at(l).mistakes | 0) + (at(l).hints | 0), 0));
     const next = Object.keys(names).find(l => !(at(l) && at(l).done));
-    if (next){ o.href = 'groups.html?daily&level=' + next; o.sub = `Next: <b>${names[next]}</b>`; }
+    if (next){ o.href = 'groups.html?daily&level=' + next; o.sub = `Next: <b>${names[next]}</b>`; } else o.sub = '';
   } else if (done.length || started){ o.st = 'prog'; o.sub = done.length ? `<b>${done.length}</b> of 3 levels` : `${names[lv]} under way`; o.frac = done.length / 3 || .08; }
   if (g && g.done && o.st !== 'done'){ const next = Object.keys(names).find(l => !(at(l) && at(l).done)); if (next) o.href = 'groups.html?daily&level=' + next; }
   add(o);
@@ -429,7 +475,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const o = { k: 'trail', sec: 'words', name: 'Tendril', href: 'trail.html?daily', sub: 'Small and Big' };
   if ((ds && ds.done) || (db && db.done)){
     o.st = 'done'; const both = ds && ds.done && db && db.done;
-    o.stamp = both ? 'Both' : ds && ds.done ? 'Small' : 'Big'; o.res = both ? 'Small and Big done' : (ds && ds.done ? 'Small done' : 'Big done');
+    o.stamp = both ? 'Both' : ds && ds.done ? 'Small' : 'Big'; o.res = both ? 'Small and Big done' : (ds && ds.done ? 'Small done' : 'Big done'); o.tier = RULES.trail(!!(ds && ds.done), !!(db && db.done));
     o.sub = both ? '' : ds && ds.done ? 'Big to go' : 'Small to go';
   } else if (any){ o.st = 'prog'; o.sub = [part('Small', ds), part('Big', db)].filter(Boolean).join('<br>'); o.frac = frac; }
   add(o);
@@ -443,7 +489,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const p = (get('mini-progress', {}) || {})['d' + miniDay], fill = p && p.fill || [];
   const open = g.split('').filter(c => c !== '#').length, filled = fill.filter(Boolean).length;
   const o = { k: 'mini', sec: 'words', name: 'Trellis', href: 'mini.html?daily', sub: 'Mini crossword' };
-  if (p && p.done){ o.st = 'done'; o.stamp = p.won ? fmt((p.elapsed || 0) * 1000) : 'shown'; o.res = p.won ? `solved in ${fmt((p.elapsed || 0) * 1000)}` : 'revealed'; o.sub = ''; }
+  if (p && p.done){ o.st = 'done'; o.stamp = p.won ? fmt((p.elapsed || 0) * 1000) : 'shown'; o.res = p.won ? `solved in ${fmt((p.elapsed || 0) * 1000)}` : 'revealed'; o.sub = ''; o.tier = RULES.mini(!!p.won, p.elapsed || 0); }
   else if (filled){ o.st = 'prog'; o.sub = `<b>${filled}</b>/${open} squares`; o.frac = filled / open; }
   add(o);
 })();
@@ -455,7 +501,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const o = { k: 'bramble', sec: 'words', name: 'Pebble', href: 'bramble.html?daily', sub: 'Ten turns' };
   if (playing && g.done){
     const f = g.final; o.st = 'done'; o.sub = '';
-    o.stamp = f ? `${f.score}/${f.target}` : `${S.scores[0]} pts`; o.res = f ? `${f.score} of ${f.target}${f.won ? ', target beaten' : ''}` : `${S.scores[0]} points`;
+    o.stamp = f ? `${f.score}/${f.target}` : `${S.scores[0]} pts`; o.res = f ? `${f.score} of ${f.target}${f.won ? ', target beaten' : ''}` : `${S.scores[0]} points`; o.tier = RULES.bramble(f);
   } else if (playing && turns){ o.st = 'prog'; o.sub = `Turn <b>${Math.min(turns + 1, limit)}</b>/${limit}, <b>${S.scores[0]}</b> pts`; o.frac = turns / limit; }
   add(o);
 })();
@@ -466,7 +512,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const right = d && Array.isArray(d.results) ? d.results.filter(r => r && r.ok).length : 0;
   const o = { k: 'hb', sec: 'numbers', name: 'Hummingbird', href: 'hummingbird.html?daily', sub: '60s sprint' };
   if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
-  else if (d && d.status === 'done'){ o.st = 'done'; o.sub = ''; o.stamp = `${right} right`; o.res = `${right} right`; }
+  else if (d && d.status === 'done'){ o.st = 'done'; o.sub = ''; o.stamp = `${right} right`; o.res = `${right} right`; o.tier = RULES.hb(right); }
   else if (d && d.started){ const left = Math.max(0, lim - (d.elapsed || 0)); o.st = 'prog'; o.sub = `<b>${Math.ceil(left / 1000)}s</b> left, <b>${right}</b> right`; o.frac = 1 - left / lim; }
   add(o);
 })();
@@ -477,7 +523,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const nDone = rounds ? rounds.filter(r => r && r.done).length : 0, total = rounds ? rounds.reduce((a, r) => a + (r && r.done ? r.score || 0 : 0), 0) : 0;
   const o = { k: 'harvest', sec: 'numbers', name: 'Harvest', href: 'harvest.html?daily', sub: 'Three rounds' };
   if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
-  else if (rounds && rounds.length && nDone === rounds.length){ o.st = 'done'; o.sub = ''; o.stamp = `${total}/30`; o.res = `${total} of 30`; }
+  else if (rounds && rounds.length && nDone === rounds.length){ o.st = 'done'; o.sub = ''; o.stamp = `${total}/30`; o.res = `${total} of 30`; o.tier = RULES.harvest(total); }
   else if (nDone || (rounds && rounds.some(r => r && r.steps && r.steps.length))){ o.st = 'prog'; o.sub = `<b>${nDone}</b> of 3 rounds`; o.frac = nDone / 3 || .06; }
   add(o);
 })();
@@ -489,7 +535,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const pts = d && Array.isArray(d.ans) ? d.ans.reduce((a, x) => a + (x && x.p || 0), 0) : 0;
   const o = { k: 'gauge', sec: 'numbers', name: 'Gauge', href: 'gauge.html?daily', sub: 'Seven estimates' };
   if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
-  else if (d && d.done === true){ o.st = 'done'; o.sub = ''; o.stamp = `${pts}/${max}`; o.res = `${pts} of ${max}`; }
+  else if (d && d.done === true){ o.st = 'done'; o.sub = ''; o.stamp = `${pts}/${max}`; o.res = `${pts} of ${max}`; o.tier = RULES.gauge(pts, max); }
   else if (d && d.started){ const i = d.i || 0; o.st = 'prog'; o.sub = `Question <b>${Math.min(n, i + 1)}</b> of ${n}`; o.frac = i / n; }
   add(o);
 })();
@@ -501,7 +547,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const whites = d ? d.sol.split('').filter(c => c >= '1' && c <= '9').length : 0;
   const o = { k: 'rill', sec: 'numbers', name: 'Rill', href: 'rill.html?daily', sub: 'Cross sums' };
   if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
-  else if (d && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? fmt(d.elapsed || 0) : 'shown'; o.res = d.won ? `solved in ${fmt(d.elapsed || 0)}` : 'shown'; }
+  else if (d && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? fmt(d.elapsed || 0) : 'shown'; o.res = d.won ? `solved in ${fmt(d.elapsed || 0)}` : 'shown'; o.tier = RULES.rill(!!d.won, (d.mistakes | 0) + (d.hints | 0)); }
   else if (d && (filled || d.elapsed > 0)){ o.st = 'prog'; o.sub = `<b>${fmt(d.elapsed || 0)}</b> so far`; o.frac = whites && filled ? filled / whites : null; }
   add(o);
 })();
@@ -514,7 +560,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const goal = row[3].startsWith('mateIn') ? 'mate in ' + row[3][6] : 'win material';
   const d = get('cpz-daily', null), playing = d && d.day === chessDay;
   const o = { k: 'chess', bk: 'cpz', sec: 'boards', name: 'Chess', href: 'chess-puzzles.html?daily', dh: 'chess-puzzles.html?daily', sub: goal.charAt(0).toUpperCase() + goal.slice(1) };
-  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'chess.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'chess.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; o.tier = RULES.puzzle(!!d.won, (d.mistakes | 0) + (d.hinted ? 1 : 0)); }
   else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `${side} to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
   else o.sub = `${side} to ${goal}`;
   add(o);
@@ -527,7 +573,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const day = GoDaily.dayIndex(), goal = { capture: 'capture', save: 'save the stones', kill: 'kill', live: 'live' }[P.goal] || P.goal;
   const d = get('gpz-daily', null), playing = d && d.day === day;
   const o = { k: 'go', bk: 'gpz', sec: 'boards', name: 'Go', href: 'go-problems.html?daily', dh: 'go-problems.html?daily', sub: `Black to ${goal}` };
-  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'go.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'go.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; o.tier = RULES.puzzle(!!d.won, (d.mistakes | 0) + (d.hinted ? 1 : 0)); }
   else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `Black to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
   add(o);
 })();
@@ -640,14 +686,15 @@ Object.keys(SEC).forEach(sec => {
   $('sec-' + sec).hidden = !list.length;
   $('n-' + sec).textContent = counted.length ? `${n} of ${counted.length}` : list.some(o => o.st === 'soon') ? 'from 18 Dec' : '';
   $('g-' + sec).innerHTML = list.map(o => {
-    const label = `${o.name}${sec === 'boards' && !o.nd ? ' daily puzzle' : ''}, ${o.st === 'done' ? 'done' + (o.res ? ': ' + o.res : '') : o.st === 'soon' ? 'starts 18 December' : plain(o.sub) || 'ready'}`;
-    return tile(o, o.k, label, o.st, `<span class="gs">${o.sub || '&nbsp;'}</span>` +
+    const tr = o.st === 'done' ? (o.tier || 'tick') : '', T = TIERS[tr] || {}, tx = tr && (o.stamp ? esc(o.stamp) + (T.say ? ' \u00b7 <em>' + T.say + '</em>' : '') : T.say ? '<em>' + T.say + '</em>' : '');
+    const label = `${o.name}${sec === 'boards' && !o.nd ? ' daily puzzle' : ''}, ${o.st === 'done' ? 'done' + (o.res ? ', ' + o.res : '') + ' \u2014 ' + T.aria + (plain(o.sub) ? '. ' + plain(o.sub) : '') : o.st === 'soon' ? 'starts 18 December' : plain(o.sub) || 'ready'}`;
+    return tile(o, o.k, label, o.st, `<span class="gs${tr ? ' res' : ''}">` + (tr ? tx + (plain(o.sub) ? `<span class="nx">${o.sub}</span>` : '') : o.sub || '&nbsp;') + '</span>' +
       (o.st === 'prog' && o.frac != null ? `<span class="gb"><i style="width:${Math.round(100 * Math.min(1, o.frac))}%"></i></span>` : '') +
-      (o.st === 'done' ? `<span class="stamp" aria-hidden="true">DONE<br>${esc(o.stamp)}</span>` : ''));
+      (tr ? badge(tr) : ''));
   }).join('');
 });
 const counted = D.filter(o => o.st !== 'soon' && !o.nd), nDone = counted.filter(o => o.st === 'done').length;
-$('beads').innerHTML = counted.map(o => `<i class="bead t-${o.bk || o.k}${o.st === 'done' ? ' on' : ''}" title="${esc(o.name)}"></i>`).join('');
+$('beads').innerHTML = counted.map(o => `<i class="bead t-${o.bk || o.k}${o.st === 'done' ? ' on' : ''}" title="${esc(o.name)}${o.st === 'done' && o.tier ? ': ' + TIERS[o.tier].aria : ''}">${o.st === 'done' && o.tier === 'trophy' ? BEADSTAR : ''}</i>`).join('');
 $('beads').setAttribute('aria-label', `${nDone} of ${counted.length} daily puzzles done`);
 
 // ---- More games: Sudoku, Chowka Bara, Hangman, Snake (a short live status; a paused one shows "Paused ..." and Sudoku a bar) ----

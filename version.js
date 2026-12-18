@@ -3,9 +3,13 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.1.0',
+  version: '2.2.0',
   date: '2026-12-18',
   changes: [
+    { v: '2.2.0', date: '2026-12-18', notes: [
+      'Finished dailies on the home page now get a sticker for how you did: a trophy, a gold star, a silver rosette, a tick, or a peek eye if you looked at the answer',
+      'Pebble: after today\'s daily, start a new match or practice straight from the results, and Match opens the new game setup at once',
+    ] },
     { v: '2.1.0', date: '2026-12-18', notes: [
       'Tidier home page: every game is one tile. Tap it to play today\'s daily or carry on, or tap ⋯ for Practice, Match, Learn and trainers',
       'Every game has the same top bar: ← for home, and ⋯ for help, stats and a Switch game grid',
