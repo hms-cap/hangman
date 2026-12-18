@@ -13,7 +13,7 @@
 //   countSolutions(p, limit)           exhaustive search, independent of the logic solver
 //   rate(p)                            { solved, unique, level 1-3, ... }
 //   generate(size, seed)               a unique, logic-solvable puzzle; same seed, same puzzle
-//   daily(day)                         the Medium puzzle for a day (the pre-made list, or built from the day's seed)
+//   daily(day)                         the quick puzzle for a day (the pre-made list, or built from the day's seed)
 (function(root){
 'use strict';
 
@@ -278,11 +278,16 @@ const mix = (a, b) => { let h = Math.imul((a ^ 0x9E3779B9) >>> 0, 0x85EBCA6B) ^ 
 // ---- the generator ----
 const FLAT = [1, 1, 1, 1, 1, 1, 1, 1, 1];
 const WT = [3, 2, 1, 1, 1, 1, 1, 2, 3]; // digit weights for the solution: more 1s, 2s, 8s and 9s mean more forced runs
+// small / medium / large are the practice sizes (the ids stay, so saves keep working); the page calls them Quick, Classic and Big.
+// daily is the 6x6 board (5x5 playable) for the Daily: short runs, few 4s, and at least minForced runs whose sum has only one
+// digit combination (3 in two, 17 in two, 6 in three...), so there is always an easy way in.
 const SIZES = {
-  small:  { n: 6,  maxRun: 5, minWhite: 15, targetSpread: 4, maxWhite: 25, weights: WT, name: 'Small' },
-  medium: { n: 8,  maxRun: 5, minWhite: 32, targetSpread: 7, maxWhite: 49, weights: WT, name: 'Medium' },
-  large:  { n: 10, maxRun: 5, minWhite: 44, targetSpread: 6, maxWhite: 81, weights: WT, name: 'Large' },
+  daily:  { n: 6,  maxRun: 4, asym: 1, splitRun: 3, mixRun: .35, maxFours: 2, minForced: 3, minWhite: 14, targetSpread: 4, maxWhite: 20, weights: WT, name: 'Quick' },
+  small:  { n: 6,  maxRun: 4, asym: 1, splitRun: 3, mixRun: .5, maxFours: 3, minForced: 2, minWhite: 14, targetSpread: 5, maxWhite: 21, weights: WT, name: 'Quick' },
+  medium: { n: 8,  maxRun: 4, minWhite: 28, targetSpread: 6, maxWhite: 45, weights: WT, name: 'Classic' },
+  large:  { n: 10, maxRun: 4, minWhite: 40, targetSpread: 6, maxWhite: 70, weights: WT, name: 'Big' },
 };
+const forcedRuns = p => p.runs.reduce((a, r) => a + (combos(r.cells.length, r.sum).length === 1 ? 1 : 0), 0);
 // Layout: row 0 and column 0 are black clue cells. The rest starts all white and black cells are added, in pairs turned half way
 // round for a tidy look, first to split runs longer than maxRun, then at random down to a target number of white cells. A black
 // cell is only added if it leaves no run of one cell and keeps the white cells joined up.
@@ -292,8 +297,9 @@ function genLayout(S, rnd){
 }
 function genLayout1(S, rnd){
   const n = S.n, len = n * n, w = new Uint8Array(len);
+  const splitRun = S.splitRun && !(S.mixRun && rnd() < S.mixRun) ? S.splitRun : S.maxRun; // quick boards split down to 3, and now and then allow a 4
   for (let r = 1; r < n; r++) for (let c = 1; c < n; c++) w[r * n + c] = 1;
-  const mir = i => (n - ((i / n) | 0)) * n + (n - i % n);
+  const mir = S.asym ? (i => i) : (i => (n - ((i / n) | 0)) * n + (n - i % n)); // the half-turn partner (asym: none, for small boards where symmetry leaves too few shapes)
   const lineOK = (a, dir) => { // no white run of exactly one cell in this row (dir 0) or column (dir 1)
     let b = 1; const at = k => dir === 0 ? a * n + k : k * n + a;
     while (b < n){ if (!w[at(b)]){ b++; continue; } const s = b; while (b < n && w[at(b)]) b++; if (b - s === 1) return false; }
@@ -325,11 +331,11 @@ function genLayout1(S, rnd){
     if (wh >= S.minWhite && connected()) return true;
     w.set(keep); return false;
   };
-  const longRuns = () => {
+  const longRuns = (lim = splitRun) => {
     const out = [];
     for (let dir = 0; dir < 2; dir++) for (let a = 1; a < n; a++){
       const at = k => dir === 0 ? a * n + k : k * n + a; let b = 1;
-      while (b < n){ if (!w[at(b)]){ b++; continue; } const s = b; while (b < n && w[at(b)]) b++; if (b - s > S.maxRun) out.push([dir, a, s, b - s]); }
+      while (b < n){ if (!w[at(b)]){ b++; continue; } const s = b; while (b < n && w[at(b)]) b++; if (b - s > lim) out.push([dir, a, s, b - s]); }
     }
     return out;
   };
@@ -351,7 +357,7 @@ function genLayout1(S, rnd){
   const order = []; for (let i = 0; i < len; i++) if (w[i]) order.push(i);
   for (let x = order.length - 1; x > 0; x--){ const y = rnd.int(x + 1); [order[x], order[y]] = [order[y], order[x]]; }
   for (const i of order){ if (whites <= target) break; if (w[i] && tryBlack(i)){ whites = 0; for (let k = 0; k < len; k++) whites += w[k]; } }
-  if (longRuns().length) w.fill(0);
+  if (longRuns(S.maxRun).length) w.fill(0);
   return w;
 }
 // Fill white cells with digits so that no run repeats one (random order, backtracking). Returns the solution grid, or null.
@@ -391,6 +397,7 @@ function attempt(S, rnd, o){
   if (whites < S.minWhite || whites > S.maxWhite) return null;
   const { runs, runOf } = runsFor(S.n, w, null);
   if (!runs.length) return null;
+  if (S.maxFours != null && runs.filter(r => r.cells.length >= 4).length > S.maxFours) return null;
   let sol = null;
   for (let t = 0; t < 3 && !sol; t++) sol = fillDigits(S.n, w, runs, runOf, rnd, S.weights || FLAT);
   if (!sol) return null;
@@ -403,7 +410,8 @@ function attempt(S, rnd, o){
     if (lg.solved){
       const level = lg.tier === 1 ? 1 : lg.tier2 <= 9 ? 2 : 3;
       if (countSolutions(p, 2) === 1){
-        if (!o.level || level === o.level) return { puzzle: p, level, tier2: lg.tier2 };
+        if (S.minForced && forcedRuns(p) < S.minForced) return null;
+        if (!o.level || level === o.level || (o.orHarder && level > o.level)) return { puzzle: p, level, tier2: lg.tier2 };
         return null;
       }
     }
@@ -453,12 +461,12 @@ function generateAsync(size, seed, o){
 }
 
 // ---- the daily ----
+// One small Gentle puzzle a day: 6x6 (5x5 playable), runs of 2 to 4 cells (mostly 2 and 3), solved by combinations alone.
 const EPOCH = [2026, 11, 18];                    // No. 1: 18 December 2026 (month is 0-based), the day index 0
 const DAILY_DAYS = 730;
+const DAILY_SIZE = 'daily', DAILY_LEVEL = 1;
 const dailySeed = day => mix(0x52494C4C, day + 1);
-// Daily puzzles have a gentle week: Easy early on, Medium later, the hardest on Sundays.
-const weekLevel = day => { const dow = new Date(Date.UTC(EPOCH[0], EPOCH[1], EPOCH[2] + day)).getUTCDay(); return dow === 0 ? 3 : dow >= 4 || dow === 6 ? 2 : 1; }; // Sunday 3; Thursday to Saturday 2; Monday to Wednesday 1
-function makeDaily(day){ return generate('medium', dailySeed(day), { level: weekLevel(day) }).str; }
+function makeDaily(day){ return generate(DAILY_SIZE, dailySeed(day), { level: DAILY_LEVEL }).str; }
 function daily(day, list){
   list = list || (typeof globalThis !== 'undefined' && globalThis.RILL_DAILY);
   if (list && day >= 0 && day < list.length && list[day]) return list[day];
@@ -466,6 +474,6 @@ function daily(day, list){
 }
 
 const api = { SIZES, combos, digitsOf, bit, POP, SUMM, fromString, fromSpec, check, logicSolve, countSolutions, solutions, rate,
-              rng, mix, generate, generateAsync, attempt, genLayout, daily, makeDaily, dailySeed, weekLevel, EPOCH, DAILY_DAYS, exactSupport };
+              rng, mix, generate, generateAsync, attempt, genLayout, daily, makeDaily, dailySeed, forcedRuns, EPOCH, DAILY_DAYS, DAILY_SIZE, DAILY_LEVEL, exactSupport };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rill = api;
 })(typeof self !== 'undefined' ? self : this);

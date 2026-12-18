@@ -20,9 +20,9 @@
 <script src="celebrate.js"></script>
 <style>
 /* Rill's colour is indigo. Clue cells are dark slate with light numerals; --hot marks the clues of the selected square's runs. */
-:root{ --gl:color-mix(in srgb,var(--ink) 42%,var(--paper)); --rill:#4b52c4; --em:var(--rill); --clue:#34424e; --clue-ink:#f2f4ef; --clue-line:rgba(255,255,255,.5); --hot:#f0c24a; --hot-ink:#1d262d; --ok:#2e8b57 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a }}
-:root[data-theme="dark"]{ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a }
+:root{ --gl:color-mix(in srgb,var(--ink) 42%,var(--paper)); --rill:#4b52c4; --em:var(--rill); --clue:#34424e; --clue-ink:#f2f4ef; --clue-line:rgba(255,255,255,.5); --hot:#f0c24a; --hot-ink:#1d262d; --ok:#2e8b57; --tick:#7fdba6 }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a; --tick:#7fdba6 }}
+:root[data-theme="dark"]{ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a; --tick:#7fdba6 }
 
 .app{gap:6px;max-width:680px}
 .bar{min-height:40px}
@@ -35,9 +35,9 @@
 @media (max-width:440px){.back .txt{display:none}}
 .sizes{display:inline-flex;gap:3px;padding:2px;border-radius:10px;background:var(--peer);border:1px solid var(--line);flex:none}
 .sizes[hidden]{display:none}
-.sizes button{position:relative;border:0;background:transparent;border-radius:8px;width:34px;height:28px;font-family:var(--mono);font-weight:700;font-size:.85rem;cursor:pointer;color:var(--muted);padding:0}
+.sizes button{position:relative;border:0;background:transparent;border-radius:8px;height:28px;font-family:var(--ui);font-weight:700;font-size:.78rem;cursor:pointer;color:var(--muted);padding:0 9px}
 .sizes button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
-.sizes i{position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%}
+.sizes i{position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%}
 .sizes i.won{background:var(--ok)} .sizes i.started{border:1.5px solid currentColor}
 
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:30px}
@@ -61,6 +61,7 @@
 .cell.wh{background:var(--key);cursor:pointer}
 .cell.wh::before{content:"";position:absolute;inset:0;pointer-events:none}
 .cell.wh.run::before{background:var(--peer)}
+.cell.wh.run.alt::before{background:color-mix(in srgb,var(--peer) 50%,transparent)}
 .cell.wh.same::before{background:var(--same)}
 .cell.wh.sel::before{background:var(--sel)}
 .cell.blk{background:var(--clue);color:var(--clue-ink)}
@@ -68,7 +69,10 @@
 .cell .ca,.cell .cd{position:absolute;font-family:var(--mono);font-weight:700;line-height:1;font-size:calc(var(--cs) * .31);padding:.1em .22em;border-radius:.3em;font-variant-numeric:tabular-nums}
 .cell .ca{top:4%;right:3%}
 .cell .cd{bottom:4%;left:3%}
+.cell .ca,.cell .cd{transition:color .35s}
+.cell .fin{color:var(--tick)}
 .cell .hot{background:var(--hot);color:var(--hot-ink)}
+.cell .hot.fin{color:#0f6a3a}
 .cell .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1}
 .cell.user .v{font-family:var(--hand);font-size:calc(var(--cs) * .66);color:var(--hit)}
 .cell.hinted .v{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
@@ -113,6 +117,9 @@
 .pad.off{opacity:.4;pointer-events:none}
 @media (max-height:700px){.num{height:40px}.tool{min-height:32px;padding:2px 0}.helper{height:62px}}
 @media (max-width:360px){.status .lbl em{display:none}}
+/* narrow phones: in Practice the size picker shares the row with the score and timer, so the score loses its words (it wraps only if it still doesn't fit) */
+.ic{display:none}
+@media (max-width:400px){.status.prac{flex-wrap:wrap;gap:4px 6px}.status.prac .sizes button{padding:0 7px;font-size:.74rem}.status.prac .sc .w{display:none}.status.prac .sc .ic{display:inline}.status.prac .timer{padding:4px 8px 4px 6px}}
 @media (min-height:780px){.helper{height:104px}}
 @media (min-width:600px) and (min-height:760px){.num{height:54px}.helper{height:88px;font-size:.88rem}.helper .cb{font-size:.84rem}}
 
@@ -142,6 +149,7 @@
 .next b{font-family:var(--mono);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
 .shareText{font-family:var(--mono);white-space:pre;user-select:text;-webkit-user-select:text;background:var(--peer);border-radius:8px;padding:10px;font-size:.9rem}
 .panel .why{color:var(--muted)}
+.lvlSet{display:flex;flex-direction:column;gap:6px;padding:10px 0 4px}.lvlSet small{color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
@@ -158,15 +166,15 @@
 
   <div class="mode strip" id="mode">
     <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
-    <button type="button" data-m="practice" aria-pressed="false">Practice</button>
+    <button type="button" data-m="practice" aria-pressed="false">Practice<small id="lvlNo"></small></button>
   </div>
 
   <div class="status">
     <span class="lbl" id="label"></span>
     <div class="sizes" id="sizes" role="group" aria-label="Puzzle size" hidden>
-      <button type="button" data-s="small" aria-label="Small, 6 by 6" title="Small 6×6">S<i></i></button>
-      <button type="button" data-s="medium" aria-label="Medium, 8 by 8" title="Medium 8×8">M<i></i></button>
-      <button type="button" data-s="large" aria-label="Large, 10 by 10" title="Large 10×10">L<i></i></button>
+      <button type="button" data-s="small" aria-label="Quick, 6 by 6" title="Quick 6×6">Quick<i></i></button>
+      <button type="button" data-s="medium" aria-label="Classic, 8 by 8" title="Classic 8×8">Classic<i></i></button>
+      <button type="button" data-s="large" aria-label="Big, 10 by 10" title="Big 10×10">Big<i></i></button>
     </div>
     <span class="sc" id="score">Mistakes <b>0</b></span>
     <button class="timer" id="timer" type="button" aria-label="Pause the timer">
@@ -205,10 +213,11 @@
       <li>A clue cell has a number for the run <b>across</b> (top right) and one for the run <b>down</b> (bottom left).</li>
       <li>Inside a run, <b>no digit repeats</b>. A clue of 4 over two squares can only be 1 and 3.</li>
       <li>Tap a square: its two clues light up, and the strip under the board lists the digit combinations each run can use, like <b>16 in 2: 7+9</b>.</li>
-      <li>Every puzzle has one answer and can be solved by reasoning, without guessing. Short runs with extreme sums (3 or 4 in two squares, 16 or 17) are good places to start.</li>
+      <li>Every puzzle has one answer and can be solved by reasoning, without guessing. Start with the runs that have only one combination: <b>3</b> or <b>4</b> in two squares, <b>16</b> or <b>17</b>, <b>6</b> in three.</li>
+      <li>Tap a digit and the next empty square in the run is selected for you. Tap the selected square again to switch between its across and down run. A clue turns green when its run adds up.</li>
       <li><b>Notes</b> pencils in possible digits. <b>Hint</b> fills in one square (and is counted).</li>
     </ul>
-    <p>There's a new daily puzzle every midnight, the same for everyone. Practice gives you as many as you like, in Small, Medium and Large.</p>
+    <p>There's a small new daily puzzle every midnight, the same for everyone: about three minutes. Practice gives you as many as you like: Quick (6×6), Classic (8×8) and Big (10×10).</p>
     <button class="btn primary" id="helpClose" type="button">Start</button>
   </div>
 </div>
@@ -230,6 +239,7 @@
   <div class="panel" role="dialog" aria-labelledby="setTitle">
     <h2 id="setTitle">Settings</h2>
     <div id="settings"></div>
+    <div class="lvlSet"><span class="label">Practice difficulty</span><div class="strip sm" id="lvl"></div><small>Gentle needs only the digit combinations. Steady and Tricky need more thinking. The daily is always Gentle.</small></div>
     <button class="btn primary" id="setClose" type="button">Done</button>
   </div>
 </div>
@@ -247,7 +257,8 @@ const store = {
 };
 const EPOCH = new Date(2026, 11, 18); // Daily No. 1 (local time)
 const dayIndex = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
-const SIZES = ['small', 'medium', 'large'], SNAME = { small: 'Small', medium: 'Medium', large: 'Large' };
+// the size ids stay small / medium / large so saved practice games and stats keep working; players see Quick, Classic and Big
+const SIZES = ['small', 'medium', 'large'], SNAME = { small: 'Quick', medium: 'Classic', large: 'Big' };
 const LNAME = ['', 'Gentle', 'Steady', 'Tricky'];
 const bit = d => 1 << (d - 1);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -258,22 +269,32 @@ const SETTINGS = [
   ['sameHL', 'Highlight matching digits', 'Shade every square with the selected digit', true],
   ['showTimer', 'Show timer', '', true],
 ];
-let settings = Object.assign(Object.fromEntries(SETTINGS.map(s => [s[0], s[3]])), store.get('rill-settings', {}));
+let settings = Object.assign(Object.fromEntries(SETTINGS.map(s => [s[0], s[3]])), { level: 1 }, store.get('rill-settings', {}));
+if (![1, 2, 3].includes(settings.level)) settings.level = 1;
 let stats = store.get('rill-stats', {});
 const dst = () => (stats.daily ||= { played: 0, solved: 0, cur: 0, max: 0, last: null, best: null, total: 0, flawless: 0 });
 const pst = sz => (stats[sz] ||= { solved: 0, best: null, total: 0 });
 
-let mode = store.get('rill-mode', 'daily'), size = store.get('rill-size', 'medium');
-if (!SIZES.includes(size)) size = 'medium';
+let mode = store.get('rill-mode', 'daily'), size = store.get('rill-size', 'small');
+if (!SIZES.includes(size)) size = 'small'; // anything unknown (or an old name) falls back to Quick
 let G = null, P = null, cells = [], hist = [], fut = [], paused = false, busy = false, genToken = 0, last = Date.now();
 
 // ---- games ----
 // G: { mode, size, day, sol, level, values[], notes[], hinted[], rev[], mistakes, counted[], hints, elapsed, done, won, gaveUp, sel, notesMode }
+// the square to start on: the one whose runs have the fewest digit combinations (a clue like 3 or 17 in two squares is a way in)
+function startCell(p){
+  let best = p.w.indexOf(1), bs = 99;
+  for (let i = 0; i < p.w.length; i++) if (p.w[i]){
+    const sc = [0, 1].reduce((a, k) => { const r = p.runs[p.runOf[i * 2 + k]]; return a * Rill.combos(r.cells.length, r.sum).length; }, 1);
+    if (sc < bs){ bs = sc; best = i; }
+  }
+  return best;
+}
 function newGame(m, sz, sol, day, level){
   const len = sol.length, p = Rill.fromString(sol);
   const g = { mode: m, size: sz, day, sol, level: level || Rill.rate(p, { unique: false }).level, values: new Array(len).fill(0), notes: new Array(len).fill(0), hinted: new Array(len).fill(0),
-    rev: new Array(len).fill(0), mistakes: 0, counted: [], hints: 0, elapsed: 0, done: false, won: false, gaveUp: false, sel: -1, notesMode: false };
-  g.sel = p.w.indexOf(1);
+    rev: new Array(len).fill(0), mistakes: 0, counted: [], hints: 0, elapsed: 0, done: false, won: false, gaveUp: false, sel: -1, notesMode: false, dir: 0 };
+  g.sel = startCell(p);
   return g;
 }
 const saveGame = () => {
@@ -285,17 +306,32 @@ function setGame(g){
   G = g; P = Rill.fromString(g.sol); hist = []; fut = []; paused = false; last = Date.now();
   buildBoard(); render();
 }
+// A saved game carries its own puzzle (sol), so a daily saved by the older 8x8 version keeps that puzzle and finishes as it was.
+// Anything that doesn't look like a game of 6x6, 8x8 or 10x10 is dropped (null) and a fresh one is made instead.
+function sane(g){
+  if (!g || typeof g.sol !== 'string' || !/^[.1-9]+$/.test(g.sol) || !/[1-9]/.test(g.sol) || ![36, 64, 100].includes(g.sol.length)) return null;
+  const len = g.sol.length;
+  for (const k of ['values', 'notes']) if (!Array.isArray(g[k]) || g[k].length !== len) return null;
+  for (const k of ['hinted', 'rev']) if (!Array.isArray(g[k]) || g[k].length !== len) g[k] = new Array(len).fill(0);
+  if (!Array.isArray(g.counted)) g.counted = [];
+  for (const k of ['mistakes', 'hints', 'elapsed']) if (!(g[k] >= 0)) g[k] = 0;
+  if (!(g.sel >= -1 && g.sel < len)) g.sel = g.sol.search(/[1-9]/);
+  g.dir = g.dir === 1 ? 1 : 0;
+  return g;
+}
 function loadDaily(){
   const day = Math.max(0, dayIndex()); let g = store.get('rill-daily', null);
-  if (!g || g.day !== day || typeof g.sol !== 'string' || g.sol.length !== 64) g = newGame('daily', 'medium', Rill.daily(day), day, Rill.weekLevel(day));
+  g = g && g.day === day ? sane(g) : null;
+  if (!g) g = newGame('daily', 'small', Rill.daily(day), day, Rill.DAILY_LEVEL);
   setGame(g); saveGame();
 }
 async function loadPractice(forceNew){
-  const all = store.get('rill-practice', {}); let g = !forceNew && all[size];
-  if (g && typeof g.sol === 'string' && g.sol.length === Rill.SIZES[size].n ** 2){ setGame(g); return; }
+  let all = store.get('rill-practice', {}); if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
+  const g = !forceNew && sane(all[size]);
+  if (g && g.sol.length === Rill.SIZES[size].n ** 2){ setGame(g); return; } // a save for another size (or a broken one) is simply replaced
   const tok = ++genToken, sz = size; busy = true; G = null; render();
   try{
-    const r = await Rill.generateAsync(sz, (Math.random() * 4294967296) >>> 0);
+    const r = await Rill.generateAsync(sz, (Math.random() * 4294967296) >>> 0, { level: settings.level });
     if (tok !== genToken) return;
     busy = false; setGame(newGame('practice', sz, r.str, null, r.level)); saveGame();
   }catch(e){ busy = false; if (tok === genToken) toast('Could not make a puzzle. Try again'); render(); }
@@ -318,28 +354,35 @@ function buildBoard(){
       html += `<div class="cell blk${a || d ? ' clue' : ''}" role="gridcell" data-i="${i}"${a || d ? ` aria-label="${clueLabel(i)}"` : ' aria-hidden="true"'}>${a ? `<span class="ca">${a}</span>` : ''}${d ? `<span class="cd">${d}</span>` : ''}</div>`; }
   }
   b.innerHTML = html;
-  cells = [...b.children].map((el, i) => P.w[i] ? { el, v: el.children[0], ns: [...el.children[1].children], last: '' } : { el, ca: el.querySelector('.ca'), cd: el.querySelector('.cd') });
+  cells = [...b.children].map((el, i) => P.w[i] ? { el, v: el.children[0], ns: [...el.children[1].children], last: '' } : { el, ca: el.querySelector('.ca'), cd: el.querySelector('.cd'), ra: -1, rd: -1 });
+  for (const r of P.runs) if (r.clue >= 0) cells[r.clue][r.dir ? 'rd' : 'ra'] = r.id;
 }
+// a run is finished when every square is filled, the digits differ and they add up to its clue
+const runDone = r => { let sum = 0, seen = 0; for (const c of r.cells){ const v = G.values[c]; if (!v) return false; sum += v; seen |= bit(v); } return sum === r.sum && Rill.POP[seen] === r.cells.length; };
 const runCells = i => { const out = []; if (i >= 0 && P.w[i]) for (const k of [0, 1]) out.push(...P.runs[P.runOf[i * 2 + k]].cells); return out; };
 function render(){
   [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
   $('dayNo').textContent = 'No. ' + (Math.max(0, dayIndex()) + 1);
-  $('sizes').hidden = mode !== 'practice';
-  const pr = store.get('rill-practice', {});
+  $('sizes').hidden = mode !== 'practice'; document.querySelector('.status').classList.toggle('prac', mode === 'practice');
+  $('lvlNo').textContent = LNAME[G && G.mode === 'practice' ? G.level : settings.level] || '';
+  const pr0 = store.get('rill-practice', {}), pr = pr0 && typeof pr0 === 'object' ? pr0 : {};
   [...$('sizes').children].forEach(b => { b.setAttribute('aria-pressed', b.dataset.s === size); const g = G && G.mode === 'practice' && G.size === b.dataset.s ? G : pr[b.dataset.s];
-    b.querySelector('i').className = g && g.done && g.won ? 'won' : g && !g.done && g.values.some(Boolean) ? 'started' : ''; });
+    b.querySelector('i').className = g && g.done && g.won ? 'won' : g && !g.done && Array.isArray(g.values) && g.values.some(Boolean) ? 'started' : ''; });
   $('making').hidden = !busy; $('cover').hidden = !(paused && G && !G.done);
   if (!G){ $('board').classList.remove('paused'); $('label').textContent = ''; $('helper').innerHTML = ''; return; }
   const n = P.n, sel = G.sel, selOK = sel >= 0 && P.w[sel], sv = selOK ? G.values[sel] : 0;
-  const run = new Set(selOK && !G.done ? runCells(sel) : []);
+  const dir = G.dir === 1 ? 1 : 0, runA = new Set(selOK && !G.done ? P.runs[P.runOf[sel * 2 + dir]].cells : []), runB = new Set(selOK && !G.done ? P.runs[P.runOf[sel * 2 + 1 - dir]].cells : []);
   const hotA = selOK ? P.runs[P.runOf[sel * 2]].clue : -1, hotD = selOK ? P.runs[P.runOf[sel * 2 + 1]].clue : -1;
   $('board').classList.toggle('paused', paused);
   for (let i = 0; i < n * n; i++){
     const c = cells[i];
-    if (!P.w[i]){ if (c.ca) c.ca.classList.toggle('hot', i === hotA && !G.done); if (c.cd) c.cd.classList.toggle('hot', i === hotD && !G.done); continue; }
+    if (!P.w[i]){
+      if (c.ca){ c.ca.classList.toggle('hot', i === hotA && !G.done); c.ca.classList.toggle('fin', settings.showMistakes && runDone(P.runs[c.ra])); }
+      if (c.cd){ c.cd.classList.toggle('hot', i === hotD && !G.done); c.cd.classList.toggle('fin', settings.showMistakes && runDone(P.runs[c.rd])); }
+      continue; }
     const v = G.values[i], wrong = settings.showMistakes && v && v !== P.sol[i];
     let cls = 'cell wh' + (v ? ' user' : '') + (G.hinted[i] ? ' hinted' : '') + (G.rev[i] ? ' rev' : '');
-    if (i === sel && !G.done) cls += ' sel'; else if (run.has(i)) cls += ' run'; else if (settings.sameHL && sv && v === sv && !G.done) cls += ' same';
+    if (i === sel && !G.done) cls += ' sel'; else if (runA.has(i)) cls += ' run'; else if (runB.has(i)) cls += ' run alt'; else if (settings.sameHL && sv && v === sv && !G.done) cls += ' same';
     if (wrong) cls += ' wrong';
     const key = cls + '|' + v + '|' + (v ? 0 : G.notes[i]) + '|' + (settings.showMistakes ? 1 : 0);
     c.el.setAttribute('aria-label', `Row ${(i / n | 0) + 1}, column ${i % n + 1}, ${v ? v : G.notes[i] ? 'notes ' + Rill.digitsOf(G.notes[i]).join(' ') : 'empty'}`);
@@ -352,8 +395,9 @@ function render(){
       c.ns[d - 1].textContent = t; c.ns[d - 1].className = k;
     }
   }
-  $('label').innerHTML = G.mode === 'daily' ? `No. ${G.day + 1}<em>Medium · ${LNAME[G.level] || ''}</em>` : `<em style="margin:0">${SNAME[G.size]} · ${LNAME[G.level] || ''}</em>`;
-  $('score').innerHTML = `Mistakes <b>${G.mistakes}</b>` + (G.hints ? ` · Hints <b>${G.hints}</b>` : '');
+  $('label').innerHTML = G.mode === 'daily' ? `No. ${G.day + 1}<em>${P.n}×${P.n} · ${LNAME[G.level] || ''}</em>` : '';
+  $('score').innerHTML = `<span class="w">Mistakes </span><span class="ic" aria-hidden="true">✗ </span><b>${G.mistakes}</b>` + (G.hints ? ` · <span class="w">Hints </span><span class="ic" aria-hidden="true">💡 </span><b>${G.hints}</b>` : '');
+  $('score').setAttribute('aria-label', `Mistakes ${G.mistakes}` + (G.hints ? `, hints ${G.hints}` : ''));
   $('timer').classList.toggle('off', !settings.showTimer);
   $('timer').setAttribute('aria-label', paused ? 'Resume the timer' : 'Pause the timer');
   tickLabel();
@@ -404,7 +448,16 @@ function input(d){
       try{ navigator.vibrate && navigator.vibrate(40); }catch(e){}
     }
   }
+  if (!G.notesMode && G.values[i] === d) advance(i);
   commit(ch); after();
+}
+// after a digit goes in, move on to the next empty square of the run being filled (across or down, whichever was last chosen),
+// or of the crossing run when that one is full. Stays put when both are.
+function advance(i){
+  for (const k of G.dir === 1 ? [1, 0] : [0, 1]){
+    const cs = P.runs[P.runOf[i * 2 + k]].cells, at = cs.indexOf(i), nx = cs.slice(at + 1).concat(cs.slice(0, at)).find(c => !G.values[c]);
+    if (nx != null){ G.sel = nx; return; }
+  }
 }
 function erase(){
   if (!G || G.done || paused || busy) return; const i = G.sel; if (i < 0 || !P.w[i]) return;
@@ -441,7 +494,7 @@ function giveUp(){
 }
 function restart(){
   const g = G; Object.assign(g, { values: g.values.map(() => 0), notes: g.notes.map(() => 0), hinted: g.hinted.map(() => 0), rev: g.rev.map(() => 0), mistakes: 0, counted: [], hints: 0, elapsed: 0, done: false, won: false });
-  g.sel = P.w.indexOf(1); hist = []; fut = []; saveGame(); render();
+  g.sel = startCell(P); hist = []; fut = []; saveGame(); render();
 }
 function nextPractice(){ closeAll(); loadPractice(true); }
 
@@ -546,8 +599,8 @@ $('board').addEventListener('click', e => {
   const c = e.target.closest('.cell'); if (!c || paused || busy || !G) return;
   let i = +c.dataset.i;
   if (!P.w[i]){ // a clue cell: go to the first square of its run
-    const a = P.runs.find(r => r.clue === i && r.dir === 0) || P.runs.find(r => r.clue === i && r.dir === 1); if (!a) return; i = a.cells[0];
-  }
+    const a = P.runs.find(r => r.clue === i && r.dir === 0) || P.runs.find(r => r.clue === i && r.dir === 1); if (!a) return; i = a.cells[0]; G.dir = a.dir;
+  } else if (i === G.sel && !G.done) G.dir = G.dir === 1 ? 0 : 1; // tapping the selected square again switches between across and down
   G.sel = i; saveGame(); render();
 });
 $('pad').addEventListener('click', e => { const b = e.target.closest('.num'); if (!b) return; if (b.dataset.d === 'x') erase(); else input(+b.dataset.d); });
@@ -565,6 +618,9 @@ $('helpBtn').addEventListener('click', () => open('helpSheet'));
 $('helpClose').addEventListener('click', closeAll);
 $('statsBtn').addEventListener('click', openStats);
 $('statsClose').addEventListener('click', closeAll);
+function drawLevels(){ $('lvl').innerHTML = [1, 2, 3].map(l => `<button type="button" data-l="${l}" aria-pressed="${settings.level === l}">${LNAME[l]}</button>`).join(''); }
+$('lvl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.level = +b.dataset.l; store.set('rill-settings', settings); drawLevels(); });
+drawLevels();
 $('setBtn').addEventListener('click', () => open('setSheet'));
 $('setClose').addEventListener('click', closeAll);
 $('settings').innerHTML = SETTINGS.map(([k, t, d]) => `<label class="switch"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" id="set-${k}" data-k="${k}"></label>`).join('');
@@ -574,7 +630,7 @@ $('settings').addEventListener('change', e => { const k = e.target.dataset.k; if
 // arrow keys move to the nearest white square in that direction
 function move(dr, dc){
   if (!G || paused) return; const n = P.n; let i = G.sel < 0 ? P.w.indexOf(1) : G.sel, r = (i / n) | 0, c = i % n;
-  for (let k = 1; k < n; k++){ const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || cc < 0 || rr >= n || cc >= n) break; if (P.w[rr * n + cc]){ G.sel = rr * n + cc; break; } }
+  for (let k = 1; k < n; k++){ const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || cc < 0 || rr >= n || cc >= n) break; if (P.w[rr * n + cc]){ G.sel = rr * n + cc; G.dir = dr ? 1 : 0; break; } }
   render();
 }
 document.addEventListener('keydown', e => {
@@ -619,7 +675,7 @@ GameNav.init({ id: 'rill', note: () => G && !G.done && G.values.some(Boolean) ? 
   actions: () => [
     G && !G.done && { icon: 'eye', label: 'Give up', note: G.mode === 'daily' ? "Shows the solution. Today's puzzle won't count as solved." : 'Shows the solution.', danger: true, confirm: 'Tap again to give up', run: giveUp },
     G && !G.done && G.mode === 'practice' && G.values.some(Boolean) && { icon: 'restart', label: 'Start this puzzle over', note: 'Clears your squares, notes and the timer.', confirm: 'Tap again to start over', run: restart },
-    mode === 'practice' && { icon: 'next', label: 'New puzzle', note: `${SNAME[size]}, made just now.`, run: nextPractice },
+    mode === 'practice' && { icon: 'next', label: 'New puzzle', note: `${SNAME[size]}, ${LNAME[settings.level]}, made just now.`, run: nextPractice },
   ] });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:'){

@@ -3,9 +3,13 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.2.0',
+  version: '2.3.0',
   date: '2026-12-18',
   changes: [
+    { v: '2.3.0', date: '2026-12-18', notes: [
+      'Rill is quicker: the daily is a small, gentle 6×6 puzzle with easy ways in, and Practice starts on Quick (Classic and Big are still there)',
+      'Rill: a digit jumps you to the next empty square, a run that adds up turns its clue green, and Practice lets you pick Gentle, Steady or Tricky',
+    ] },
     { v: '2.2.0', date: '2026-12-18', notes: [
       'Finished dailies on the home page now get a sticker for how you did: a trophy, a gold star, a silver rosette, a tick, or a peek eye if you looked at the answer',
       'Pebble: after today\'s daily, start a new match or practice straight from the results, and Match opens the new game setup at once',
