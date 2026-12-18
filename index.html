@@ -70,14 +70,14 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .mast{position:relative;background:var(--mast);color:var(--mast-ink);border-radius:0 0 26px 26px;overflow:hidden;
   padding:max(14px,env(safe-area-inset-top,0px)) 0 14px}
 .mast-in{position:relative;max-width:820px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:0}
-.sun{position:absolute;right:-10px;top:26px;width:112px;height:90px;pointer-events:none}
+.sun{position:absolute;right:-6px;top:58px;width:84px;height:67px;pointer-events:none} /* sits below the top-right buttons, beside the title, never under them */
 .m-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
 .dstamp{display:inline-block;transform:rotate(-3deg);font-family:var(--mono);font-size:10px;font-weight:600;border:1.5px dashed var(--mast-ink);border-radius:5px;padding:2px 6px;white-space:nowrap;margin-left:2px}
-.m-r{display:flex;align-items:center;gap:7px}
-.m-r .pl-badge{padding:3px;max-width:none}
+.m-r{display:flex;align-items:center;gap:8px}
+.m-r .pl-badge{padding:3px;max-width:none;min-width:40px;min-height:40px;justify-content:center;box-sizing:border-box}
 .m-r .pl-badge span:not(.pl-av){display:none}
 @media (min-width:430px){.m-r .pl-badge{padding:3px 12px 3px 3px}.m-r .pl-badge span:not(.pl-av){display:inline;max-width:9em}}
-.m-info{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--mast-ring);background:transparent;color:var(--mast-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.m-info{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--mast-ring);background:transparent;color:var(--mast-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .m-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .m-info:active{background:rgba(255,255,255,.12)}
 .m-title{font-family:var(--hand);font-weight:400;font-size:2.4rem;line-height:1;margin:8px 0 0;position:relative;z-index:1}
@@ -85,8 +85,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .m-greet b{color:var(--mast-ink);font-weight:600}
 .m-row{display:flex;align-items:center;gap:10px;margin-top:11px;position:relative;z-index:1}
 .beads{display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap}
-.bead{flex:none;width:15px;height:15px;border-radius:50%;background:var(--bg,transparent);box-shadow:inset 0 0 0 2px var(--mast-ring)}
-.bead.on{box-shadow:none}
+.bead{flex:none;width:15px;height:15px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--mast-soft)} /* an empty ring until that daily is done */
+.bead.on{background:var(--bg);box-shadow:none}
 @media (min-width:390px){.beads{gap:5px}.bead{width:16px;height:16px}}
 .streak{display:flex;align-items:center;gap:5px;flex:none;padding:3px 9px 3px 7px;border-radius:999px;background:var(--mast-ink);color:var(--mast);font-family:var(--mono);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
 .streak svg{width:17px;height:17px}
@@ -133,11 +133,14 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .gs b{color:var(--ink);font-weight:600}
 .gb{display:block;width:70%;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden;opacity:.9}
 .gb i{display:block;height:100%;background:var(--bg);border-radius:3px}
-.stamp{position:absolute;top:7px;right:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--bg));color:var(--stamp-c,var(--bg));border-radius:6px;padding:1px 5px;
+.stamp{position:absolute;top:7px;right:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--edge));color:var(--stamp-c,var(--edge));border-radius:6px;padding:1px 5px;
   font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.05em;text-align:center;line-height:1.15;background:var(--stamp-bg);white-space:nowrap;max-width:94px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 @supports (color:color-mix(in srgb,red,blue)){
   @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
   :root[data-theme="dark"] .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
+  /* dark: a lighter fill on a paler track, so progress shows against the card */
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gb{background:rgba(255,255,255,.2)} :root:not([data-theme="light"]) .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}}
+  :root[data-theme="dark"] .gb{background:rgba(255,255,255,.2)} :root[data-theme="dark"] .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}
 }
 
 /* Play anytime */
@@ -153,7 +156,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .learn{display:flex;flex-direction:column;gap:9px}
 .lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .lg-l{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);width:100%;text-transform:uppercase}
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px 4px 5px;border-radius:999px;background:var(--tile);color:var(--ink);text-decoration:none;font-size:.82rem;font-weight:600;
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 11px 4px 5px;border-radius:999px;background:var(--tile);color:var(--ink);text-decoration:none;font-size:.82rem;font-weight:600;
   box-shadow:inset 0 0 0 1.5px var(--tile-edge);max-width:100%;white-space:nowrap}
 .chip:active{background:var(--peer)}
 .chip .d{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bg)}
@@ -184,10 +187,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 /* Footer: time played, About, install help */
 .bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:22px}
 .bottom .pt-pill{order:0}
-.ab-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;border-radius:999px;background:var(--key);border:1px solid var(--key-edge);color:var(--ink);font-weight:600;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.ab-btn{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:5px 13px 5px 10px;border-radius:999px;background:var(--key);border:1px solid var(--key-edge);color:var(--ink);font-weight:600;font-size:.88rem;cursor:pointer;white-space:nowrap}
 .ab-btn svg{width:17px;height:17px;fill:none;stroke:var(--hit);stroke-width:2.2;stroke-linecap:round}
 .install{border-radius:18px;border:1.5px dashed var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--paper);margin-top:14px}
-.install summary{cursor:pointer;font-family:var(--hand);font-size:1.4rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.install summary{cursor:pointer;min-height:32px;font-family:var(--hand);font-size:1.4rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .install summary::-webkit-details-marker{display:none}
 .install summary::after{content:"+";font-family:var(--mono);font-size:1.2rem;color:var(--muted)}
 .install[open] summary::after{content:"\2212"}
@@ -513,7 +516,7 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
   const o = { name: 'Sudoku', href: 'sudoku.html', k: 'sudoku', paused: '' };
   if (g && g.puzzle && !g.done){
     const blanks = g.puzzle.filter(v => !v).length, filled = g.values ? g.values.filter((v, i) => v && !g.puzzle[i]).length : 0;
-    o.paused = `${names[g.level] || 'Puzzle'} #${(g.idx | 0) + 1}, <b>${fmt(g.elapsed || 0)}</b> so far`; o.frac = blanks ? filled / blanks : 0;
+    o.paused = `${names[g.level] || 'Puzzle'} #${(g.idx | 0) + 1}, <b>${fmt(g.elapsed || 0)}</b> so far`; o.frac = blanks ? filled / blanks : 0; o.begun = filled > 0;
   } else { const st = get('sudoku-stats', {}) || {}, solved = Object.values(st).reduce((n, s) => n + ((s.done && s.done.length) || 0), 0); o.info = solved ? `${solved} solved. 4,000 puzzles from Easy to Expert` : '4,000 puzzles from Easy to Expert'; }
   P.sudoku = o;
 })();
@@ -523,6 +526,7 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
   const o = { name: 'Chowka Bara', short: 'Chowka', href: 'chowka.html', k: 'chowka', paused: '' };
   if (g && g.pawns && g.phase !== 'over'){
     const home = p => g.pawns[p].filter(x => x === 24).length, lv = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }[g.cpu];
+    o.begun = g.pawns.some(p => p.some(x => x > 0));
     o.paused = (lv ? `Vs computer (${lv}): ` : '') + `<b>${esc(nm(g.turn))}</b> to ${g.phase === 'move' ? 'move' : 'throw'}, home <b>${home(0)}\u2013${home(1)}</b>`;
   } else {
     const cw = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0), 0), cg = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0) + (r[1] || 0), 0);
@@ -535,6 +539,7 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
   const o = { name: 'Hangman', href: 'hangman.html', k: 'hang', paused: '' };
   if (g && g.word){
     const wrong = (g.guessed || []).filter(c => !g.word.includes(c)).length + (g.hinted || []).length;
+    o.begun = (g.guessed || []).length > 0;
     o.paused = `A word in progress, <b>${Math.max(0, 6 - wrong)}</b> ${6 - wrong === 1 ? 'guess' : 'guesses'} left`;
   } else o.info = st.w ? `${st.w} won, best streak ${st.b || 0}` : '1,335 words in 22 categories';
   P.hang = o;
@@ -573,7 +578,7 @@ const peb = { match: null, practice: null };
 const tickets = [];
 if (peb.match) tickets.push({ k: 'bramble', name: 'Pebble match', href: 'bramble.html?match', sub: peb.match });
 if (peb.practice) tickets.push({ k: 'bramble', name: 'Pebble practice', href: 'bramble.html?practice', sub: peb.practice });
-['sudoku', 'chess', 'go', 'chowka', 'snake', 'hang'].forEach(key => { const o = P[key]; if (o.paused) tickets.push({ k: o.k, name: o.name, href: o.href, sub: o.paused }); });
+['sudoku', 'chess', 'go', 'chowka', 'snake', 'hang'].forEach(key => { const o = P[key]; if (o.paused && o.begun !== false) tickets.push({ k: o.k, name: o.name, href: o.href, sub: o.paused }); });
 D.filter(o => o.st === 'prog').forEach(o => tickets.push({ k: o.k, name: o.name, href: o.href, sub: plain(o.sub) ? o.sub.replace(/<br>/g, ', ') + ' (daily)' : 'Daily in progress' }));
 const paused = tickets.slice(0, 2);
 $('tickets').hidden = !paused.length;
@@ -697,8 +702,12 @@ greet();
       const m = $('abMore'); m && m.addEventListener('click', () => draw(true)); };
     draw(false);
   }
-  function open(){ if (!sheet.hidden) return; from = document.activeElement; sheet.hidden = false; panel.scrollTop = 0; $('abClose').focus(); if (location.hash !== '#about') history.replaceState(null, '', location.pathname + location.search + '#about'); }
-  function close(){ if (sheet.hidden) return; sheet.hidden = true; if (location.hash === '#about') history.replaceState(null, '', location.pathname + location.search); if (from && from.focus) from.focus(); }
+  // Opening adds one history entry (#about), so Back (the phone's back gesture or button) closes the sheet instead of leaving the page;
+  // closing any other way (Close, Escape, the backdrop) steps that entry back again.
+  const base = location.pathname + location.search;
+  function open(){ if (!sheet.hidden) return; from = document.activeElement; sheet.hidden = false; panel.scrollTop = 0; $('abClose').focus(); if (location.hash !== '#about') history.pushState(null, '', base + '#about'); }
+  function hide(){ if (sheet.hidden) return; sheet.hidden = true; if (from && from.focus) from.focus(); }
+  function close(){ if (sheet.hidden) return; hide(); if (location.hash === '#about') history.back(); }
   $('aboutBtn').addEventListener('click', open); $('aboutBtn2').addEventListener('click', open); $('abClose').addEventListener('click', close);
   sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
   addEventListener('keydown', e => {
@@ -713,10 +722,13 @@ greet();
   function route(){
     const h = location.hash.slice(1);
     if (h === 'about'){ open(); return; }
-    if (!sheet.hidden) sheet.hidden = true;
+    hide();
     if (h in TARGET){ const el = TARGET[h] && $(TARGET[h]); if (el && !el.hidden) el.scrollIntoView(); else if (!TARGET[h]) scrollTo(0, 0); }
   }
+  const deepAbout = location.hash === '#about';
+  if (deepAbout) history.replaceState(null, '', base); // a link straight to #about: open it as a new entry, so Back closes the sheet and doesn't leave
   route();
+  if (deepAbout) open();
   addEventListener('hashchange', route);
 })();
 

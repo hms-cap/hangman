@@ -3,9 +3,15 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '1.20.0',
+  version: '2.0.0',
   date: '2026-12-18',
   changes: [
+    { v: '2.0.0', date: '2026-12-18', notes: [
+      'New home page, Today\'s paper: every daily on one page as sticker tiles, grouped into Words, Numbers and Boards, with a DONE stamp when you finish',
+      'Beads across the top fill in as you finish each daily, next to your streak',
+      'Paused games you can resume sit right at the top, and every other game, trainer and practice mode is below',
+      'Gauge is now 7 questions with 30 seconds each, scored out of 70',
+    ] },
     { v: '1.20.0', date: '2026-12-18', notes: [
       'New Numbers tab with four maths games, each with a Daily (from No. 1 today) and Practice: Hummingbird, Harvest, Gauge and Rill',
       'Hummingbird: a 60-second mental maths sprint. Harvest: combine six numbers to hit a target. Gauge: estimate answers in rupees and more. Rill: cross sums',
