@@ -43,20 +43,21 @@
   --five:#c98a28; --five-edge:#8f5f12; --trail:#3b6fbf; --trail-edge:#264d8a; --sudoku:#22856c; --sudoku-edge:#155a49;
   --chess:#3c5163; --chess-edge:#253442; --hang:#c4474d; --hang-edge:#8e2a2f; --groups:#8064b4; --groups-edge:#5a4188; --mini:#2a93a2; --mini-edge:#1a6772; --bramble:#b04a6c; --bramble-edge:#7c2c47; --cpz:#357d97; --cpz-edge:#22576a; --snake:#5b8f33; --snake-edge:#3d6420; --chowka:#b0663a; --chowka-edge:#7a4120; --trainer:#96598a; --trainer-edge:#6a3c5f; --go:#677a44; --go-edge:#47552d; --gpz:#8a7a3a; --gpz-edge:#5e5124; --gtr:#4c8069; --gtr-edge:#325746; --hb:#cf3a9f; --hb-edge:#98206f; --harvest:#8aa01f; --harvest-edge:#5f7210; --gauge:#1587bf; --gauge-edge:#0b5b87; --rill:#5a62d4; --rill-edge:#3b429f; --flame:#f08c3c}
 
-/* Home, "Sticker grid": a dark masthead (date stamp, Today's paper, one bead per daily, streak), a Paused ticket for a game you can resume,
-   sections of 3-across sticker tiles (Words, Numbers, Boards), round stickers for the games you can play any time, and a row of practice and learn chips. */
+/* Home, "Sticker grid", less clutter: a dark masthead (date stamp, Today's paper, one bead per daily, streak), a Paused ticket for a game you can resume,
+   and sections of 3-across sticker tiles (Words, Numbers, Boards, More games). A tile's body does the main thing (today's daily, or resume);
+   its round ... button opens that game's menu, one shared bottom sheet with every other way in (practice, match, learn, trainer). */
 :root{
   --mast:#26313a; --mast-ink:#f4f1e8; --mast-soft:rgba(244,241,232,.72); --mast-ring:rgba(244,241,232,.38);
-  --hl-words:#f2d9a8; --hl-numbers:#d9e6a8; --hl-boards:#cfe0e6; --hl-play:#e6d3f0; --hl-learn:#f4cfd6;
+  --hl-words:#f2d9a8; --hl-numbers:#d9e6a8; --hl-boards:#cfe0e6; --hl-more:#e6d3f0;
   --tile:#ffffff; --tile-edge:#d8d2c2; --stamp-bg:rgba(255,255,255,.9); --tick:#f7d64a; --tick-ink:#26313a;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --mast:#0a1b2c; --mast-ink:#e4edf6; --mast-soft:rgba(228,237,246,.72); --mast-ring:rgba(228,237,246,.34);
-  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-play:rgba(206,170,230,.32); --hl-learn:rgba(244,170,190,.28);
+  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-more:rgba(206,170,230,.32);
   --tile:var(--key); --tile-edge:var(--key-edge); --stamp-bg:var(--key)}}
 :root[data-theme="dark"]{
   --mast:#0a1b2c; --mast-ink:#e4edf6; --mast-soft:rgba(228,237,246,.72); --mast-ring:rgba(228,237,246,.34);
-  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-play:rgba(206,170,230,.32); --hl-learn:rgba(244,170,190,.28);
+  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-more:rgba(206,170,230,.32);
   --tile:var(--key); --tile-edge:var(--key-edge); --stamp-bg:var(--key)}
 
 html,body{height:auto;min-height:100%}
@@ -117,14 +118,16 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 @media (min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}}
 @media (max-width:359px){.grid{gap:7px}.hub{padding-left:12px;padding-right:12px}}
 
-/* Sticker tile */
-.gt{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-width:0;
+/* Sticker tile: .gw holds the tile link and its ... button as siblings (a button can't live inside a link) */
+.gw{position:relative;display:flex;min-width:0}
+.gt{position:relative;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-width:0;
   background:var(--tile);color:var(--ink);text-decoration:none;border-radius:18px;padding:12px 4px 10px;
   box-shadow:inset 0 0 0 1.5px var(--tile-edge),0 3px 0 var(--tile-edge);transition:transform .08s ease-out,box-shadow .08s ease-out}
 .gt:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px var(--tile-edge),0 0 0 var(--tile-edge)}
 .gi{width:56px;height:56px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);flex:none}
 .gi svg{width:34px;height:34px}
 .gt.done .gi{opacity:.5} .gt.soon{opacity:.6}
+.gt.live .gi{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 0 0 3px var(--tile),0 0 0 5px var(--bg)} /* a game is paused: a ring round the ball */
 .gn{font-family:var(--hand);font-size:1.2rem;line-height:1;margin-top:7px;max-width:100%;overflow-wrap:break-word}
 .gn.long{font-size:1.02rem;letter-spacing:-.01em}
 @media (max-width:359px){.gn.long{font-size:.9rem;letter-spacing:-.02em}.gt{padding-left:2px;padding-right:2px}}
@@ -133,34 +136,59 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .gs b{color:var(--ink);font-weight:600}
 .gb{display:block;width:70%;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden;opacity:.9}
 .gb i{display:block;height:100%;background:var(--bg);border-radius:3px}
-.stamp{position:absolute;top:7px;right:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--edge));color:var(--stamp-c,var(--edge));border-radius:6px;padding:1px 5px;
-  font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.05em;text-align:center;line-height:1.15;background:var(--stamp-bg);white-space:nowrap;max-width:94px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.stamp{position:absolute;top:7px;left:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--edge));color:var(--stamp-c,var(--edge));border-radius:6px;padding:1px 5px;
+  font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.05em;text-align:center;line-height:1.15;background:var(--stamp-bg);white-space:nowrap;max-width:calc(100% - 34px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 @supports (color:color-mix(in srgb,red,blue)){
-  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
-  :root[data-theme="dark"] .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stamp,:root:not([data-theme="light"]) .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
+  :root[data-theme="dark"] .stamp,:root[data-theme="dark"] .sheet.mn{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
   /* dark: a lighter fill on a paler track, so progress shows against the card */
   @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gb{background:rgba(255,255,255,.2)} :root:not([data-theme="light"]) .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}}
   :root[data-theme="dark"] .gb{background:rgba(255,255,255,.2)} :root[data-theme="dark"] .gb i{background:color-mix(in srgb,var(--bg) 55%,#fff)}
 }
+/* the round ... button: drawn 26px, but the button is 40px square so it is easy to hit */
+.gt-more{position:absolute;top:-1px;right:-1px;width:40px;height:40px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.gt-more span{width:26px;height:26px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--tile-edge);display:flex;align-items:center;justify-content:center;transition:transform .08s}
+.gt-more svg{width:14px;height:14px;fill:currentColor}
+.gt-more:active span{transform:scale(.9)}
 
-/* Play anytime */
-.stickers{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 0;margin-top:2px}
-.sk{flex:1 1 0;min-width:0;max-width:80px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--ink);font-size:10.5px;font-weight:600;position:relative;white-space:nowrap}
-.sk i{width:42px;height:42px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.2);position:relative}
-.sk i svg{width:24px;height:24px}
-.sk:active i{transform:translateY(2px);box-shadow:none}
-.sk .pdot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--tick);border:2px solid var(--paper)}
+/* first-visit hint */
+.hint{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding:8px 4px 8px 12px;border-radius:12px;background:#fdf5d6;border:1.5px dashed #e3cf86;color:#4a4430;font-size:.8rem;line-height:1.35}
+.hint[hidden]{display:none}
+.hint p{margin:0;flex:1;min-width:0}
+.hint b{font-weight:700}
+.hint button{flex:none;width:40px;height:40px;border:0;background:transparent;color:inherit;font-size:1.1rem;cursor:pointer;border-radius:50%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hint{background:rgba(243,214,110,.14);border-color:rgba(243,214,110,.4);color:var(--ink)}}
+:root[data-theme="dark"] .hint{background:rgba(243,214,110,.14);border-color:rgba(243,214,110,.4);color:var(--ink)}
 
-@media (max-width:359px){.sk{font-size:9.5px}.sk i{width:40px;height:40px}}
-/* Practice and learn chips */
-.learn{display:flex;flex-direction:column;gap:9px}
-.lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.lg-l{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);width:100%;text-transform:uppercase}
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 11px 4px 5px;border-radius:999px;background:var(--tile);color:var(--ink);text-decoration:none;font-size:.82rem;font-weight:600;
-  box-shadow:inset 0 0 0 1.5px var(--tile-edge);max-width:100%;white-space:nowrap}
-.chip:active{background:var(--peer)}
-.chip .d{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bg)}
-.chip small{font-family:var(--mono);font-weight:500;font-size:.72rem;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* Game menu: one shared bottom sheet (.sheet.mn), coloured by the game's .t-* class */
+.sheet.mn .panel{max-width:560px;gap:12px;padding-top:8px}
+.mn-grab{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center;flex:none}
+.mn-head{display:flex;align-items:center;gap:12px;min-width:0}
+.mn-ball{width:54px;height:54px;border-radius:50%;background:var(--bg);flex:none;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.mn-ball svg{width:32px;height:32px}
+.mn-tt{flex:1;min-width:0}
+.panel .mn-name{font-size:1.9rem;line-height:1;text-wrap:wrap;overflow-wrap:anywhere}
+.panel .mn-blurb{font-size:.84rem;line-height:1.3;margin-top:3px}
+.mn-x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:var(--peer);color:var(--ink);font-size:1.15rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mn-rows{display:flex;flex-direction:column;gap:8px}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--key);border:1.5px solid var(--key-edge);color:var(--ink);text-decoration:none;min-width:0;box-sizing:border-box}
+.rw:active{background:var(--peer)}
+.rw-i{flex:none;width:34px;height:34px;border-radius:9px;background:var(--peer);display:flex;align-items:center;justify-content:center}
+.rw-i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rw-t b{font-weight:600;font-size:.98rem;line-height:1.2}
+.rw-t small{font-size:.78rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.rw-t small b{font-size:inherit;color:var(--ink)}
+.rw-c{flex:none;font-weight:700;font-size:.85rem;color:var(--stamp-c,var(--edge));white-space:nowrap}
+.rw.primary{background:var(--bg);border-color:var(--bg);border-bottom:4px solid var(--edge);color:#fff}
+.rw.primary .rw-i{background:rgba(255,255,255,.22)}
+.rw.primary small,.rw.primary .rw-t small b,.rw.primary .rw-c{color:#fff}
+.rw.primary small{opacity:.92}
+.rw.off{opacity:.6}
+.mn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mn-stats div{border-radius:14px;background:var(--key);border:1.5px solid var(--key-edge);padding:8px 4px;text-align:center;min-width:0}
+.mn-stats b{display:block;font-family:var(--mono);font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums}
+.mn-stats span{display:block;font-size:.72rem;color:var(--muted);margin-top:1px}
 
 /* About sheet */
 .sheet.ab .panel{max-width:560px}
@@ -207,8 +235,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 .foot{color:var(--muted);font-size:.8rem;text-align:center;margin:16px 0 0}
 
 @media (prefers-reduced-motion:no-preference){
-  .gt,.ticket,.sk{animation:pop .4s cubic-bezier(.2,.8,.2,1.15) both}
-  .grid .gt:nth-child(2){animation-delay:.04s} .grid .gt:nth-child(3){animation-delay:.07s} .grid .gt:nth-child(4){animation-delay:.1s} .grid .gt:nth-child(5){animation-delay:.12s}
+  .gw,.ticket{animation:pop .4s cubic-bezier(.2,.8,.2,1.15) both}
+  .grid .gw:nth-child(2){animation-delay:.04s} .grid .gw:nth-child(3){animation-delay:.07s} .grid .gw:nth-child(4){animation-delay:.1s} .grid .gw:nth-child(5){animation-delay:.12s}
 }
 @keyframes pop{from{transform:translateY(10px) scale(.97);opacity:0}to{opacity:1}}
 </style>
@@ -237,6 +265,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
 
 <main class="hub">
   <div class="tickets" id="tickets" aria-label="Games you can pick up again" hidden></div>
+  <div class="hint" id="hint" hidden><p><b>Tap a tile</b> to jump into today's daily (or resume). Tap <b>&#8943;</b> for practice, learning, matches and more.</p><button type="button" id="hintX" aria-label="Dismiss this tip">&#10005;</button></div>
 
   <section class="sec" id="sec-words" aria-labelledby="h-words">
     <div class="sec-h"><h2 class="hl" id="h-words" style="--hl:var(--hl-words)">Words</h2><span class="sec-n" id="n-words"></span></div>
@@ -250,13 +279,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
     <div class="sec-h"><h2 class="hl" id="h-boards" style="--hl:var(--hl-boards)">Boards</h2><span class="sec-n" id="n-boards"></span></div>
     <div class="grid" id="g-boards"></div>
   </section>
-  <section class="sec" id="sec-play" aria-labelledby="h-play">
-    <div class="sec-h"><h2 class="hl" id="h-play" style="--hl:var(--hl-play)">Play anytime</h2></div>
-    <nav class="stickers" id="stickers" aria-label="Games to play any time"></nav>
-  </section>
-  <section class="sec" id="sec-learn" aria-labelledby="h-learn">
-    <div class="sec-h"><h2 class="hl" id="h-learn" style="--hl:var(--hl-learn)">Practice &amp; learn</h2></div>
-    <div class="learn" id="learn"></div>
+  <section class="sec" id="sec-more" aria-labelledby="h-more">
+    <div class="sec-h"><h2 class="hl" id="h-more" style="--hl:var(--hl-more)">More games</h2></div>
+    <div class="grid" id="g-more"></div>
   </section>
 
   <div class="bottom" id="bottom">
@@ -308,6 +333,19 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset
   </div>
 </div>
 
+<div class="sheet mn" id="menuSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="mnName" tabindex="-1">
+    <div class="mn-grab" aria-hidden="true"></div>
+    <div class="mn-head">
+      <span class="mn-ball" id="mnBall"></span>
+      <div class="mn-tt"><h2 class="mn-name" id="mnName"></h2><p class="mn-blurb" id="mnBlurb"></p></div>
+      <button class="mn-x" id="mnClose" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="mn-rows" id="mnRows"></div>
+    <div class="mn-stats" id="mnStats" hidden></div>
+  </div>
+</div>
+
 <script src="version.js"></script>
 <script src="chess-core.js"></script>
 <script src="go-core.js"></script>
@@ -352,7 +390,7 @@ ICON.chess = ICON.cpz;
 const icon = k => `<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k]}</svg>`;
 
 // ---- every daily becomes one record: { k (icon and colour), sec, name, href, st: new|prog|done|soon, sub, frac, stamp } ----
-const D = [];
+const D = []; // dailies; nd: a game with no daily to show (its data is missing), kept off the counts and beads
 const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp: '' }, o)); return o; };
 
 // Stelium (five-daily: day, guesses[], answer, done, won)
@@ -471,12 +509,12 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
 // Chess Puzzles (cpz-daily: day, done, won, mistakes, hinted); skipped when the puzzle data is missing
 (function(){
   const C = window.Chess, info = window.ChessDaily && ChessDaily.puzzleFor(chessDay), row = info && (window.CHESS_PUZZLES || [])[info.index];
-  if (!row) return;
+  if (!row){ add({ k: 'chess', sec: 'boards', name: 'Chess', href: 'chess.html', nd: true, sub: 'Play or learn' }); return; }
   let side = 'White'; try{ side = new C.Position(row[0]).turn ? 'Black' : 'White'; }catch(e){}
   const goal = row[3].startsWith('mateIn') ? 'mate in ' + row[3][6] : 'win material';
   const d = get('cpz-daily', null), playing = d && d.day === chessDay;
-  const o = { k: 'cpz', sec: 'boards', name: 'Chess Puzzles', href: 'chess-puzzles.html?daily', sub: goal.charAt(0).toUpperCase() + goal.slice(1) };
-  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  const o = { k: 'chess', bk: 'cpz', sec: 'boards', name: 'Chess', href: 'chess-puzzles.html?daily', dh: 'chess-puzzles.html?daily', sub: goal.charAt(0).toUpperCase() + goal.slice(1) };
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'chess.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
   else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `${side} to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
   else o.sub = `${side} to ${goal}`;
   add(o);
@@ -485,28 +523,30 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
 // Go Problems (gpz-daily: day, done, won, mistakes, hinted); skipped when the problem data is missing
 (function(){
   const info = window.GoDaily && GoDaily.problemFor(GoDaily.dayIndex()), P = info && (window.GO_PROBLEMS || [])[info.index];
-  if (!P) return;
+  if (!P){ add({ k: 'go', sec: 'boards', name: 'Go', href: 'go.html', nd: true, sub: 'Play or learn' }); return; }
   const day = GoDaily.dayIndex(), goal = { capture: 'capture', save: 'save the stones', kill: 'kill', live: 'live' }[P.goal] || P.goal;
   const d = get('gpz-daily', null), playing = d && d.day === day;
-  const o = { k: 'gpz', sec: 'boards', name: 'Go Problems', href: 'go-problems.html?daily', sub: `Black to ${goal}` };
-  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'go-problems.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  const o = { k: 'go', bk: 'gpz', sec: 'boards', name: 'Go', href: 'go-problems.html?daily', dh: 'go-problems.html?daily', sub: `Black to ${goal}` };
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'go.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
   else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `Black to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
   add(o);
 })();
 
-// ---- Play anytime: each game's saved state (also feeds the Paused tickets) ----
-const P = {}; // key -> { name, href, k, label, paused (html or ''), info (plain text) }
+// ---- Each game's saved state: feeds the Paused tickets, the More games tiles (tile = a short status line, frac = a progress bar) and the game menus ----
+const P = {}; // key -> { name, short, href, k, paused (html or ''), info (plain text), tile (html), frac }
 const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert'];
 
 (function(){ // Chess
   const g = get('chess-game', null);
   const o = { name: 'Chess', href: 'chess.html', k: 'chess', paused: '' };
+  { const st0 = get('chess-stats', {}) || {}; o.wins = Object.values(st0).reduce((n, r) => n + (r.w || 0), 0); }
   if (g && g.moves && g.moves.length && !g.over) o.paused = `${g.mode === 'two' ? 'Two players' : 'vs ' + (lvNames[g.level] || 'computer')}, move <b>${Math.floor(g.moves.length / 2) + 1}</b>`;
   else { const st = get('chess-stats', {}) || {}, w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0); o.info = w ? `${w} ${s1(w, 'win')} against the computer` : 'Play the computer or a friend'; }
   P.chess = o;
 })();
 (function(){ // Go
   const g = get('go-game', null), o = { name: 'Go', href: 'go.html', k: 'go', paused: '' };
+  { const st0 = get('go-stats', {}) || {}; o.wins = Object.values(st0).reduce((n, r) => n + (r.w || 0), 0); }
   if (g && g.moves && g.moves.length && !g.over) o.paused = `${g.mode === 'two' ? 'Two players' : 'vs ' + (lvNames[g.level] || 'computer')}, ${g.N} \u00d7 ${g.N}, move <b>${g.moves.length + 1}</b>`;
   else { const st = get('go-stats', {}) || {}, w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0); o.info = w ? `${w} ${s1(w, 'win')} against the computer` : '9 \u00d7 9 and 13 \u00d7 13, against the computer or a friend'; }
   P.go = o;
@@ -517,7 +557,8 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
   if (g && g.puzzle && !g.done){
     const blanks = g.puzzle.filter(v => !v).length, filled = g.values ? g.values.filter((v, i) => v && !g.puzzle[i]).length : 0;
     o.paused = `${names[g.level] || 'Puzzle'} #${(g.idx | 0) + 1}, <b>${fmt(g.elapsed || 0)}</b> so far`; o.frac = blanks ? filled / blanks : 0; o.begun = filled > 0;
-  } else { const st = get('sudoku-stats', {}) || {}, solved = Object.values(st).reduce((n, s) => n + ((s.done && s.done.length) || 0), 0); o.info = solved ? `${solved} solved. 4,000 puzzles from Easy to Expert` : '4,000 puzzles from Easy to Expert'; }
+    o.tile = `Paused <b>${fmt(g.elapsed || 0)}</b>`;
+  } else { const st = get('sudoku-stats', {}) || {}, solved = Object.values(st).reduce((n, s) => n + ((s.done && s.done.length) || 0), 0); o.info = solved ? `${solved} solved. 4,000 puzzles from Easy to Expert` : '4,000 puzzles from Easy to Expert'; o.tile = solved ? `<b>${solved}</b> solved` : '4,000 puzzles'; }
   P.sudoku = o;
 })();
 (function(){ // Chowka Bara
@@ -528,9 +569,11 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
     const home = p => g.pawns[p].filter(x => x === 24).length, lv = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }[g.cpu];
     o.begun = g.pawns.some(p => p.some(x => x > 0));
     o.paused = (lv ? `Vs computer (${lv}): ` : '') + `<b>${esc(nm(g.turn))}</b> to ${g.phase === 'move' ? 'move' : 'throw'}, home <b>${home(0)}\u2013${home(1)}</b>`;
+    o.tile = `Paused, home <b>${home(0)}\u2013${home(1)}</b>`;
   } else {
     const cw = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0), 0), cg = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0) + (r[1] || 0), 0);
     o.info = st.games || cg ? [st.games ? `${st.games} two-player ${s1(st.games, 'game')}` : '', cg ? `${cw} of ${cg} won vs the computer` : ''].filter(Boolean).join(', ') : 'Play a friend or the computer, with four cowry shells';
+    o.tile = cg ? `<b>${cw}</b> of ${cg} won` : st.games ? `<b>${st.games}</b> ${s1(st.games, 'game')}` : 'vs friend or CPU';
   }
   P.chowka = o;
 })();
@@ -541,14 +584,15 @@ const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert']
     const wrong = (g.guessed || []).filter(c => !g.word.includes(c)).length + (g.hinted || []).length;
     o.begun = (g.guessed || []).length > 0;
     o.paused = `A word in progress, <b>${Math.max(0, 6 - wrong)}</b> ${6 - wrong === 1 ? 'guess' : 'guesses'} left`;
-  } else o.info = st.w ? `${st.w} won, best streak ${st.b || 0}` : '1,335 words in 22 categories';
+    o.tile = `Paused, <b>${Math.max(0, 6 - wrong)}</b> ${6 - wrong === 1 ? 'guess' : 'guesses'} left`;
+  } else { o.info = st.w ? `${st.w} won, best streak ${st.b || 0}` : '1,335 words in 22 categories'; o.tile = st.w ? `<b>${st.w}</b> won` : '22 topics'; }
   P.hang = o;
 })();
 (function(){ // Snake
   const g = get('snake-game', null), st = get('snake-stats', {}) || {};
   const o = { name: 'Snake', href: 'snake.html', k: 'snake', paused: '' };
-  if (g && g.snake) o.paused = `Paused at <b>${g.score || 0}</b> ${s1(g.score === 1 ? 1 : 2, 'apple')}, length ${g.snake.length}`;
-  else { const best = Math.max(0, ...Object.values(st.best || {})); o.info = best ? `Best ${best} apples, ${st.games} ${s1(st.games, 'game')} played` : 'Swipe to steer, eat apples, grow'; }
+  if (g && g.snake) { o.paused = `Paused at <b>${g.score || 0}</b> ${s1(g.score === 1 ? 1 : 2, 'apple')}, length ${g.snake.length}`; o.tile = `Paused at <b>${g.score || 0}</b>`; }
+  else { const best = Math.max(0, ...Object.values(st.best || {})); o.info = best ? `Best ${best} apples, ${st.games} ${s1(st.games, 'game')} played` : 'Swipe to steer, eat apples, grow'; o.tile = best ? `Best <b>${best}</b>` : 'Swipe to steer'; }
   P.snake = o;
 })();
 
@@ -585,80 +629,116 @@ $('tickets').hidden = !paused.length;
 $('tickets').innerHTML = paused.map(t => `<a class="ticket t-${t.k}" href="${t.href}" aria-label="Resume ${esc(t.name)}: ${esc(plain(t.sub))}"><span class="tk-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg></span><span class="tk-t"><span class="tk-n">${esc(t.name)}</span><span class="tk-s">${t.sub}</span></span><span class="tk-tag">PAUSED</span></a>`).join('');
 
 // ---- Sections: tiles, counts, beads ----
+const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
+const LIVE = { chess: !!P.chess.paused, go: !!P.go.paused, bramble: !!(peb.match || peb.practice) }; // a game is paused: a ring round its ball
+// one tile: the link does the main thing, the ... button (a sibling, since a button can't sit inside a link) opens the game's menu
+const tile = (o, key, label, cls, body) => `<div class="gw t-${o.k}"><a class="gt ${cls}${LIVE[o.k] || o.paused ? ' live' : ''}" href="${o.href}" aria-label="${esc(label)}"><span class="gi">${icon(o.k)}</span><span class="gn${(o.short || o.name).length > 9 ? ' long' : ''}">${esc(o.short || o.name)}</span>${body}</a>` +
+  `<button class="gt-more" type="button" data-sheet="${key}" aria-haspopup="dialog" aria-label="More for ${esc(o.name)}"><span>${DOTS}</span></button></div>`;
 const SEC = { words: 'Words', numbers: 'Numbers', boards: 'Boards' };
 Object.keys(SEC).forEach(sec => {
-  const list = D.filter(o => o.sec === sec), counted = list.filter(o => o.st !== 'soon'), n = counted.filter(o => o.st === 'done').length;
+  const list = D.filter(o => o.sec === sec), counted = list.filter(o => o.st !== 'soon' && !o.nd), n = counted.filter(o => o.st === 'done').length;
   $('sec-' + sec).hidden = !list.length;
-  $('n-' + sec).textContent = counted.length ? `${n} of ${counted.length}` : 'from 18 Dec';
+  $('n-' + sec).textContent = counted.length ? `${n} of ${counted.length}` : list.some(o => o.st === 'soon') ? 'from 18 Dec' : '';
   $('g-' + sec).innerHTML = list.map(o => {
-    const label = `${o.name}, ${o.st === 'done' ? 'done' + (o.res ? ': ' + o.res : '') : o.st === 'soon' ? 'starts 18 December' : plain(o.sub) || 'ready'}`;
-    return `<a class="gt t-${o.k} ${o.st}" href="${o.href}" aria-label="${esc(label)}"><span class="gi">${icon(o.k)}</span><span class="gn${o.name.length > 9 ? ' long' : ''}">${esc(o.name)}</span><span class="gs">${o.sub || '&nbsp;'}</span>` +
+    const label = `${o.name}${sec === 'boards' && !o.nd ? ' daily puzzle' : ''}, ${o.st === 'done' ? 'done' + (o.res ? ': ' + o.res : '') : o.st === 'soon' ? 'starts 18 December' : plain(o.sub) || 'ready'}`;
+    return tile(o, o.k, label, o.st, `<span class="gs">${o.sub || '&nbsp;'}</span>` +
       (o.st === 'prog' && o.frac != null ? `<span class="gb"><i style="width:${Math.round(100 * Math.min(1, o.frac))}%"></i></span>` : '') +
-      (o.st === 'done' ? `<span class="stamp" aria-hidden="true">DONE<br>${esc(o.stamp)}</span>` : '') + `</a>`;
+      (o.st === 'done' ? `<span class="stamp" aria-hidden="true">DONE<br>${esc(o.stamp)}</span>` : ''));
   }).join('');
 });
-const counted = D.filter(o => o.st !== 'soon'), nDone = counted.filter(o => o.st === 'done').length;
-$('beads').innerHTML = counted.map(o => `<i class="bead t-${o.k}${o.st === 'done' ? ' on' : ''}" title="${esc(o.name)}"></i>`).join('');
+const counted = D.filter(o => o.st !== 'soon' && !o.nd), nDone = counted.filter(o => o.st === 'done').length;
+$('beads').innerHTML = counted.map(o => `<i class="bead t-${o.bk || o.k}${o.st === 'done' ? ' on' : ''}" title="${esc(o.name)}"></i>`).join('');
 $('beads').setAttribute('aria-label', `${nDone} of ${counted.length} daily puzzles done`);
 
-// ---- Play anytime stickers ----
-$('stickers').innerHTML = ['chess', 'go', 'sudoku', 'chowka', 'hang', 'snake'].map(key => {
+// ---- More games: Sudoku, Chowka Bara, Hangman, Snake (a short live status; a paused one shows "Paused ..." and Sudoku a bar) ----
+$('g-more').innerHTML = ['sudoku', 'chowka', 'hang', 'snake'].map(key => {
   const o = P[key], txt = o.paused ? `${plain(o.paused)} (game in progress)` : o.info;
-  return `<a class="sk t-${o.k}" href="${o.href}" title="${esc(o.name + ': ' + txt)}" aria-label="${esc(o.name + ': ' + txt)}"><i>${icon(o.k)}${o.paused ? '<b class="pdot"></b>' : ''}</i>${esc(o.short || o.name)}</a>`;
+  return tile(o, key, `${o.name}, ${txt}`, o.paused ? 'prog' : 'new', `<span class="gs">${o.tile || '&nbsp;'}</span>` +
+    (o.paused && o.frac != null ? `<span class="gb"><i style="width:${Math.round(100 * Math.min(1, o.frac))}%"></i></span>` : ''));
 }).join('');
 
-// ---- Practice & learn chips ----
-(function(){
-  const chip = (k, label, href, small, aria) => `<a class="chip t-${k}" href="${href}"${aria ? ` aria-label="${esc(aria)}"` : ''}><span class="d"></span>${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</a>`;
-  // Sudoku: Learn (topics worked through) and Train (techniques mastered)
-  const L = get('sudoku-learned', {}) || {}, learned = Math.min(13, Object.keys(L).filter(k => L[k]).length);
+// ---- Game menus: every way into a game, one row each. Row = { ic, t (title), s (status, html), c (the "Cta ›" word), href }; the main row is filled with the game's colour ----
+const RI = { // row icons, 24 x 24 outlines
+  daily: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  prac: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  learn: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.5 9 2.5 12 0v-4.5"/>',
+  train: '<path d="M6 8v8M3.5 10v4M18 8v8M20.5 10v4M6 12h12"/>',
+  board: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/>',
+};
+const rowOf = (ic, t, sub, c, href, o) => Object.assign({ ic, t, s: sub, c, href }, o);
+const SH = {}; // key -> { k, name, blurb, rows, stats }
+const dRow = (o, title) => { // a daily's row: its live status, and where it goes
+  const nxt = o.st === 'done' && plain(o.sub), sub = o.st === 'done' ? 'Done' + (o.res ? ', ' + o.res : '') + (nxt ? '. ' + o.sub : '') : o.st === 'soon' ? 'Starts 18 December' : o.st === 'prog' ? o.sub.replace(/<br>/g, ', ') : o.sub;
+  return rowOf('daily', title || 'Daily', sub, o.st === 'done' ? (nxt ? 'Next' : 'View') : o.st === 'prog' ? 'Resume' : 'Play', o.dh || o.href, { done: o.st === 'done' && !nxt, off: o.st === 'soon' });
+};
+const prac = (sub, href, c) => rowOf('prac', 'Practice', sub, c || 'Open', href);
+// Words, with their practice pages (Clover has no practice address: its page opens in the mode you last used)
+const WEB = { five: ['Stelium', '5-letter words, six guesses', 'fiveletters.html?daily', 'fiveletters.html?practice'], trail: ['Tendril', 'Find the words on the trail', 'trail.html?daily', 'trail.html?practice'], mini: ['Trellis', 'A mini crossword', 'mini.html?daily', 'mini.html?practice'] };
+// the sums behind the practice counts
+const hbp = get('hb-practice-stats', null) || {}, hvp = ((get('harvest-stats', null) || {}).practice) || {}, gap = ((get('gauge-stats', null) || {}).practice) || {};
+const rs = get('rill-stats', null) || {}, rsolved = ['small', 'medium', 'large'].reduce((a, k) => a + ((rs[k] && rs[k].solved) || 0), 0);
+const cst = get('cpz-state', null), gst = get('gpz-state', null);
+D.forEach(o => {
+  const k = o.k, sh = { k, name: o.name, blurb: '', rows: [], stats: [] };
+  if (WEB[k]){ sh.blurb = WEB[k][1]; sh.rows.push(dRow(o)); sh.rows[0].href = WEB[k][2]; sh.rows.push(prac('Extra puzzles, any time', WEB[k][3])); }
+  else if (k === 'groups'){ sh.blurb = 'Group the sixteen words, three levels'; sh.rows.push(dRow(o), rowOf('prac', 'Practice and levels', 'Opens where you left off: pick Practice or a level', 'Open', 'groups.html')); }
+  else if (k === 'bramble'){
+    sh.blurb = 'Word tiles on a 9\u00d79 or 11\u00d711 board';
+    sh.rows.push(dRow(o), rowOf('play', 'Match', peb.match || 'Play the computer or a friend', peb.match ? 'Resume' : 'Start', 'bramble.html?match'),
+      prac(peb.practice ? 'Game in progress, ' + peb.practice.toLowerCase() : 'Fresh tiles, beat the target', 'bramble.html?practice', peb.practice ? 'Resume' : 'Open'));
+  } else if (k === 'hb'){ sh.blurb = 'A 60-second maths sprint'; sh.rows.push(dRow(o), prac(hbp.runs ? `${hbp.runs} ${s1(hbp.runs, 'run')} played` : 'Sprints, any time', 'hummingbird.html?practice')); }
+  else if (k === 'harvest'){ sh.blurb = 'Three rounds of number picking'; sh.rows.push(dRow(o), prac(hvp.played ? `${hvp.played} played` : 'Rounds, any time', 'harvest.html?practice')); }
+  else if (k === 'gauge'){ sh.blurb = 'Seven estimates against the clock'; sh.rows.push(dRow(o), prac(gap.played ? `${gap.played} ${s1(gap.played, 'set')} played` : 'Sets of seven, any time', 'gauge.html?practice')); }
+  else if (k === 'rill'){ sh.blurb = 'Cross sums: fill in the grid'; sh.rows.push(dRow(o), prac(rsolved ? `${rsolved} solved` : 'Grids, any time', 'rill.html?practice')); }
+  else if (k === 'chess' || k === 'go'){
+    const ch = k === 'chess', g = P[k];
+    sh.blurb = ch ? 'Play the computer or a friend, with puzzles and a trainer' : '9\u00d79 and 13\u00d713, with problems and a trainer';
+    if (!o.nd) sh.rows.push(dRow(o, ch ? 'Daily puzzle' : 'Daily problem'));
+    sh.rows.push(rowOf('board', 'Play', g.paused ? 'Resume: ' + g.paused : 'New game: ' + (ch ? 'the computer or a friend' : '9\u00d79 or 13\u00d713, the computer or a friend'), g.paused ? 'Resume' : 'New', g.href, { game: !!g.paused }));
+    if (ch){
+      const prog = get('trainer-progress', {}) || {}, OPTIONAL = { openings: ['0', '6'] }, total = 41;
+      const passed = Object.entries(prog).reduce((n, [tk, t]) => n + Object.entries(t || {}).filter(([i, l]) => l && l.stars > 0 && !(OPTIONAL[tk] || []).includes(i)).length, 0);
+      // each path's steps as track:levelIndex (kept in step with chess-trainer-core.js by tools/test-chess-trainer.js)
+      const pth = get('trainer-path', null), PATHS = { beginner: ['Beginner', 'pieces:0 pieces:1 pieces:2 pieces:3 pieces:4 pieces:5 pieces:6 rules:0 rules:1 rules:2 rules:3 rules:4 vision:0 mates:0 endgames:0 endgames:1'], improver: ['Improver', 'vision:1 vision:4 mates:1 tactics:0 tactics:1 endgames:2 openings:1 openings:2 openings:5 mates:2'], club: ['Club player', 'tactics:2 tactics:3 vision:2 vision:3 vision:5 tactics:4 endgames:3 endgames:4 openings:3 openings:4 mates:3 mates:4'], advanced: ['Advanced', 'tactics:5 endgames:5 mates:5 openings:0 openings:6'] };
+      let tsub = passed ? `${passed}/${total} levels passed` : 'Learn the moves from scratch';
+      if (pth && pth.key && PATHS[pth.key]){
+        const [nm, list] = PATHS[pth.key], steps = list.split(' '), n = steps.length;
+        const done = steps.filter(st => { const [tk, i] = st.split(':'); return ((prog[tk] || {})[i] || {}).stars > 0; }).length, fin = pth.checkpoints && pth.checkpoints[pth.key] && pth.checkpoints[pth.key].passed;
+        tsub = fin ? nm + ' path done' : done >= n ? nm + ': checkpoint next' : `${nm} path, step ${done + 1} of ${n}`;
+      }
+      sh.rows.push(rowOf('prac', 'Puzzles practice', cst && cst.games ? `Rated ${Math.round(cst.rating)}` : 'Puzzle after puzzle, any time', 'Open', 'chess-puzzles.html?practice'), rowOf('learn', 'Trainer', tsub, 'Open', 'chess-trainer.html'));
+      if (g.wins) sh.stats.push([g.wins, s1(g.wins, 'win')]); if (cst && cst.games) sh.stats.push([Math.round(cst.rating), 'Puzzle rating']); if (passed) sh.stats.push([passed + '/' + total, 'Trainer']);
+    } else {
+      const gprog = get('go-trainer-progress', {}) || {}, gtotal = 18; // levels in go-trainer-core.js (checked by tools/test-go-trainer.js)
+      const gpassed = Object.values(gprog).reduce((n, t) => n + Object.values(t || {}).filter(l => l && l.stars > 0).length, 0);
+      sh.rows.push(rowOf('prac', 'Problems practice', gst && gst.games ? `Rated ${Math.round(gst.rating)}` : 'Problem after problem, any time', 'Open', 'go-problems.html'), rowOf('learn', 'Trainer', gpassed ? `${gpassed}/${gtotal} levels passed` : 'Learn the rules step by step', 'Open', 'go-trainer.html'));
+      if (g.wins) sh.stats.push([g.wins, s1(g.wins, 'win')]); if (gst && gst.games) sh.stats.push([Math.round(gst.rating), 'Problem rating']); if (gpassed) sh.stats.push([gpassed + '/' + gtotal, 'Trainer']);
+    }
+  } else return;
+  SH[k] = sh;
+});
+(function(){ // Sudoku
+  const o = P.sudoku, L = get('sudoku-learned', {}) || {}, learned = Math.min(13, Object.keys(L).filter(k => L[k]).length);
   const keys = ['fullHouse', 'hiddenSingle', 'nakedSingle', 'pointing', 'claiming', 'nakedPair', 'hiddenPair', 'nakedTriple', 'hiddenTriple', 'xWing', 'xyWing', 'swordfish'];
   const tr = get('sudoku-train', {}) || {}, mastered = keys.filter(k => tr[k] && tr[k].best >= 5).length, tried = keys.filter(k => tr[k] && tr[k].attempts > 0).length;
-  const sudoku = [
-    chip('sudoku', 'Learn', 'sudoku.html#learn', learned ? learned + '/13' : '', learned ? `Learn Sudoku: ${learned} of 13 topics worked through` : 'Learn Sudoku: the rules and 12 techniques'),
-    chip('sudoku', 'Train', 'sudoku.html#train', tried ? mastered + '/12 \u2605' : '', tried ? `Strategy training: ${mastered} of 12 techniques mastered` : 'Strategy training: practise each technique'),
-    chip('sudoku', 'New puzzle', 'sudoku.html#new'),
-  ];
-  // Pebble
-  const pebble = [
-    chip('bramble', peb.match ? 'Resume match' : 'Match', 'bramble.html?match', peb.match ? plain(peb.match) : 'New', peb.match ? 'Resume your match: ' + plain(peb.match) : 'Pebble match: start a new game'),
-    chip('bramble', peb.practice ? 'Resume practice' : 'Practice', 'bramble.html?practice', peb.practice || '', peb.practice ? 'Resume your practice game: ' + peb.practice : 'Pebble practice: fresh tiles, beat the target'),
-  ];
-  // Maths practice
-  const hbp = get('hb-practice-stats', null) || {}, hvp = ((get('harvest-stats', null) || {}).practice) || {}, gap = ((get('gauge-stats', null) || {}).practice) || {};
-  const rs = get('rill-stats', null) || {}, rsolved = ['small', 'medium', 'large'].reduce((a, k) => a + ((rs[k] && rs[k].solved) || 0), 0);
-  const nums = [
-    chip('hb', 'Hummingbird', 'hummingbird.html?practice', hbp.runs ? hbp.runs + ' ' + s1(hbp.runs, 'run') : '', 'Hummingbird practice'),
-    chip('harvest', 'Harvest', 'harvest.html?practice', hvp.played ? hvp.played + ' played' : '', 'Harvest practice'),
-    chip('gauge', 'Gauge', 'gauge.html?practice', gap.played ? gap.played + ' ' + s1(gap.played, 'set') : '', 'Gauge practice: sets of seven' + (gap.played ? ', ' + gap.played + ' played' : '')),
-    chip('rill', 'Rill', 'rill.html?practice', rsolved ? rsolved + ' solved' : '', 'Rill practice'),
-  ];
-  // Chess: puzzles (practice), trainer
-  const cst = get('cpz-state', null), gst = get('gpz-state', null);
-  const prog = get('trainer-progress', {}) || {}, OPTIONAL = { openings: ['0', '6'] }, total = 41;
-  const passed = Object.entries(prog).reduce((n, [tk, t]) => n + Object.entries(t || {}).filter(([i, l]) => l && l.stars > 0 && !(OPTIONAL[tk] || []).includes(i)).length, 0);
-  // each path's steps as track:levelIndex (kept in step with chess-trainer-core.js by tools/test-chess-trainer.js)
-  const pth = get('trainer-path', null), PATHS = { beginner: ['Beginner', 'pieces:0 pieces:1 pieces:2 pieces:3 pieces:4 pieces:5 pieces:6 rules:0 rules:1 rules:2 rules:3 rules:4 vision:0 mates:0 endgames:0 endgames:1'], improver: ['Improver', 'vision:1 vision:4 mates:1 tactics:0 tactics:1 endgames:2 openings:1 openings:2 openings:5 mates:2'], club: ['Club player', 'tactics:2 tactics:3 vision:2 vision:3 vision:5 tactics:4 endgames:3 endgames:4 openings:3 openings:4 mates:3 mates:4'], advanced: ['Advanced', 'tactics:5 endgames:5 mates:5 openings:0 openings:6'] };
-  let tsmall = passed ? passed + '/' + total : '', taria = 'Chess Trainer: learn the moves from scratch, then drills for forks and pins, endgames and counting';
-  if (pth && pth.key && PATHS[pth.key]){
-    const [nm, list] = PATHS[pth.key], steps = list.split(' '), n = steps.length;
-    const done = steps.filter(st => { const [tk, i] = st.split(':'); return ((prog[tk] || {})[i] || {}).stars > 0; }).length, fin = pth.checkpoints && pth.checkpoints[pth.key] && pth.checkpoints[pth.key].passed;
-    tsmall = fin ? nm + ' done' : done >= n ? nm + ': checkpoint' : `${nm} ${done + 1}/${n}`; taria = `Chess Trainer, ${nm} path: ${fin ? 'complete' : done >= n ? 'checkpoint next' : 'step ' + (done + 1) + ' of ' + n}`;
-  } else if (passed) taria = `Chess Trainer: ${passed} of ${total} levels passed`;
-  const chess = [
-    chip('cpz', 'Puzzles', 'chess-puzzles.html', cst && cst.games ? 'rated ' + Math.round(cst.rating) : '', 'Chess puzzles practice'),
-    chip('trainer', 'Chess Trainer', 'chess-trainer.html', tsmall, taria),
-  ];
-  // Go: problems (practice), trainer
-  const gprog = get('go-trainer-progress', {}) || {}, gtotal = 18; // levels in go-trainer-core.js (checked by tools/test-go-trainer.js)
-  const gpassed = Object.values(gprog).reduce((n, t) => n + Object.values(t || {}).filter(l => l && l.stars > 0).length, 0);
-  const go = [
-    chip('gpz', 'Problems', 'go-problems.html', gst && gst.games ? 'rated ' + Math.round(gst.rating) : '', 'Go problems practice'),
-    chip('gtr', 'Go Trainer', 'go-trainer.html', gpassed ? gpassed + '/' + gtotal : '', gpassed ? `Go Trainer: ${gpassed} of ${gtotal} levels passed` : 'Go Trainer: learn the rules step by step, then ladders, nets, snapbacks and life and death'),
-  ];
-  const grp = (label, items) => `<div class="lg"><span class="lg-l">${label}</span>${items.join('')}</div>`;
-  $('learn').innerHTML = grp('Sudoku', sudoku) + grp('Pebble', pebble) + grp('Numbers practice', nums) + grp('Chess', chess) + grp('Go', go);
+  const rows = [];
+  if (o.paused) rows.push(rowOf('play', 'Continue', o.paused, 'Resume', 'sudoku.html', { game: true }));
+  rows.push(rowOf('plus', 'New puzzle', 'Pick a level, Easy to Expert', 'Start', 'sudoku.html#new'),
+    rowOf('learn', 'Learn', learned ? `Rules and techniques, <b>${learned}</b> of 13` : 'The rules and 12 techniques', 'Open', 'sudoku.html#learn'),
+    rowOf('train', 'Train', tried ? `Strategy practice, <b>${mastered}</b>/12 \u2605` : 'Practise each technique', 'Open', 'sudoku.html#train'));
+  SH.sudoku = { k: 'sudoku', name: 'Sudoku', blurb: '4,000 puzzles, Easy to Expert', rows, stats: [] };
 })();
+[['chowka', 'Chowka Bara', 'Four cowry shells, a friend or the computer'], ['hang', 'Hangman', 'Guess the word before the drawing is done'], ['snake', 'Snake', 'Swipe to steer, eat apples, grow']].forEach(([key, name, blurb]) => {
+  const o = P[key], rows = [];
+  if (o.paused) rows.push(rowOf('play', 'Continue', o.paused, 'Resume', o.href, { game: true }));
+  rows.push(rowOf('plus', 'New game', o.paused ? 'Open the game, then start a fresh one' : o.info, o.paused ? 'Open' : 'Start', o.href));
+  SH[key] = { k: o.k, name, blurb, rows, stats: [] };
+});
+// the main row (the one the tile itself does) is filled with the game's colour: the daily if it is still to do, else the game in progress, else the first way in
+Object.values(SH).forEach(sh => { const r = sh.rows, i = r.findIndex(x => x.game), d = r.findIndex(x => x.ic === 'daily' && !x.done && !x.off);
+  r[d >= 0 ? d : i >= 0 ? i : r.findIndex(x => !x.off && x.ic !== 'daily')].main = true; });
 
 // ---- Masthead: date stamp, greeting, streak ----
 const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -690,9 +770,10 @@ greet();
   });
 })();
 
-// ---- About and what's new: a sheet (the info button, the button at the bottom, or #about) ----
+// ---- Sheets: About and what's new (the info button, the button at the bottom, or #about) and the game menus (a tile's ... button, or #menu-<game>) ----
 (function(){
   const sheet = $('aboutSheet'), panel = sheet.firstElementChild; let from = null;
+  const msheet = $('menuSheet'), mpanel = msheet.firstElementChild; let mfrom = null, mkey = null;
   if (window.APP){
     const fd = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     $('abVer').innerHTML = `Version <b>${APP.version}</b><span>Updated ${fd(APP.date)}</span>`;
@@ -702,34 +783,67 @@ greet();
       const m = $('abMore'); m && m.addEventListener('click', () => draw(true)); };
     draw(false);
   }
-  // Opening adds one history entry (#about), so Back (the phone's back gesture or button) closes the sheet instead of leaving the page;
+  // Opening adds one history entry (#about or #menu-<game>), so Back (the phone's back gesture or button) closes the sheet instead of leaving the page;
   // closing any other way (Close, Escape, the backdrop) steps that entry back again.
-  const base = location.pathname + location.search;
-  function open(){ if (!sheet.hidden) return; from = document.activeElement; sheet.hidden = false; panel.scrollTop = 0; $('abClose').focus(); if (location.hash !== '#about') history.pushState(null, '', base + '#about'); }
+  const base = location.pathname + location.search, isMenu = () => /^#menu-/.test(location.hash);
+  function open(){ if (!sheet.hidden) return; mhide(); from = document.activeElement; sheet.hidden = false; panel.scrollTop = 0; $('abClose').focus(); if (location.hash !== '#about') history.pushState(null, '', base + '#about'); }
   function hide(){ if (sheet.hidden) return; sheet.hidden = true; if (from && from.focus) from.focus(); }
   function close(){ if (sheet.hidden) return; hide(); if (location.hash === '#about') history.back(); }
+  function mopen(key, btn){
+    const sh = SH[key]; if (!sh) return;
+    if (!msheet.hidden && mkey === key) return;
+    hide(); if (msheet.hidden) mfrom = btn || document.activeElement; mkey = key;
+    msheet.className = 'sheet mn t-' + sh.k;
+    $('mnBall').innerHTML = icon(sh.k); $('mnName').textContent = sh.name; $('mnBlurb').textContent = sh.blurb;
+    $('mnRows').innerHTML = sh.rows.map(r => {
+      const inner = `<span class="rw-i"><svg viewBox="0 0 24 24" aria-hidden="true">${RI[r.ic]}</svg></span><span class="rw-t"><b>${esc(r.t)}</b><small>${r.s}</small></span>` + (r.off ? '' : `<span class="rw-c" aria-hidden="true">${esc(r.c)} &rsaquo;</span>`);
+      const cls = 'rw' + (r.main ? ' primary' : '') + (r.off ? ' off' : '');
+      return r.off ? `<div class="${cls}" aria-disabled="true">${inner}</div>` : `<a class="${cls}" href="${r.href}" aria-label="${esc(sh.name + ': ' + r.t + ', ' + plain(r.s) + ', ' + r.c)}">${inner}</a>`;
+    }).join('');
+    $('mnStats').hidden = !sh.stats.length;
+    $('mnStats').innerHTML = sh.stats.slice(0, 3).map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
+    msheet.hidden = false; mpanel.scrollTop = 0; $('mnClose').focus();
+    if (location.hash !== '#menu-' + key) history.pushState(null, '', base + '#menu-' + key);
+    dismissHint();
+  }
+  function mhide(){ if (msheet.hidden) return; msheet.hidden = true; mkey = null; if (mfrom && mfrom.focus) mfrom.focus(); }
+  function mclose(){ if (msheet.hidden) return; mhide(); if (isMenu()) history.back(); }
   $('aboutBtn').addEventListener('click', open); $('aboutBtn2').addEventListener('click', open); $('abClose').addEventListener('click', close);
   sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  $('mnClose').addEventListener('click', mclose);
+  msheet.addEventListener('click', e => { if (e.target === msheet) mclose(); });
+  // following a row leaves the page: swap this entry back to the plain home address first, so coming back lands on the home page, not the open menu
+  $('mnRows').addEventListener('click', e => { if (e.target.closest('a[href]') && isMenu()) history.replaceState(null, '', base); });
+  document.querySelector('.hub').addEventListener('click', e => { const b = e.target.closest('.gt-more'); if (b) mopen(b.dataset.sheet, b); });
   addEventListener('keydown', e => {
-    if (sheet.hidden) return;
-    if (e.key === 'Escape'){ e.preventDefault(); close(); }
-    else if (e.key === 'Tab'){ const f = [...panel.querySelectorAll('button,a[href]')]; if (!f.length) return; const a = f[0], z = f[f.length - 1];
+    const sh = !msheet.hidden ? msheet : !sheet.hidden ? sheet : null; if (!sh) return;
+    if (e.key === 'Escape'){ e.preventDefault(); sh === msheet ? mclose() : close(); }
+    else if (e.key === 'Tab'){ const f = [...sh.firstElementChild.querySelectorAll('button,a[href]')]; if (!f.length) return; const a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
   });
 
-  // deep links: the old tab addresses scroll to their part of the page (#numbers, #chess and #go to Boards, #casual to the games to play any time)
-  const TARGET = { words: 'sec-words', numbers: 'sec-numbers', chess: 'sec-boards', go: 'sec-boards', boards: 'sec-boards', play: 'sec-play', casual: 'sec-play', learn: 'sec-learn', more: null };
+  // deep links: the old tab addresses scroll to their part of the page (#numbers, #chess and #go to Boards, #casual, #play and #more to More games); #learn opens the Sudoku menu
+  const TARGET = { words: 'sec-words', numbers: 'sec-numbers', chess: 'sec-boards', go: 'sec-boards', boards: 'sec-boards', play: 'sec-more', casual: 'sec-more', more: 'sec-more' };
   function route(){
-    const h = location.hash.slice(1);
+    const h = location.hash.slice(1), mm = /^menu-(\w+)$/.exec(h);
     if (h === 'about'){ open(); return; }
-    hide();
-    if (h in TARGET){ const el = TARGET[h] && $(TARGET[h]); if (el && !el.hidden) el.scrollIntoView(); else if (!TARGET[h]) scrollTo(0, 0); }
+    if (mm && SH[mm[1]]){ mopen(mm[1]); return; } // forward to an open menu
+    if (h === 'learn'){ history.replaceState(null, '', base); $('sec-more').scrollIntoView(); mopen('sudoku'); return; } // the old Learn address: the Sudoku menu, as a new entry so Back closes it
+    hide(); mhide();
+    if (h in TARGET){ const el = $(TARGET[h]); if (el && !el.hidden) el.scrollIntoView(); }
   }
-  const deepAbout = location.hash === '#about';
-  if (deepAbout) history.replaceState(null, '', base); // a link straight to #about: open it as a new entry, so Back closes the sheet and doesn't leave
+  const h0 = location.hash.slice(1), m0 = /^menu-(\w+)$/.exec(h0), deepKey = m0 && SH[m0[1]] ? m0[1] : null, deepAbout = h0 === 'about';
+  if (deepAbout || m0) history.replaceState(null, '', base); // a link straight to a sheet: open it as a new entry, so Back closes the sheet and doesn't leave
   route();
-  if (deepAbout) open();
+  if (deepAbout) open(); else if (deepKey) mopen(deepKey);
   addEventListener('hashchange', route);
+})();
+
+// ---- First-visit hint: shown until it is dismissed or a game menu has been opened ----
+function dismissHint(){ $('hint').hidden = true; try{ localStorage.setItem('pg-nav-hint', '1'); }catch(e){} }
+(function(){
+  let seen = false; try{ seen = !!localStorage.getItem('pg-nav-hint'); }catch(e){}
+  $('hint').hidden = seen; $('hintX').addEventListener('click', dismissHint);
 })();
 
 // ---- Install help: hide once installed, show this device's steps first, one-tap install where Chrome offers it ----
