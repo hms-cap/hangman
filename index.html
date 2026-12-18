@@ -396,7 +396,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
 // Stelium (five-daily: day, guesses[], answer, done, won)
 (function(){
   const d = get('five-daily', null), playing = d && d.day === fiveDay, n = playing && d.guesses ? d.guesses.length : 0;
-  const o = { k: 'five', sec: 'words', name: 'Stelium', href: 'fiveletters.html', sub: '5-letter word' };
+  const o = { k: 'five', sec: 'words', name: 'Stelium', href: 'fiveletters.html?daily', sub: '5-letter word' };
   if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? `${n}/6` : 'X/6'; o.res = d.won ? `solved in ${n}` : 'not this time'; }
   else if (playing && n){ o.st = 'prog'; o.sub = `<b>${n}</b> of 6 guesses`; o.frac = n / 6; }
   add(o);
@@ -426,7 +426,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const frac1 = d => !d ? 0 : d.done ? 1 : d.total ? (d.found || []).length / d.total : 0;
   const part = (nm, x) => x && x.done ? `${nm} done` : x && x.found && x.found.length ? `${nm} <b>${x.found.length}</b>${x.total ? '/' + x.total : ''}` : '';
   const any = [ds, db].some(x => x && x.found && x.found.length), frac = (frac1(ds) + frac1(db)) / 2;
-  const o = { k: 'trail', sec: 'words', name: 'Tendril', href: 'trail.html', sub: 'Small and Big' };
+  const o = { k: 'trail', sec: 'words', name: 'Tendril', href: 'trail.html?daily', sub: 'Small and Big' };
   if ((ds && ds.done) || (db && db.done)){
     o.st = 'done'; const both = ds && ds.done && db && db.done;
     o.stamp = both ? 'Both' : ds && ds.done ? 'Small' : 'Big'; o.res = both ? 'Small and Big done' : (ds && ds.done ? 'Small done' : 'Big done');
@@ -442,7 +442,7 @@ const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp:
   const g = list[((miniDay % list.length) + list.length) % list.length].replace(/\|/g, '');
   const p = (get('mini-progress', {}) || {})['d' + miniDay], fill = p && p.fill || [];
   const open = g.split('').filter(c => c !== '#').length, filled = fill.filter(Boolean).length;
-  const o = { k: 'mini', sec: 'words', name: 'Trellis', href: 'mini.html', sub: 'Mini crossword' };
+  const o = { k: 'mini', sec: 'words', name: 'Trellis', href: 'mini.html?daily', sub: 'Mini crossword' };
   if (p && p.done){ o.st = 'done'; o.stamp = p.won ? fmt((p.elapsed || 0) * 1000) : 'shown'; o.res = p.won ? `solved in ${fmt((p.elapsed || 0) * 1000)}` : 'revealed'; o.sub = ''; }
   else if (filled){ o.st = 'prog'; o.sub = `<b>${filled}</b>/${open} squares`; o.frac = filled / open; }
   add(o);

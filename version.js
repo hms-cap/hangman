@@ -3,9 +3,14 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.0.0',
+  version: '2.1.0',
   date: '2026-12-18',
   changes: [
+    { v: '2.1.0', date: '2026-12-18', notes: [
+      'Tidier home page: every game is one tile. Tap it to play today\'s daily or carry on, or tap ⋯ for Practice, Match, Learn and trainers',
+      'Every game has the same top bar: ← for home, and ⋯ for help, stats and a Switch game grid',
+      'One mode strip in every game, such as Daily · Practice, with a dot where a game is waiting for you',
+    ] },
     { v: '2.0.0', date: '2026-12-18', notes: [
       'New home page, Today\'s paper: every daily on one page as sticker tiles, grouped into Words, Numbers and Boards, with a DONE stamp when you finish',
       'Beads across the top fill in as you finish each daily, next to your streak',
