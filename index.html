@@ -18,8 +18,6 @@
 <script src="profiles.js"></script>
 <script src="playtime.js"></script>
 <style>
-/* Game hub: graph-paper ground, one solid color per game, chunky pressable tiles whose art is the player's live game state.
-   Layout: header with streak, then four tabs (Casual, Numbers, Chess, Go); each tab has its "Today" daily tiles and a library of wide tiles. */
 :root{
   --five:#d38c1f; --five-edge:#a86a0e;
   --trail:#2e5ea6; --trail-edge:#1f4580;
@@ -45,155 +43,154 @@
   --five:#c98a28; --five-edge:#8f5f12; --trail:#3b6fbf; --trail-edge:#264d8a; --sudoku:#22856c; --sudoku-edge:#155a49;
   --chess:#3c5163; --chess-edge:#253442; --hang:#c4474d; --hang-edge:#8e2a2f; --groups:#8064b4; --groups-edge:#5a4188; --mini:#2a93a2; --mini-edge:#1a6772; --bramble:#b04a6c; --bramble-edge:#7c2c47; --cpz:#357d97; --cpz-edge:#22576a; --snake:#5b8f33; --snake-edge:#3d6420; --chowka:#b0663a; --chowka-edge:#7a4120; --trainer:#96598a; --trainer-edge:#6a3c5f; --go:#677a44; --go-edge:#47552d; --gpz:#8a7a3a; --gpz-edge:#5e5124; --gtr:#4c8069; --gtr-edge:#325746; --hb:#cf3a9f; --hb-edge:#98206f; --harvest:#8aa01f; --harvest-edge:#5f7210; --gauge:#1587bf; --gauge-edge:#0b5b87; --rill:#5a62d4; --rill-edge:#3b429f; --flame:#f08c3c}
 
-html,body{height:auto;min-height:100%}
-.hub{max-width:820px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:18px}
-
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{font-family:var(--hand);font-weight:400;font-size:2.3rem;line-height:1;margin:0}
-.streak{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 9px;border-radius:999px;background:var(--key);border:1px solid var(--key-edge);font-family:var(--mono);font-weight:600;font-size:1rem;font-variant-numeric:tabular-nums}
-.streak svg{width:20px;height:20px}
-.streak .fl{fill:var(--flame)} .streak .fl2{fill:#ffd27a}
-.streak.cold .fl{fill:var(--line)} .streak.cold .fl2{fill:var(--paper)}
-.top-r{display:flex;align-items:center;gap:8px;flex:none}
-.top-r .pl-badge{padding:3px;max-width:none}
-.top-r .pl-badge span:not(.pl-av){display:none}
-@media (min-width:430px){.top-r .pl-badge{padding:3px 12px 3px 3px}.top-r .pl-badge span:not(.pl-av){display:inline;max-width:9em}}
-.greet-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:-8px 0 0}
-.greet-r{display:flex;align-items:center;gap:6px;flex:none;margin-top:-2px}
-.ab-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;border-radius:999px;background:var(--key);border:1px solid var(--key-edge);color:var(--ink);font-weight:600;font-size:.88rem;cursor:pointer;white-space:nowrap}
-.ab-btn svg{width:17px;height:17px;fill:none;stroke:var(--hit);stroke-width:2.2;stroke-linecap:round}
-.ab-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.ab-btn[aria-pressed="true"] svg{stroke:var(--paper)}
-@media (max-width:360px){.ab-btn{padding:5px 7px;font-size:0}.ab-btn svg{width:18px;height:18px}}
-.greet{margin:0;flex:1;min-width:0;color:var(--muted);font-size:1rem;line-height:1.4}
-.greet b{color:var(--ink);font-weight:600}
-
-h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6px;line-height:1}
-
-/* Tabs: Casual, Numbers, Chess, Go */
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--peer);border:1px solid var(--line);position:sticky;top:max(8px,env(safe-area-inset-top,0px));z-index:5}
-.tabs button{position:relative;border:0;background:transparent;border-radius:10px;padding:9px 4px;font-weight:600;font-size:.95rem;cursor:pointer;color:var(--muted);-webkit-tap-highlight-color:transparent}
-.tabs button[aria-selected="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.tabs button:focus-visible{outline:3px solid var(--hit);outline-offset:1px}
-.tdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--flame);margin-left:6px;vertical-align:5px}
-.tdot[hidden]{display:none}
-@media (max-width:360px){.tabs{gap:2px;padding:3px}.tabs button{font-size:.84rem;padding:9px 0}.tdot{margin-left:3px;width:6px;height:6px}}
-@media (max-width:360px){#p-numbers .daily h3{font-size:1.3rem}}
-.nb-greet{margin:0;color:var(--muted);font-size:1rem;line-height:1.4}
-.nb-greet b{color:var(--ink);font-weight:600}
-.panel-tab{display:flex;flex-direction:column;gap:18px}
-.panel-tab[hidden]{display:none}
-/* swiping between tabs (script below moves the panels); vertical scrolling stays with the browser */
-.hub{touch-action:pan-y}
-.hub{overflow-x:clip}
-
-/* Tiles */
-.tile{
-  position:relative;display:flex;color:var(--on);text-decoration:none;border-radius:22px;overflow:hidden;
-  border-bottom:6px solid var(--edge);background:var(--bg);
-  transition:transform .08s ease-out,border-bottom-width .08s ease-out;-webkit-tap-highlight-color:transparent;
+/* Home, "Sticker grid": a dark masthead (date stamp, Today's paper, one bead per daily, streak), a Paused ticket for a game you can resume,
+   sections of 3-across sticker tiles (Words, Numbers, Boards), round stickers for the games you can play any time, and a row of practice and learn chips. */
+:root{
+  --mast:#26313a; --mast-ink:#f4f1e8; --mast-soft:rgba(244,241,232,.72); --mast-ring:rgba(244,241,232,.38);
+  --hl-words:#f2d9a8; --hl-numbers:#d9e6a8; --hl-boards:#cfe0e6; --hl-play:#e6d3f0; --hl-learn:#f4cfd6;
+  --tile:#ffffff; --tile-edge:#d8d2c2; --stamp-bg:rgba(255,255,255,.9); --tick:#f7d64a; --tick-ink:#26313a;
 }
-.tile:active{transform:translateY(4px);border-bottom-width:2px}
-.tile:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
-.tile::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.10;
-  background-image:linear-gradient(rgba(255,255,255,.9) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.9) 1px,transparent 1px);background-size:16px 16px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --mast:#0a1b2c; --mast-ink:#e4edf6; --mast-soft:rgba(228,237,246,.72); --mast-ring:rgba(228,237,246,.34);
+  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-play:rgba(206,170,230,.32); --hl-learn:rgba(244,170,190,.28);
+  --tile:var(--key); --tile-edge:var(--key-edge); --stamp-bg:var(--key)}}
+:root[data-theme="dark"]{
+  --mast:#0a1b2c; --mast-ink:#e4edf6; --mast-soft:rgba(228,237,246,.72); --mast-ring:rgba(228,237,246,.34);
+  --hl-words:rgba(242,217,168,.3); --hl-numbers:rgba(217,230,168,.26); --hl-boards:rgba(180,215,230,.26); --hl-play:rgba(206,170,230,.32); --hl-learn:rgba(244,170,190,.28);
+  --tile:var(--key); --tile-edge:var(--key-edge); --stamp-bg:var(--key)}
+
+html,body{height:auto;min-height:100%}
+body{overflow-x:hidden}
 .t-five{--bg:var(--five);--edge:var(--five-edge)} .t-trail{--bg:var(--trail);--edge:var(--trail-edge)}
 .t-sudoku{--bg:var(--sudoku);--edge:var(--sudoku-edge)} .t-chess{--bg:var(--chess);--edge:var(--chess-edge)} .t-hang{--bg:var(--hang);--edge:var(--hang-edge)} .t-groups{--bg:var(--groups);--edge:var(--groups-edge)} .t-mini{--bg:var(--mini);--edge:var(--mini-edge)} .t-bramble{--bg:var(--bramble);--edge:var(--bramble-edge)} .t-cpz{--bg:var(--cpz);--edge:var(--cpz-edge)} .t-snake{--bg:var(--snake);--edge:var(--snake-edge)} .t-chowka{--bg:var(--chowka);--edge:var(--chowka-edge)} .t-trainer{--bg:var(--trainer);--edge:var(--trainer-edge)} .t-go{--bg:var(--go);--edge:var(--go-edge)} .t-gpz{--bg:var(--gpz);--edge:var(--gpz-edge)} .t-gtr{--bg:var(--gtr);--edge:var(--gtr-edge)} .t-hb{--bg:var(--hb);--edge:var(--hb-edge)} .t-harvest{--bg:var(--harvest);--edge:var(--harvest-edge)} .t-gauge{--bg:var(--gauge);--edge:var(--gauge-edge)} .t-rill{--bg:var(--rill);--edge:var(--rill-edge)}
-.tile h3{margin:0;font-family:var(--hand);font-weight:400;font-size:1.65rem;line-height:1;text-wrap:balance}
-.tile .status{margin:0;font-size:.86rem;line-height:1.35;color:var(--on-soft)}
-.tile .status b{color:var(--on);font-weight:600}
-.cta{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;padding:7px 16px;border-radius:999px;background:var(--on);color:var(--edge);font-weight:700;font-size:.88rem;white-space:nowrap}
-.cta.ghost{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px var(--on-line)}
-.prog{height:6px;border-radius:999px;background:var(--on-faint);overflow:hidden}
-.prog i{display:block;height:100%;background:var(--on);border-radius:999px}
+a{-webkit-tap-highlight-color:transparent}
+a:focus-visible,button:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 
-/* Today: tall tiles */
-.today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.today .span{grid-column:1/-1}
-.gr-cell{fill:var(--on-faint)} .gr-1{fill:#f3c867} .gr-2{fill:#a3d3ae} .gr-3{fill:#a9c4ec} .gr-4{fill:#f2a196}
-.daily{flex-direction:column;gap:10px;padding:14px 14px 16px}
-.daily .art{display:flex;justify-content:center;align-items:center;min-height:132px}
-.daily .art > svg{width:100%;max-width:150px;height:auto;display:block}
-.daily .meta{display:flex;flex-direction:column;gap:6px;position:relative;z-index:1}
-.done-badge{position:absolute;top:12px;right:12px;z-index:2;width:30px;height:30px;border-radius:50%;background:var(--on);display:flex;align-items:center;justify-content:center}
-.done-badge svg{width:18px;height:18px;fill:none;stroke:var(--edge);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* Masthead */
+.mast{position:relative;background:var(--mast);color:var(--mast-ink);border-radius:0 0 26px 26px;overflow:hidden;
+  padding:max(14px,env(safe-area-inset-top,0px)) 0 14px}
+.mast-in{position:relative;max-width:820px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:0}
+.sun{position:absolute;right:-10px;top:26px;width:112px;height:90px;pointer-events:none}
+.m-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.dstamp{display:inline-block;transform:rotate(-3deg);font-family:var(--mono);font-size:10px;font-weight:600;border:1.5px dashed var(--mast-ink);border-radius:5px;padding:2px 6px;white-space:nowrap;margin-left:2px}
+.m-r{display:flex;align-items:center;gap:7px}
+.m-r .pl-badge{padding:3px;max-width:none}
+.m-r .pl-badge span:not(.pl-av){display:none}
+@media (min-width:430px){.m-r .pl-badge{padding:3px 12px 3px 3px}.m-r .pl-badge span:not(.pl-av){display:inline;max-width:9em}}
+.m-info{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--mast-ring);background:transparent;color:var(--mast-ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.m-info svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.m-info:active{background:rgba(255,255,255,.12)}
+.m-title{font-family:var(--hand);font-weight:400;font-size:2.4rem;line-height:1;margin:8px 0 0;position:relative;z-index:1}
+.m-greet{margin:6px 0 0;font-size:.86rem;line-height:1.35;color:var(--mast-soft);max-width:calc(100% - 96px);position:relative;z-index:1}
+.m-greet b{color:var(--mast-ink);font-weight:600}
+.m-row{display:flex;align-items:center;gap:10px;margin-top:11px;position:relative;z-index:1}
+.beads{display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap}
+.bead{flex:none;width:15px;height:15px;border-radius:50%;background:var(--bg,transparent);box-shadow:inset 0 0 0 2px var(--mast-ring)}
+.bead.on{box-shadow:none}
+@media (min-width:390px){.beads{gap:5px}.bead{width:16px;height:16px}}
+.streak{display:flex;align-items:center;gap:5px;flex:none;padding:3px 9px 3px 7px;border-radius:999px;background:var(--mast-ink);color:var(--mast);font-family:var(--mono);font-weight:600;font-size:.9rem;font-variant-numeric:tabular-nums}
+.streak svg{width:17px;height:17px}
+.streak .fl{fill:var(--flame)} .streak .fl2{fill:#ffd27a}
+.streak.cold .fl{fill:#aab4bb} .streak.cold .fl2{fill:#e7ebee}
 
-/* Library: wide tiles */
-.library{display:grid;grid-template-columns:1fr;gap:12px}
-/* a tile with chips (Sudoku): the main area plays; chips under it open the other ways in (no nested links) */
-.chipped{flex-direction:column;align-items:stretch;gap:10px}
-.chipped:active{transform:none;border-bottom-width:6px}
-.tmain{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;border-radius:16px;-webkit-tap-highlight-color:transparent}
-.tmain:active{transform:translateY(2px)} .tmain:focus-visible{outline:3px solid var(--hit);outline-offset:3px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
-.chip{display:inline-flex;align-items:baseline;gap:6px;padding:7px 13px;border-radius:999px;color:var(--on);text-decoration:none;font-size:.86rem;
-  box-shadow:inset 0 0 0 2px var(--on-line);-webkit-tap-highlight-color:transparent;white-space:nowrap}
-.chip{max-width:100%}
-.chip b{font-weight:700} .chip span{color:var(--on-soft);font-family:var(--mono);font-size:.78rem;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.chip:active{background:var(--on-line)} .chip:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
-.wide{align-items:center;gap:14px;padding:12px 14px 12px 12px;min-height:118px}
-.wide .art{flex:none;width:96px;height:96px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
-.wide .art > svg{width:96px;height:96px;display:block}
-.wide .meta{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;position:relative;z-index:1}
+.hub{max-width:820px;margin:0 auto;padding:0 14px max(24px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:0;overflow-x:clip}
 
-@media (min-width:640px){
-  .library{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wide{flex-direction:column;align-items:stretch;padding:14px 14px 16px}
-  .wide .art{width:auto;height:120px} .wide .art > svg{width:120px;height:120px}
-  .tmain{flex-direction:column;align-items:stretch}
+/* Paused tickets */
+.tickets{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.ticket{display:flex;align-items:center;gap:12px;background:var(--bg);color:#fff;border-radius:16px;padding:10px 12px;border-bottom:4px solid var(--edge);text-decoration:none;transform:rotate(-1deg);min-width:0}
+.ticket:nth-child(2){transform:rotate(.8deg)}
+.ticket:active{transform:translateY(2px) rotate(-1deg);border-bottom-width:2px}
+.tk-play{flex:none;width:42px;height:42px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.tk-play svg{width:16px;height:16px;fill:var(--edge);margin-left:2px}
+.tk-t{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.tk-n{font-family:var(--hand);font-size:1.4rem;line-height:1.05;overflow-wrap:anywhere}
+.tk-s{font-size:.78rem;line-height:1.3;opacity:.92;overflow-wrap:anywhere}
+.tk-s b{font-weight:700}
+.tk-tag{flex:none;align-self:flex-start;background:var(--tick);color:var(--tick-ink);font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 7px;border-radius:4px;transform:rotate(4deg);letter-spacing:.03em}
+
+/* Sections */
+.sec{padding-top:18px;scroll-margin-top:10px}
+.sec-h{display:flex;align-items:baseline;gap:7px;margin:0 0 8px}
+.hl{font-family:var(--hand);font-weight:400;font-size:1.65rem;line-height:1;margin:0;padding:0 4px;background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 90%,transparent 90%)}
+.sec-n{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}}
+@media (max-width:359px){.grid{gap:7px}.hub{padding-left:12px;padding-right:12px}}
+
+/* Sticker tile */
+.gt{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;min-width:0;
+  background:var(--tile);color:var(--ink);text-decoration:none;border-radius:18px;padding:12px 4px 10px;
+  box-shadow:inset 0 0 0 1.5px var(--tile-edge),0 3px 0 var(--tile-edge);transition:transform .08s ease-out,box-shadow .08s ease-out}
+.gt:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px var(--tile-edge),0 0 0 var(--tile-edge)}
+.gi{width:56px;height:56px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);flex:none}
+.gi svg{width:34px;height:34px}
+.gt.done .gi{opacity:.5} .gt.soon{opacity:.6}
+.gn{font-family:var(--hand);font-size:1.2rem;line-height:1;margin-top:7px;max-width:100%;overflow-wrap:break-word}
+.gn.long{font-size:1.02rem;letter-spacing:-.01em}
+@media (max-width:359px){.gn.long{font-size:.9rem;letter-spacing:-.02em}.gt{padding-left:2px;padding-right:2px}}
+@media (min-width:360px){.gn.long{font-size:1.1rem}}
+.gs{font-size:.7rem;line-height:1.25;color:var(--muted);margin-top:2px;min-height:1.25em;max-width:100%;overflow-wrap:anywhere}
+.gs b{color:var(--ink);font-weight:600}
+.gb{display:block;width:70%;height:5px;margin-top:5px;border-radius:3px;background:var(--line);overflow:hidden;opacity:.9}
+.gb i{display:block;height:100%;background:var(--bg);border-radius:3px}
+.stamp{position:absolute;top:7px;right:3px;transform:rotate(-8deg);border:2px solid var(--stamp-c,var(--bg));color:var(--stamp-c,var(--bg));border-radius:6px;padding:1px 5px;
+  font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.05em;text-align:center;line-height:1.15;background:var(--stamp-bg);white-space:nowrap;max-width:94px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@supports (color:color-mix(in srgb,red,blue)){
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}}
+  :root[data-theme="dark"] .stamp{--stamp-c:color-mix(in srgb,var(--bg) 55%,#fff)}
 }
 
-/* art details */
-.a-cell{fill:var(--on-faint)}
-.cp-arrow{fill:none;stroke:#ffd27a;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:5 4}.cp-dot{fill:#ffd27a}
-.a-line{fill:none;stroke:var(--on);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.a-soft{fill:none;stroke:var(--on-line);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 3}
-.a-txt{font-family:var(--mono);font-weight:700;fill:var(--on);text-anchor:middle;text-transform:uppercase}
-.f-correct{fill:var(--on)} .f-present{fill:rgba(255,255,255,.55)} .f-absent{fill:rgba(0,0,0,.22)} .f-empty{fill:none;stroke:var(--on-line);stroke-width:1.6}
-.su-given{fill:var(--on)} .su-user{fill:rgba(255,255,255,.55)} .su-empty{fill:var(--on-faint)}
-.ch-l{fill:rgba(255,255,255,.88)} .ch-d{fill:rgba(255,255,255,.45)}
-.gt-dot{fill:#2f8a5b} .go-bd{fill:#e9dcb8} .go-ln{stroke:#5b4a2c;stroke-width:1.2} .go-b{fill:#1f2a33} .go-w{fill:#fbfbf6;stroke:#3a4650;stroke-width:1.2}
-.tr-path{fill:none;stroke:var(--trainer-edge);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 6}
-.tr-flag{fill:#f2a196;stroke:var(--trainer-edge);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.pc .pb{stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.pc.w .pb{fill:#fbfbf6;stroke:#1d262d} .pc.b .pb{fill:#27323b;stroke:#10171c}
-.pc .pl{fill:none;stroke-width:1.3} .pc.w .pl{stroke:#1d262d} .pc.b .pl{stroke:#e9eef2}
-.pc .px{fill:none;stroke-width:2.3} .pc.w .px{stroke:#1d262d} .pc.b .px{stroke:#27323b}
-.ck-x{fill:none;stroke:var(--on-line);stroke-width:2;stroke-linecap:round} .ck-p0{fill:var(--on);stroke:var(--chowka-edge);stroke-width:1.5} .ck-p1{fill:#ffd27a;stroke:var(--chowka-edge);stroke-width:1.5}
-.sn-body{fill:none;stroke:var(--on);stroke-width:7;stroke-linecap:round;stroke-linejoin:round} .sn-food{fill:#ffd27a}
-/* Tendril, Stelium, Clover: a big faint emblem in the corner, and themed boards */
-.wm{position:absolute;right:-16px;bottom:-20px;width:118px;height:118px;color:#fff;opacity:.14;transform:rotate(-14deg);pointer-events:none;z-index:0}
-.wm svg{width:100%;height:100%;display:block}
-.t-five .wm{right:-22px;bottom:-26px;transform:rotate(18deg)} .t-groups .wm{width:132px;height:132px;bottom:-30px}
-.daily .art{position:relative;z-index:1}
-.sf-c{fill:var(--on)} .sf-p{fill:rgba(255,255,255,.55)} .sf-a{fill:rgba(0,0,0,.22)} .sf-pip{fill:var(--on-faint)} .sf-pip.on{fill:var(--on)}
-.vn-ghost{fill:none;stroke:var(--on-line);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:2 5}
-.vn-stem{fill:none;stroke:#bfe6b4;stroke-width:4;stroke-linecap:round}
-.vn-leaf{fill:#bfe6b4}
-.br-sq{fill:var(--on-faint)} .br-t{fill:var(--on)} .br-l{font-family:var(--mono);font-weight:700;font-size:8px;text-anchor:middle;fill:var(--bramble-edge);text-transform:uppercase}
-.mn-blk{fill:rgba(0,0,0,.28)} .mn-sq{fill:var(--on-faint)} .mn-on{fill:var(--on)}
-.tr-tile{fill:var(--on-faint)} .tr-tile.on{fill:var(--on)} .tr-l{font-family:var(--mono);font-weight:700;font-size:12px;text-anchor:middle;fill:var(--on);text-transform:uppercase} .tr-l.on{fill:var(--trail-edge)}
+/* Play anytime */
+.stickers{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 0;margin-top:2px}
+.sk{flex:1 1 0;min-width:0;max-width:80px;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--ink);font-size:10.5px;font-weight:600;position:relative;white-space:nowrap}
+.sk i{width:42px;height:42px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.2);position:relative}
+.sk i svg{width:24px;height:24px}
+.sk:active i{transform:translateY(2px);box-shadow:none}
+.sk .pdot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--tick);border:2px solid var(--paper)}
 
-/* Numbers art */
-.nm-t{font-family:var(--mono);font-weight:700;fill:var(--on);text-anchor:middle}
-.nm-trk{fill:none;stroke:var(--on-faint);stroke-width:8;stroke-linecap:round} .nm-arc{fill:none;stroke:var(--on);stroke-width:8;stroke-linecap:round}
-.nm-dot{fill:var(--on-faint)} .nm-dot.on{fill:var(--on)} .nm-n{font-family:var(--mono);font-weight:700;text-anchor:middle;fill:var(--edge)}
-.nm-needle{stroke:var(--on);stroke-width:4;stroke-linecap:round} .nm-hub{fill:var(--on)}
+@media (max-width:359px){.sk{font-size:9.5px}.sk i{width:40px;height:40px}}
+/* Practice and learn chips */
+.learn{display:flex;flex-direction:column;gap:9px}
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lg-l{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);width:100%;text-transform:uppercase}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 11px 4px 5px;border-radius:999px;background:var(--tile);color:var(--ink);text-decoration:none;font-size:.82rem;font-weight:600;
+  box-shadow:inset 0 0 0 1.5px var(--tile-edge);max-width:100%;white-space:nowrap}
+.chip:active{background:var(--peer)}
+.chip .d{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bg)}
+.chip small{font-family:var(--mono);font-weight:500;font-size:.72rem;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis}
 
-/* entrance: one staggered moment */
-@media (prefers-reduced-motion:no-preference){
-  .tile{animation:rise .45s cubic-bezier(.2,.8,.2,1.15) both}
-  .today .tile:nth-child(2){animation-delay:.06s} .today .tile:nth-child(3){animation-delay:.1s} .today .tile:nth-child(4){animation-delay:.13s}
-  .library .tile:nth-child(1){animation-delay:.12s} .library .tile:nth-child(2){animation-delay:.17s} .library .tile:nth-child(3){animation-delay:.22s} .library .tile:nth-child(4){animation-delay:.27s} .library .tile:nth-child(5){animation-delay:.32s} .library .tile:nth-child(6){animation-delay:.37s}
-}
-@keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+/* About sheet */
+.sheet.ab .panel{max-width:560px}
+.ab-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.about{gap:14px}
+.ab-card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--key);border:1px solid var(--key-edge)}
+.ab-icon{width:64px;height:64px;border-radius:15px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.ab-name{font-family:var(--hand);font-weight:400;font-size:1.9rem;line-height:1;margin:0}
+.ab-ver{margin:4px 0 0!important;font-family:var(--mono);font-weight:600;font-size:.9rem;color:var(--muted)!important}
+.ab-ver b{color:var(--hit)}
+.ab-ver span{display:block;font-family:var(--ui);font-weight:500;font-size:.8rem;margin-top:2px}
+.panel .ab-desc{line-height:1.5;font-size:1rem;color:var(--ink)}
+.panel .ab-credit{line-height:1.5;font-size:.88rem}
+.ab-facts{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;color:var(--muted);line-height:1.45}
+.ab-facts b{color:var(--ink);font-weight:600}
+.about h3.sh{font-family:var(--hand);font-weight:400;font-size:1.5rem;margin:4px 0 -6px;line-height:1}
+.ab-log{display:flex;flex-direction:column;gap:10px}
+.ab-rel{border:1px solid var(--line);border-radius:14px;background:var(--key);padding:11px 14px}
+.ab-rel h3{margin:0 0 6px;font-family:var(--mono);font-size:.92rem;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.ab-rel h3 span{color:var(--muted);font-weight:500}
+.ab-rel ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.9rem;line-height:1.45;display:flex;flex-direction:column;gap:3px}
+.ab-more{align-self:flex-start}
 
-/* Install */
-.install{border-radius:18px;border:1.5px dashed var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+/* Footer: time played, About, install help */
+.bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:22px}
+.bottom .pt-pill{order:0}
+.ab-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px 5px 8px;border-radius:999px;background:var(--key);border:1px solid var(--key-edge);color:var(--ink);font-weight:600;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.ab-btn svg{width:17px;height:17px;fill:none;stroke:var(--hit);stroke-width:2.2;stroke-linecap:round}
+.install{border-radius:18px;border:1.5px dashed var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--paper);margin-top:14px}
 .install summary{cursor:pointer;font-family:var(--hand);font-size:1.4rem;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .install summary::-webkit-details-marker{display:none}
 .install summary::after{content:"+";font-family:var(--mono);font-size:1.2rem;color:var(--muted)}
-.install[open] summary::after{content:"−"}
+.install[open] summary::after{content:"\2212"}
 .install p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.45}
 .howto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}
 .howto section{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -204,207 +201,64 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
 .howto .mine{order:-1}
 #installBtn{align-self:flex-start}
 @media (max-width:420px){.howto{grid-template-columns:1fr}}
-.about{gap:14px}
-.ab-card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--key);border:1px solid var(--key-edge)}
-.ab-icon{width:64px;height:64px;border-radius:15px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.ab-name{font-family:var(--hand);font-weight:400;font-size:1.9rem;line-height:1;margin:0}
-.ab-ver{margin:4px 0 0;font-family:var(--mono);font-weight:600;font-size:.9rem;color:var(--muted)}
-.ab-ver b{color:var(--hit)}
-.ab-ver span{display:block;font-family:var(--ui);font-weight:500;font-size:.8rem;margin-top:2px}
-.ab-desc{margin:0;line-height:1.5;font-size:1rem}
-.ab-credit{margin:0;line-height:1.5;font-size:.88rem;color:var(--muted)}
-.ab-facts{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px;color:var(--muted);line-height:1.45}
-.ab-facts b{color:var(--ink);font-weight:600}
-.ab-log{display:flex;flex-direction:column;gap:10px}
-.ab-rel{border:1px solid var(--line);border-radius:14px;background:var(--key);padding:11px 14px}
-.ab-rel h3{margin:0 0 6px;font-family:var(--mono);font-size:.92rem;font-weight:600;display:flex;justify-content:space-between;gap:10px}
-.ab-rel h3 span{color:var(--muted);font-weight:500}
-.ab-rel ul{margin:0;padding-left:1.1em;color:var(--muted);font-size:.9rem;line-height:1.45;display:flex;flex-direction:column;gap:3px}
-.ab-more{align-self:flex-start}
-.foot{color:var(--muted);font-size:.8rem;text-align:center;margin:0}
+.foot{color:var(--muted);font-size:.8rem;text-align:center;margin:16px 0 0}
+
+@media (prefers-reduced-motion:no-preference){
+  .gt,.ticket,.sk{animation:pop .4s cubic-bezier(.2,.8,.2,1.15) both}
+  .grid .gt:nth-child(2){animation-delay:.04s} .grid .gt:nth-child(3){animation-delay:.07s} .grid .gt:nth-child(4){animation-delay:.1s} .grid .gt:nth-child(5){animation-delay:.12s}
+}
+@keyframes pop{from{transform:translateY(10px) scale(.97);opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
+<header class="mast">
+  <svg class="sun" viewBox="0 0 150 120" aria-hidden="true"><circle cx="90" cy="55" r="26" fill="#d38c1f"/><g stroke="#d38c1f" stroke-width="4" stroke-linecap="round"><path d="M90 14v10M90 86v10M49 55h10M121 55h10M61 26l7 7M112 77l7 7M61 84l7-7M112 33l7-7"/></g><path d="M78 58q12 10 24 0" stroke="#26313a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="82" cy="49" r="3" fill="#26313a"/><circle cx="98" cy="49" r="3" fill="#26313a"/></svg>
+  <div class="mast-in">
+    <div class="m-top">
+      <span class="dstamp" id="dstamp"></span>
+      <div class="m-r" id="mR">
+        <button class="m-info" id="aboutBtn" type="button" aria-haspopup="dialog" aria-label="About Paper Games and what's new"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+    </div>
+    <h1 class="m-title">Today's paper</h1>
+    <p class="m-greet" id="greet"></p>
+    <div class="m-row">
+      <div class="beads" id="beads" role="img"></div>
+      <div class="streak cold" id="streak" title="Days in a row you've finished a daily puzzle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M12 2c1 3.4 5.8 5.6 5.8 11.2A5.8 5.8 0 016.2 13.6c0-2.4 1.1-4 2.6-5.4c.2 1.6.9 2.8 2.1 3.4C11.2 8.2 10.4 5 12 2z"/><path class="fl2" d="M12 12.4c1.3 1.4 2.6 2.5 2.6 4.4a2.6 2.6 0 01-5.2 0c0-1.5.9-2.4 2.6-4.4z"/></svg>
+        <span id="streakN">0</span>
+      </div>
+    </div>
+  </div>
+</header>
+
 <main class="hub">
-  <header class="top">
-    <h1 class="brand">Paper Games</h1>
-    <div class="top-r" id="topR">
-    <div class="streak cold" id="streak" title="Days in a row you've finished a daily puzzle">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M12 2c1 3.4 5.8 5.6 5.8 11.2A5.8 5.8 0 016.2 13.6c0-2.4 1.1-4 2.6-5.4c.2 1.6.9 2.8 2.1 3.4C11.2 8.2 10.4 5 12 2z"/><path class="fl2" d="M12 12.4c1.3 1.4 2.6 2.5 2.6 4.4a2.6 2.6 0 01-5.2 0c0-1.5.9-2.4 2.6-4.4z"/></svg>
-      <span id="streakN">0</span>
-    </div>
-    </div>
-  </header>
-  <div class="greet-row"><p class="greet" id="greet"></p><div class="greet-r" id="greetR">
-    <button class="ab-btn" id="aboutBtn" type="button" aria-controls="p-about" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/></svg>About</button>
-  </div></div>
+  <div class="tickets" id="tickets" aria-label="Games you can pick up again" hidden></div>
 
-  <nav class="tabs" role="tablist" aria-label="Game groups">
-    <button type="button" role="tab" id="tab-more" aria-controls="p-more" data-tab="more">Casual<i class="tdot" hidden></i></button>
-    <button type="button" role="tab" id="tab-numbers" aria-controls="p-numbers" data-tab="numbers">Numbers<i class="tdot" hidden></i></button>
-    <button type="button" role="tab" id="tab-chess" aria-controls="p-chess" data-tab="chess">Chess<i class="tdot" hidden></i></button>
-    <button type="button" role="tab" id="tab-go" aria-controls="p-go" data-tab="go">Go<i class="tdot" hidden></i></button>
-  </nav>
+  <section class="sec" id="sec-words" aria-labelledby="h-words">
+    <div class="sec-h"><h2 class="hl" id="h-words" style="--hl:var(--hl-words)">Words</h2><span class="sec-n" id="n-words"></span></div>
+    <div class="grid" id="g-words"></div>
+  </section>
+  <section class="sec" id="sec-numbers" aria-labelledby="h-numbers">
+    <div class="sec-h"><h2 class="hl" id="h-numbers" style="--hl:var(--hl-numbers)">Numbers</h2><span class="sec-n" id="n-numbers"></span></div>
+    <div class="grid" id="g-numbers"></div>
+  </section>
+  <section class="sec" id="sec-boards" aria-labelledby="h-boards">
+    <div class="sec-h"><h2 class="hl" id="h-boards" style="--hl:var(--hl-boards)">Boards</h2><span class="sec-n" id="n-boards"></span></div>
+    <div class="grid" id="g-boards"></div>
+  </section>
+  <section class="sec" id="sec-play" aria-labelledby="h-play">
+    <div class="sec-h"><h2 class="hl" id="h-play" style="--hl:var(--hl-play)">Play anytime</h2></div>
+    <nav class="stickers" id="stickers" aria-label="Games to play any time"></nav>
+  </section>
+  <section class="sec" id="sec-learn" aria-labelledby="h-learn">
+    <div class="sec-h"><h2 class="hl" id="h-learn" style="--hl:var(--hl-learn)">Practice &amp; learn</h2></div>
+    <div class="learn" id="learn"></div>
+  </section>
 
-  <div class="panel-tab" id="p-more" role="tabpanel" aria-labelledby="tab-more">
-    <h2 class="sec">Today</h2>
-    <section class="today" aria-label="Today's word puzzles">
-      <a class="tile daily t-five" href="fiveletters.html" id="tFive">
-        <div class="art" id="artFive"></div>
-        <div class="meta"><h3>Stelium</h3><p class="status" id="sFive"></p><span class="cta" id="cFive">Play</span></div>
-      </a>
-      <a class="tile daily t-trail" href="trail.html" id="tTrail">
-        <div class="art" id="artTrail"></div>
-        <div class="meta"><h3>Tendril</h3><p class="status" id="sTrail"></p><div class="prog" id="bTrail" hidden><i></i></div><span class="cta" id="cTrail">Play</span></div>
-      </a>
-      <a class="tile wide t-groups span" href="groups.html?daily" id="tGroups">
-        <div class="art" id="artGroups"></div>
-        <div class="meta"><h3>Clover</h3><p class="status" id="sGroups"></p><span class="cta" id="cGroups">Play</span></div>
-      </a>
-      <a class="tile wide t-mini span" href="mini.html" id="tMini">
-        <div class="art" id="artMini"></div>
-        <div class="meta"><h3>Trellis</h3><p class="status" id="sMini"></p><div class="prog" id="bMini" hidden><i></i></div><span class="cta" id="cMini">Play</span></div>
-      </a>
-      <div class="tile wide t-bramble span chipped" id="tBramble">
-        <a class="tmain" href="bramble.html?daily" id="tBrambleMain">
-          <div class="art" id="artBramble"></div>
-          <div class="meta"><h3>Pebble</h3><p class="status" id="sBramble"></p><div class="prog" id="bBramble" hidden><i></i></div><span class="cta" id="cBramble">Play</span></div>
-        </a>
-        <nav class="chips" aria-label="More Pebble">
-          <a class="chip" href="bramble.html?match" id="tBrMatch"><b id="bBrMatch">Match</b><span id="sBrMatch">New</span></a>
-          <a class="chip" href="bramble.html?practice" id="tBrPractice"><b id="bBrPractice">Practice</b><span id="sBrPractice"></span></a>
-        </nav>
-      </div>
-    </section>
-    <h2 class="sec">Casual games</h2>
-    <section class="library" aria-label="Casual games">
-      <a class="tile wide t-chowka" href="chowka.html">
-        <div class="art" id="artChowka"></div>
-        <div class="meta"><h3>Chowka Bara</h3><p class="status" id="sChowka"></p><span class="cta" id="cChowka">Play</span></div>
-      </a>
-      <div class="tile wide t-sudoku chipped" id="tSudoku">
-        <a class="tmain" href="sudoku.html">
-          <div class="art" id="artSudoku"></div>
-          <div class="meta"><h3>Sudoku</h3><p class="status" id="sSudoku"></p><div class="prog" id="bSudoku" hidden><i></i></div><span class="cta" id="cSudoku">Play</span></div>
-        </a>
-        <nav class="chips" aria-label="More Sudoku">
-          <a class="chip" href="sudoku.html#learn" id="tLearn"><b>Learn</b><span id="sLearn"></span></a>
-          <a class="chip" href="sudoku.html#train" id="tTrain"><b>Train</b><span id="sTrain"></span></a>
-          <a class="chip" href="sudoku.html#new" id="tSuNew"><b>New puzzle</b></a>
-        </nav>
-      </div>
-      <a class="tile wide t-hang" href="hangman.html">
-        <div class="art" id="artHang"></div>
-        <div class="meta"><h3>Hangman</h3><p class="status" id="sHang"></p><span class="cta" id="cHang">Play</span></div>
-      </a>
-      <a class="tile wide t-snake" href="snake.html">
-        <div class="art" id="artSnake"></div>
-        <div class="meta"><h3>Snake</h3><p class="status" id="sSnake"></p><span class="cta" id="cSnake">Play</span></div>
-      </a>
-    </section>
+  <div class="bottom" id="bottom">
+    <button class="ab-btn" id="aboutBtn2" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".9" fill="currentColor" stroke="none"/></svg>About &amp; what's new</button>
   </div>
-
-  <div class="panel-tab" id="p-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden>
-    <p class="nb-greet" id="nbGreet"></p>
-    <h2 class="sec">Today</h2>
-    <section class="today" aria-label="Today's maths puzzles">
-      <a class="tile daily t-hb" href="hummingbird.html?daily" id="tHb">
-        <div class="art" id="artHb"></div>
-        <div class="meta"><h3>Hummingbird</h3><p class="status" id="sHb"></p><span class="cta" id="cHb">Play</span></div>
-      </a>
-      <a class="tile daily t-harvest" href="harvest.html?daily" id="tHv">
-        <div class="art" id="artHv"></div>
-        <div class="meta"><h3>Harvest</h3><p class="status" id="sHv"></p><span class="cta" id="cHv">Play</span></div>
-      </a>
-      <a class="tile daily t-gauge" href="gauge.html?daily" id="tGa">
-        <div class="art" id="artGa"></div>
-        <div class="meta"><h3>Gauge</h3><p class="status" id="sGa"></p><span class="cta" id="cGa">Play</span></div>
-      </a>
-      <a class="tile daily t-rill" href="rill.html?daily" id="tRi">
-        <div class="art" id="artRi"></div>
-        <div class="meta"><h3>Rill</h3><p class="status" id="sRi"></p><span class="cta" id="cRi">Play</span></div>
-      </a>
-    </section>
-    <h2 class="sec">Practice</h2>
-    <section class="library" aria-label="Maths practice">
-      <a class="tile wide t-hb" href="hummingbird.html?practice" id="tPHb">
-        <div class="art" id="artPHb"></div>
-        <div class="meta"><h3>Hummingbird</h3><p class="status" id="sPHb"></p><span class="cta" id="cPHb">Practice</span></div>
-      </a>
-      <a class="tile wide t-harvest" href="harvest.html?practice" id="tPHv">
-        <div class="art" id="artPHv"></div>
-        <div class="meta"><h3>Harvest</h3><p class="status" id="sPHv"></p><span class="cta" id="cPHv">Practice</span></div>
-      </a>
-      <a class="tile wide t-gauge" href="gauge.html?practice" id="tPGa">
-        <div class="art" id="artPGa"></div>
-        <div class="meta"><h3>Gauge</h3><p class="status" id="sPGa"></p><span class="cta" id="cPGa">Practice</span></div>
-      </a>
-      <a class="tile wide t-rill" href="rill.html?practice" id="tPRi">
-        <div class="art" id="artPRi"></div>
-        <div class="meta"><h3>Rill</h3><p class="status" id="sPRi"></p><span class="cta" id="cPRi">Practice</span></div>
-      </a>
-    </section>
-  </div>
-
-  <div class="panel-tab" id="p-chess" role="tabpanel" aria-labelledby="tab-chess" hidden>
-    <h2 class="sec">Today</h2>
-    <section class="today" aria-label="Today's chess puzzle">
-      <a class="tile wide t-cpz span" href="chess-puzzles.html?daily" id="tDaily">
-        <div class="art" id="artDaily"></div>
-        <div class="meta"><h3>Chess Puzzles</h3><p class="status" id="sDaily"></p><span class="cta" id="cDaily">Solve</span></div>
-      </a>
-    </section>
-    <h2 class="sec">Chess games</h2>
-    <section class="library" aria-label="Chess games">
-      <a class="tile wide t-chess" href="chess.html">
-        <div class="art" id="artChess"></div>
-        <div class="meta"><h3>Chess</h3><p class="status" id="sChess"></p><span class="cta" id="cChess">Play</span></div>
-      </a>
-      <a class="tile wide t-trainer" href="chess-trainer.html">
-        <div class="art" id="artTrainer"></div>
-        <div class="meta"><h3>Chess Trainer</h3><p class="status" id="sTrainer"></p><div class="prog" id="bTrainer" hidden><i></i></div><span class="cta" id="cTrainer">Train</span></div>
-      </a>
-    </section>
-  </div>
-
-  <div class="panel-tab" id="p-go" role="tabpanel" aria-labelledby="tab-go" hidden>
-    <h2 class="sec">Today</h2>
-    <section class="today" aria-label="Today's Go problem">
-      <a class="tile wide t-gpz span" href="go-problems.html?daily" id="tGpz">
-        <div class="art" id="artGpz"></div>
-        <div class="meta"><h3>Go Problems</h3><p class="status" id="sGpz"></p><span class="cta" id="cGpz">Solve</span></div>
-      </a>
-    </section>
-    <h2 class="sec">Go games</h2>
-    <section class="library" aria-label="Go games">
-      <a class="tile wide t-go" href="go.html">
-        <div class="art" id="artGo"></div>
-        <div class="meta"><h3>Go</h3><p class="status" id="sGo"></p><span class="cta" id="cGo">Play</span></div>
-      </a>
-      <a class="tile wide t-gtr" href="go-trainer.html">
-        <div class="art" id="artGtr"></div>
-        <div class="meta"><h3>Go Trainer</h3><p class="status" id="sGtr"></p><div class="prog" id="bGtr" hidden><i></i></div><span class="cta" id="cGtr">Learn</span></div>
-      </a>
-    </section>
-  </div>
-
-  <div class="panel-tab about" id="p-about" role="region" aria-label="About Paper Games" hidden>
-    <section class="ab-card">
-      <img class="ab-icon" src="icon-192.png" alt="" width="64" height="64">
-      <div><h2 class="ab-name">Paper Games</h2><p class="ab-ver" id="abVer"></p></div>
-    </section>
-    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Pebble, a word-tile board game), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
-    <ul class="ab-facts">
-      <li><b>Works offline</b> once it has been opened, and installs to your home screen like an app.</li>
-      <li><b>Up to 5 players</b> on one device, each with their own colour, saved games, stats and time played.</li>
-      <li><b>Private:</b> no account and no ads. Your progress stays on this device and is never sent anywhere.</li>
-    </ul>
-    <h2 class="sec">Word lists</h2>
-    <p class="ab-credit">Tendril and Pebble word frequencies: wordfreq by Robyn Speer (CC BY-SA 4.0). Word lists: SCOWL by Kevin Atkinson.</p>
-    <h2 class="sec">What's new</h2>
-    <div class="ab-log" id="abLog"></div>
-  </div>
-
   <details class="install" id="install">
     <summary>Install on your phone</summary>
     <p>Add Paper Games to your home screen and it opens full-screen like an app. After the first visit every game works offline.</p>
@@ -431,535 +285,398 @@ h2.sec{font-family:var(--hand);font-weight:400;font-size:1.65rem;margin:4px 0 -6
   <p class="foot">Your progress and stats stay on this device.</p>
 </main>
 
+<div class="sheet ab" id="aboutSheet" hidden>
+  <div class="panel about" role="dialog" aria-modal="true" aria-labelledby="abTitle" tabindex="-1">
+    <div class="ab-top"><h2 id="abTitle">About</h2><button class="btn small" id="abClose" type="button">Close</button></div>
+    <section class="ab-card">
+      <img class="ab-icon" src="icon-192.png" alt="" width="64" height="64">
+      <div><h2 class="ab-name">Paper Games</h2><p class="ab-ver" id="abVer"></p></div>
+    </section>
+    <p class="ab-desc">A collection of pencil-and-paper games on graph paper. Daily word puzzles (Stelium, Tendril, Clover, the Trellis mini crossword and Pebble, a word-tile board game), four daily maths games (Hummingbird, Harvest, Gauge and Rill), Sudoku, Hangman, Snake and Chowka Bara. Chess and Go to play against the computer or a friend, with daily puzzles and step-by-step trainers.</p>
+    <ul class="ab-facts">
+      <li><b>Works offline</b> once it has been opened, and installs to your home screen like an app.</li>
+      <li><b>Up to 5 players</b> on one device, each with their own colour, saved games, stats and time played.</li>
+      <li><b>Private:</b> no account and no ads. Your progress stays on this device and is never sent anywhere.</li>
+    </ul>
+    <h3 class="sh">Word lists</h3>
+    <p class="ab-credit">Tendril and Pebble word frequencies: wordfreq by Robyn Speer (CC BY-SA 4.0). Word lists: SCOWL by Kevin Atkinson.</p>
+    <h3 class="sh">What's new</h3>
+    <div class="ab-log" id="abLog"></div>
+  </div>
+</div>
+
 <script src="version.js"></script>
-<script src="trail-daily.js"></script>
 <script src="chess-core.js"></script>
-<script src="chess-pieces.js"></script>
 <script src="go-core.js"></script>
 <script src="go-problems-data.js"></script>
 <script src="go-daily.js"></script>
 <script src="chess-puzzles.js"></script>
 <script src="chess-daily.js"></script>
-<script src="groups-bank.js"></script>
-<script src="groups-core.js"></script>
-<script src="chowka-core.js"></script>
-<script src="emblems.js"></script>
 <script src="mini-data.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const get = (k, d) => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } };
 const fmt = ms => { const s = Math.floor(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const plain = h => String(h).replace(/<br\s*\/?>/g, ', ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const today = new Date(), midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 const dayFrom = (y, m, d) => Math.round((midnight - new Date(y, m, d)) / 864e5);
 const miniDay = dayFrom(2026, 9, 24), fiveDay = dayFrom(2026, 9, 14), trailDay = dayFrom(2026, 9, 16), chessDay = dayFrom(2026, 9, 17), groupsDay = dayFrom(2026, 9, 16), brambleDay = dayFrom(2026, 10, 27);
-const svg = (vb, body) => `<svg viewBox="${vb}" aria-hidden="true">${body}</svg>`;
-const setBar = (id, frac) => { const b = $(id); b.hidden = false; b.firstElementChild.style.width = Math.round(100 * Math.min(1, frac)) + '%'; };
-const badge = el => el.insertAdjacentHTML('afterbegin', '<span class="done-badge" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>');
+const numDay = dayFrom(2026, 11, 18), numNo = Math.max(1, numDay + 1), numOn = numDay >= 0; // the maths dailies: No. 1 = 18 Dec 2026
+const s1 = (n, w) => n === 1 ? w : w + 's';
 
-// the three nature-named games get their emblem as a big faint mark in the tile's corner
-[['tFive', 'starfish'], ['tTrail', 'tendril'], ['tGroups', 'clover']].forEach(([id, n]) => $(id).insertAdjacentHTML('beforeend', `<span class="wm">${Emblems.icon(n)}</span>`));
+// ---- icons (30 x 30, white on the game's colour; the accent colours follow the game's theme colours) ----
+const ICON = {
+  five: '<g font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="11" text-anchor="middle"><rect x="1" y="8" width="13" height="13" rx="3" fill="#fff"/><text x="7.5" y="18" style="fill:var(--bg)">S</text><rect x="16" y="8" width="13" height="13" rx="3" fill="#ffe6b8"/><text x="22.5" y="18" style="fill:var(--edge)">T</text></g>',
+  groups: '<g fill="#fff"><circle cx="10" cy="10" r="6"/><circle cx="20" cy="10" r="6"/><circle cx="10" cy="20" r="6"/><circle cx="20" cy="20" r="6"/></g><circle cx="15" cy="15" r="3" style="fill:var(--bg)"/>',
+  trail: '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M5 26C8 16 14 18 15 11s7-8 10-7"/><path d="M12 17c-3-1-5-4-4-7M19 9c2 2 5 2 7 0"/></g>',
+  mini: '<g fill="#fff"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="11.5" y="3" width="7" height="7" rx="1.5"/><rect x="20" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="11.5" width="7" height="7" rx="1.5"/><rect x="20" y="11.5" width="7" height="7" rx="1.5"/><rect x="3" y="20" width="7" height="7" rx="1.5"/><rect x="11.5" y="20" width="7" height="7" rx="1.5"/><rect x="20" y="20" width="7" height="7" rx="1.5"/></g><rect x="11.5" y="11.5" width="7" height="7" rx="1.5" style="fill:var(--edge)"/>',
+  bramble: '<g font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="10" text-anchor="middle"><rect x="2" y="9" width="12" height="12" rx="3" fill="#fff"/><text x="8" y="18.5" style="fill:var(--bg)">P</text><rect x="16" y="9" width="12" height="12" rx="3" fill="#f4c9d7"/><text x="22" y="18.5" style="fill:var(--edge)">E</text></g>',
+  harvest: '<g fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M15 28V8" fill="none"/><path d="M15 10c-4-1-5-4-5-6 3 0 5 2 5 6zM15 10c4-1 5-4 5-6-3 0-5 2-5 6zM15 17c-4-1-5-4-5-6 3 0 5 2 5 6zM15 17c4-1 5-4 5-6-3 0-5 2-5 6z"/></g>',
+  hb: '<path d="M5 17c4-1 7-4 9-8 1 4 4 6 9 6-3 3-7 5-12 5l-6 5 2-6z" fill="#fff"/><path d="M23 15l6-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="14" r="1.3" style="fill:var(--bg)"/>',
+  gauge: '<g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M4 22a11 11 0 0 1 22 0"/><path d="M15 22l6-8"/></g><circle cx="15" cy="22" r="2" fill="#fff"/>',
+  rill: '<rect x="3" y="3" width="11" height="11" rx="2" style="fill:var(--edge)"/><path d="M3 3l11 11" stroke="#fff" stroke-width="1.5"/><g fill="#fff"><rect x="16" y="3" width="11" height="11" rx="2"/><rect x="3" y="16" width="11" height="11" rx="2"/><rect x="16" y="16" width="11" height="11" rx="2"/></g><g font-family="Inter,system-ui,sans-serif" font-size="8" font-weight="800" text-anchor="middle" style="fill:var(--bg)"><text x="21.5" y="12">4</text><text x="8.5" y="25">3</text></g>',
+  cpz: '<path d="M8 27h14v-3H8zM10 24l1-7-3-2 2-5c3-4 8-4 10 1l2 5-5-1 1 9z" fill="#fff"/>',
+  gpz: '<g stroke="#e9dcae" stroke-width="1"><path d="M3 8h24M3 15h24M3 22h24M8 3v24M15 3v24M22 3v24"/></g><circle cx="15" cy="15" r="4" fill="#1d1d1d"/><circle cx="22" cy="15" r="4" fill="#fff"/><circle cx="15" cy="8" r="4" fill="#fff"/>',
+  go: '<circle cx="10" cy="15" r="6.5" fill="#1d1d1d"/><circle cx="20" cy="15" r="6.5" fill="#fff"/>',
+  sudoku: '<g stroke="#fff" stroke-width="1.5" fill="none"><rect x="4" y="4" width="22" height="22" rx="2"/><path d="M11.3 4v22M18.6 4v22M4 11.3h22M4 18.6h22"/></g><text x="15" y="18" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="7" font-weight="800" fill="#fff">5</text>',
+  chowka: '<g fill="#fff"><ellipse cx="10" cy="15" rx="4" ry="6"/><ellipse cx="20" cy="15" rx="4" ry="6"/></g><circle cx="10" cy="15" r="1.4" style="fill:var(--bg)"/>',
+  hang: '<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 26h12M9 26V4h9v4"/><circle cx="18" cy="11" r="3"/><path d="M18 14v5M15 16h6"/></g>',
+  snake: '<path d="M5 22h9V9h11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+ICON.chess = ICON.cpz;
+const icon = k => `<svg viewBox="0 0 30 30" aria-hidden="true">${ICON[k]}</svg>`;
 
-// ---- Stelium: today's guesses as a starfish, colours only (no spoilers) ----
-let fiveDone = false;
+// ---- every daily becomes one record: { k (icon and colour), sec, name, href, st: new|prog|done|soon, sub, frac, stamp } ----
+const D = [];
+const add = o => { D.push(Object.assign({ st: 'new', sub: '', frac: null, stamp: '' }, o)); return o; };
+
+// Stelium (five-daily: day, guesses[], answer, done, won)
 (function(){
-  const d = get('five-daily', null), playing = d && d.day === fiveDay;
-  const score = (g, a) => { const r = Array(5).fill('absent'), left = {};
-    for (let i = 0; i < 5; i++){ if (g[i] === a[i]) r[i] = 'correct'; else left[a[i]] = (left[a[i]] || 0) + 1; }
-    for (let i = 0; i < 5; i++) if (r[i] !== 'correct' && left[g[i]] > 0){ r[i] = 'present'; left[g[i]]--; } return r; };
-  // a starfish, one arm per letter, coloured by the best that letter has done today (colours only, no letters)
-  const rank = { absent: 1, present: 2, correct: 3 }, best = [0, 0, 0, 0, 0], used = playing ? d.guesses.length : 0;
-  if (playing) d.guesses.forEach(g => score(g, d.answer).forEach((x, i) => { best[i] = Math.max(best[i], rank[x]); }));
-  const star = Emblems.starfish(best.map(b => [null, 'sf-a', 'sf-p', 'sf-c'][b]), { line: 'rgba(255,255,255,.6)', dots: 'rgba(0,0,0,.13)' });
-  let pips = '';
-  for (let i = 0; i < 6; i++) pips += `<circle cx="${23 + i * 12}" cy="112" r="3.6" class="sf-pip${i < used ? ' on' : ''}"/>`;
-  $('artFive').innerHTML = svg('0 0 100 118', star.replace('<svg', '<svg width="100" height="100"') + pips);
-  const st = get('five-stats', {}).daily;
-  if (playing && d.done){
-    fiveDone = true; badge($('tFive'));
-    $('sFive').innerHTML = d.won ? `No. ${fiveDay + 1} solved in <b>${d.guesses.length}</b>` : `No. ${fiveDay + 1}: not this time`;
-    $('cFive').textContent = 'See stats'; $('cFive').classList.add('ghost');
-  } else if (playing && d.guesses.length){
-    $('sFive').innerHTML = `No. ${fiveDay + 1}, <b>${6 - d.guesses.length}</b> guess${6 - d.guesses.length > 1 ? 'es' : ''} left`;
-    $('cFive').textContent = 'Continue';
-  } else $('sFive').innerHTML = `No. ${fiveDay + 1} is ready`;
+  const d = get('five-daily', null), playing = d && d.day === fiveDay, n = playing && d.guesses ? d.guesses.length : 0;
+  const o = { k: 'five', sec: 'words', name: 'Stelium', href: 'fiveletters.html', sub: '5-letter word' };
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? `${n}/6` : 'X/6'; o.res = d.won ? `solved in ${n}` : 'not this time'; }
+  else if (playing && n){ o.st = 'prog'; o.sub = `<b>${n}</b> of 6 guesses`; o.frac = n / 6; }
+  add(o);
 })();
 
-// ---- Tendril: today's grid, letters only, and a vine that grows with your progress ----
-let trailDone = false;
+// Clover (groups-progress 'd<day><level initial>', groups-level; three levels, one solved keeps the streak going)
 (function(){
-  const grids = (window.TRAIL_DAILY || '').match(/.{16}/g) || [], grid = grids.length ? grids[((trailDay % grids.length) + grids.length) % grids.length] : '';
-  // Small (trail-daily) and Big (trail-daily-big) are separate games; the day counts as done once either is finished
-  const sm = get('trail-daily', null), bg = get('trail-daily-big', null);
-  const ds = sm && sm.day === trailDay ? sm : null, db = bg && bg.day === trailDay ? bg : null;
-  const frac1 = d => !d ? 0 : d.done ? 1 : d.total ? (d.found || []).length / d.total : 0;
-  const playing = !!ds, d = ds || {};
-  // today's letters, with a vine climbing up the side of the grid that grows as you find the words
-  let body = '';
-  for (let i = 0; i < 16; i++){
-    const x = (i % 4) * 33 + 40, y = Math.floor(i / 4) * 33 + 16, done = playing && d.done;
-    body += `<rect x="${x}" y="${y}" width="29" height="29" rx="6" class="tr-tile${done ? ' on' : ''}"/><text x="${x + 14.5}" y="${y + 19.5}" class="tr-l${done ? ' on' : ''}" style="font-size:14px">${grid[i] || ''}</text>`;
-  }
-  const frac = (frac1(ds) + frac1(db)) / 2; // the vine grows with both of today's grids
-  const VINE = 'M12 160C6 132 26 114 18 88C12 66 10 40 24 22C36 6 58 4 60 14C62 22 52 26 48 20';
-  const LEAVES = [[.18, 'M15 128C4 126 0 116 2 108C12 110 17 118 15 128Z'], [.42, 'M17 82C24 74 34 72 38 76C34 84 25 87 17 82Z'], [.66, 'M15 40C5 36 3 26 6 19C14 23 18 31 15 40Z']];
-  body += `<path d="${VINE}" class="vn-ghost"/>` + (frac > 0 ? `<path d="${VINE}" pathLength="1" class="vn-stem" style="stroke-dasharray:${frac.toFixed(3)} 2"/>` : '')
-    + LEAVES.filter(([at]) => frac >= at).map(([, dd]) => `<path d="${dd}" class="vn-leaf"/>`).join('');
-  $('artTrail').innerHTML = svg('0 0 172 164', body);
-  const part = (name, x) => x && x.done ? `${name}&nbsp;done` : x && x.found && x.found.length ? `${name}&nbsp;<b>${x.found.length}</b>${x.total ? `/${x.total}` : ''}` : `${name}&nbsp;to&nbsp;go`;
-  const any = [ds, db].some(x => x && x.found && x.found.length);
-  trailDone = !!((ds && ds.done) || (db && db.done));
-  if (trailDone) badge($('tTrail'));
-  if (!any && !trailDone) $('sTrail').innerHTML = `No. ${trailDay + 1}: Small and Big are ready`;
-  else { $('sTrail').innerHTML = `${part('Small', ds)} · ${part('Big', db)}`; if (frac > 0) setBar('bTrail', frac); }
-  if (ds && ds.done && db && db.done){ $('cTrail').textContent = 'See stats'; $('cTrail').classList.add('ghost'); }
-  else if (any || trailDone) $('cTrail').textContent = 'Continue';
-})();
-
-// ---- Chess Puzzles: today's daily position (the starting position gives nothing away) ----
-let chessDone = false;
-(function(){
-  const C = window.Chess, P = window.ChessPieces, info = window.ChessDaily && ChessDaily.puzzleFor(chessDay);
-  const row = info && (window.CHESS_PUZZLES || [])[info.index];
-  if (!row){ $('tDaily').hidden = true; chessDone = true; return; }
-  const pos = new C.Position(row[0]), flip = pos.turn === 1;
-  let body = '';
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++){
-    const x = c * 12.5, y = r * 12.5, rank = flip ? r : 7 - r, file = flip ? 7 - c : c, s = rank * 16 + file;
-    body += `<rect x="${x}" y="${y}" width="12.5" height="12.5" class="${(rank + file) % 2 ? 'ch-l' : 'ch-d'}"/>`;
-    const p = pos.b[s];
-    if (p) body += P.pieceSVG(' pnbrqk'[p & 7], p >> 3 ? 'b' : 'w').replace('<svg ', `<svg x="${x}" y="${y}" width="12.5" height="12.5" `);
-  }
-  $('artDaily').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="dcb"><rect width="100" height="100" rx="6"/></clipPath><g clip-path="url(#dcb)">${body}</g></svg>`;
-  const goal = row[3].startsWith('mateIn') ? 'mate in ' + row[3][6] : 'win material';
-  const side = pos.turn ? 'Black' : 'White', d = get('cpz-daily', null), playing = d && d.day === chessDay;
-  if (playing && d.done){
-    chessDone = true; badge($('tDaily'));
-    $('sDaily').innerHTML = d.won ? `No. ${chessDay + 1} solved${d.mistakes ? `, <b>${d.mistakes}</b> wrong move${d.mistakes > 1 ? 's' : ''}` : ' <b>first try</b>'}` : `No. ${chessDay + 1}: not today`;
-    $('cDaily').textContent = 'See stats'; $('cDaily').classList.add('ghost');
-  } else if (playing && (d.mistakes || d.hinted)){
-    $('sDaily').innerHTML = `${side} to ${goal}, <b>${3 - d.mistakes}</b> tr${3 - d.mistakes === 1 ? 'y' : 'ies'} left`;
-    $('cDaily').textContent = 'Continue';
-  } else $('sDaily').innerHTML = `Daily No. ${chessDay + 1}: ${side} to ${goal}`;
-  const st = get('cpz-state', null);
-  if (st && st.games) $('sDaily').innerHTML += `<br>Practice rating <b>${Math.round(st.rating)}</b>`;
-})();
-
-// ---- Clover: today's three dailies; the clover shows your usual level ----
-let groupsDone = false;
-(function(){
-  const prog = get('groups-progress', {}), names = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const prog = get('groups-progress', {}) || {}, names = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
   let lv = get('groups-level', 'medium'); if (!names[lv]) lv = 'medium';
-  const at = l => prog['d' + groupsDay + l[0]];
-  const g = at(lv);
-  const rows = g ? g.solved.slice() : [];
-  if (g && g.done && !g.won) [0, 1, 2, 3].forEach(x => { if (!rows.includes(x)) rows.push(x); });
-  // a clover that gains a leaf, in the group's colour, for each group found at your usual level
-  $('artGroups').innerHTML = Emblems.clover([0, 1, 2, 3].map(k => rows[k] != null ? 'gr-' + (rows[k] + 1) : null), { line: 'rgba(255,255,255,.6)', stem: 'rgba(255,255,255,.75)', vein: 'rgba(0,0,0,.18)' });
-  $('tGroups').href = 'groups.html?daily&level=' + lv;
+  const at = l => prog['d' + groupsDay + l[0]], g = at(lv);
   const done = Object.keys(names).filter(l => at(l) && at(l).done), won = done.filter(l => at(l).won);
-  groupsDone = won.length > 0 || done.length === 3; // one solved daily keeps the streak going
-  if (groupsDone) badge($('tGroups'));
-  const mark = l => { const x = at(l); return x && x.done ? (x.won ? ' ✓' : ' ✗') : x && x.guesses && x.guesses.length ? ' …' : ''; };
-  if (!done.length && !(g && g.guesses && g.guesses.length)) $('sGroups').innerHTML = `No. ${groupsDay + 1}: Easy, Medium and Hard puzzles`;
-  else $('sGroups').innerHTML = `No. ${groupsDay + 1}: ` + Object.keys(names).map(l => `${l === lv ? '<b>' : ''}${names[l]}${mark(l)}${l === lv ? '</b>' : ''}`).join(' · ');
-  if (g && g.done){ const next = Object.keys(names).find(l => !(at(l) && at(l).done)); if (next){ $('tGroups').href = 'groups.html?daily&level=' + next; $('cGroups').textContent = `Play ${names[next]}`; } else { $('cGroups').textContent = 'See stats'; $('cGroups').classList.add('ghost'); } }
-  else if (g && g.guesses && g.guesses.length) $('cGroups').textContent = 'Continue';
+  const started = !!(g && g.guesses && g.guesses.length);
+  const o = { k: 'groups', sec: 'words', name: 'Clover', href: 'groups.html?daily&level=' + lv, sub: 'Easy, Medium, Hard' };
+  if (won.length > 0 || done.length === 3){
+    o.st = 'done'; o.stamp = `${won.length}/3`; o.res = `${won.length} of 3 levels solved`;
+    const next = Object.keys(names).find(l => !(at(l) && at(l).done));
+    if (next){ o.href = 'groups.html?daily&level=' + next; o.sub = `Next: <b>${names[next]}</b>`; }
+  } else if (done.length || started){ o.st = 'prog'; o.sub = done.length ? `<b>${done.length}</b> of 3 levels` : `${names[lv]} under way`; o.frac = done.length / 3 || .08; }
+  if (g && g.done && o.st !== 'done'){ const next = Object.keys(names).find(l => !(at(l) && at(l).done)); if (next) o.href = 'groups.html?daily&level=' + next; }
+  add(o);
 })();
 
-// ---- Trellis: today's grid shape, squares filling in as you solve (no letters) ----
-let miniDone = false;
+// Tendril (trail-daily Small and trail-daily-big Big: day, found[], total, done; done once either is finished)
 (function(){
-  const D = window.MINI_DATA, list = D ? D.grids : [];
-  if (!list.length){ $('tMini').hidden = true; miniDone = true; return; }
+  const ds0 = get('trail-daily', null), db0 = get('trail-daily-big', null);
+  const ds = ds0 && ds0.day === trailDay ? ds0 : null, db = db0 && db0.day === trailDay ? db0 : null;
+  const frac1 = d => !d ? 0 : d.done ? 1 : d.total ? (d.found || []).length / d.total : 0;
+  const part = (nm, x) => x && x.done ? `${nm} done` : x && x.found && x.found.length ? `${nm} <b>${x.found.length}</b>${x.total ? '/' + x.total : ''}` : '';
+  const any = [ds, db].some(x => x && x.found && x.found.length), frac = (frac1(ds) + frac1(db)) / 2;
+  const o = { k: 'trail', sec: 'words', name: 'Tendril', href: 'trail.html', sub: 'Small and Big' };
+  if ((ds && ds.done) || (db && db.done)){
+    o.st = 'done'; const both = ds && ds.done && db && db.done;
+    o.stamp = both ? 'Both' : ds && ds.done ? 'Small' : 'Big'; o.res = both ? 'Small and Big done' : (ds && ds.done ? 'Small done' : 'Big done');
+    o.sub = both ? '' : ds && ds.done ? 'Big to go' : 'Small to go';
+  } else if (any){ o.st = 'prog'; o.sub = [part('Small', ds), part('Big', db)].filter(Boolean).join('<br>'); o.frac = frac; }
+  add(o);
+})();
+
+// Trellis (mini-progress 'd<day>': fill[], done, won, elapsed s, checks, reveals)
+(function(){
+  const M = window.MINI_DATA, list = M ? M.grids : [];
+  if (!list.length) return;
   const g = list[((miniDay % list.length) + list.length) % list.length].replace(/\|/g, '');
   const p = (get('mini-progress', {}) || {})['d' + miniDay], fill = p && p.fill || [];
-  let body = '';
-  for (let i = 0; i < 25; i++){
-    const x = (i % 5) * 19.6 + 1, y = Math.floor(i / 5) * 19.6 + 1;
-    body += `<rect x="${x}" y="${y}" width="18" height="18" rx="3" class="${g[i] === '#' ? 'mn-blk' : fill[i] ? 'mn-on' : 'mn-sq'}"/>`;
-  }
-  $('artMini').innerHTML = svg('0 0 100 100', body);
   const open = g.split('').filter(c => c !== '#').length, filled = fill.filter(Boolean).length;
-  if (p && p.done){
-    miniDone = true; if (p.won) badge($('tMini'));
-    $('sMini').innerHTML = p.won ? `No. ${miniDay + 1} solved in <b>${fmt((p.elapsed || 0) * 1000)}</b>${p.checks || p.reveals ? '' : ', clean'}` : `No. ${miniDay + 1}: revealed`;
-    $('cMini').textContent = 'See stats'; $('cMini').classList.add('ghost');
-  } else if (filled){
-    $('sMini').innerHTML = `No. ${miniDay + 1}, <b>${filled}</b> of ${open} squares, ${fmt((p.elapsed || 0) * 1000)}`;
-    setBar('bMini', filled / open); $('cMini').textContent = 'Continue';
-  } else $('sMini').innerHTML = `No. ${miniDay + 1}: a 5 × 5 mini crossword`;
+  const o = { k: 'mini', sec: 'words', name: 'Trellis', href: 'mini.html', sub: 'Mini crossword' };
+  if (p && p.done){ o.st = 'done'; o.stamp = p.won ? fmt((p.elapsed || 0) * 1000) : 'shown'; o.res = p.won ? `solved in ${fmt((p.elapsed || 0) * 1000)}` : 'revealed'; o.sub = ''; }
+  else if (filled){ o.st = 'prog'; o.sub = `<b>${filled}</b>/${open} squares`; o.frac = filled / open; }
+  add(o);
 })();
 
-// ---- Pebble (files and keys still say bramble): today's board as it stands (your own tiles), and your score as the ten turns go by ----
-let brambleDone = false;
+// Pebble daily (bramble-daily: day, S {turns, turnLimit, scores[]}, done, final {score, target, won})
 (function(){
   const g = get('bramble-daily', null), playing = g && g.day === brambleDay && g.S, S = playing ? g.S : null;
-  // the picture when there is nothing on the board yet: BRAMBLE across, with MOSS down through its M and LEAF down through its E
-  let body = '';
-  const board = S && S.board.some(Boolean) ? S.board : (() => { const b = Array(81).fill(''); 'BRAMBLE'.split('').forEach((ch, i) => b[4 * 9 + 1 + i] = ch); 'MOSS'.split('').forEach((ch, i) => { if (i) b[(4 + i) * 9 + 4] = ch; }); 'LEAF'.split('').forEach((ch, i) => { if (i !== 1) b[(3 + i) * 9 + 7] = ch; }); return b; })();
-  for (let i = 0; i < 81; i++){
-    const x = (i % 9) * 11.1 + .5, y = Math.floor(i / 9) * 11.1 + .5, ch = board[i];
-    body += `<rect x="${x}" y="${y}" width="10" height="10" rx="1.8" class="${ch ? 'br-t' : 'br-sq'}"/>` + (ch ? `<text x="${x + 5}" y="${y + 7.6}" class="br-l">${ch}</text>` : '');
-  }
-  $('artBramble').innerHTML = svg('0 0 100 100', body);
   const turns = S ? S.turns : 0, limit = S ? S.turnLimit : 10;
+  const o = { k: 'bramble', sec: 'words', name: 'Pebble', href: 'bramble.html?daily', sub: 'Ten turns' };
   if (playing && g.done){
-    brambleDone = true; badge($('tBramble'));
-    const f = g.final;
-    $('sBramble').innerHTML = f ? `No. ${brambleDay + 1}: <b>${f.score}</b> of ${f.target}${f.won ? ', target beaten' : ''}` : `No. ${brambleDay + 1}: <b>${S.scores[0]}</b> points`;
-    $('cBramble').textContent = 'See stats'; $('cBramble').classList.add('ghost');
-  } else if (playing && turns){
-    $('sBramble').innerHTML = `No. ${brambleDay + 1}, turn <b>${Math.min(turns + 1, limit)}</b> of ${limit}, <b>${S.scores[0]}</b> points`;
-    setBar('bBramble', turns / limit); $('cBramble').textContent = 'Continue';
-  } else $('sBramble').innerHTML = `No. ${brambleDay + 1}: ten turns to beat the target`;
+    const f = g.final; o.st = 'done'; o.sub = '';
+    o.stamp = f ? `${f.score}/${f.target}` : `${S.scores[0]} pts`; o.res = f ? `${f.score} of ${f.target}${f.won ? ', target beaten' : ''}` : `${S.scores[0]} points`;
+  } else if (playing && turns){ o.st = 'prog'; o.sub = `Turn <b>${Math.min(turns + 1, limit)}</b>/${limit}, <b>${S.scores[0]}</b> pts`; o.frac = turns / limit; }
+  add(o);
 })();
 
-// ---- Pebble chips: the Match in progress (the one played last, else the other) and a Practice game in progress ----
+// Hummingbird (hb-daily: day, status ready|paused|done, started, elapsed and limit in ms, results [{ok}])
+(function(){
+  const s = get('hb-daily', null), d = numOn && s && s.day === numDay ? s : null, lim = d && d.limit || 60000;
+  const right = d && Array.isArray(d.results) ? d.results.filter(r => r && r.ok).length : 0;
+  const o = { k: 'hb', sec: 'numbers', name: 'Hummingbird', href: 'hummingbird.html?daily', sub: '60s sprint' };
+  if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
+  else if (d && d.status === 'done'){ o.st = 'done'; o.sub = ''; o.stamp = `${right} right`; o.res = `${right} right`; }
+  else if (d && d.started){ const left = Math.max(0, lim - (d.elapsed || 0)); o.st = 'prog'; o.sub = `<b>${Math.ceil(left / 1000)}s</b> left, <b>${right}</b> right`; o.frac = 1 - left / lim; }
+  add(o);
+})();
+
+// Harvest (harvest-daily: rounds [{done, score, steps}])
+(function(){
+  const s = get('harvest-daily', null), d = numOn && s && s.day === numDay && Array.isArray(s.rounds) ? s : null, rounds = d ? d.rounds : null;
+  const nDone = rounds ? rounds.filter(r => r && r.done).length : 0, total = rounds ? rounds.reduce((a, r) => a + (r && r.done ? r.score || 0 : 0), 0) : 0;
+  const o = { k: 'harvest', sec: 'numbers', name: 'Harvest', href: 'harvest.html?daily', sub: 'Three rounds' };
+  if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
+  else if (rounds && rounds.length && nDone === rounds.length){ o.st = 'done'; o.sub = ''; o.stamp = `${total}/30`; o.res = `${total} of 30`; }
+  else if (nDone || (rounds && rounds.some(r => r && r.steps && r.steps.length))){ o.st = 'prog'; o.sub = `<b>${nDone}</b> of 3 rounds`; o.frac = nDone / 3 || .06; }
+  add(o);
+})();
+
+// Gauge (gauge-daily: day, done, started, qs[], ans [{p}], i = the question on screen, 0-based). The set length comes from the saved game's own qs.
+(function(){
+  const s = get('gauge-daily', null), d = numOn && s && s.day === numDay ? s : null;
+  const n = (d && Array.isArray(d.qs) && d.qs.length) || 7, max = n * 10; // sets are seven questions (older saves may hold ten)
+  const pts = d && Array.isArray(d.ans) ? d.ans.reduce((a, x) => a + (x && x.p || 0), 0) : 0;
+  const o = { k: 'gauge', sec: 'numbers', name: 'Gauge', href: 'gauge.html?daily', sub: 'Seven estimates' };
+  if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
+  else if (d && d.done === true){ o.st = 'done'; o.sub = ''; o.stamp = `${pts}/${max}`; o.res = `${pts} of ${max}`; }
+  else if (d && d.started){ const i = d.i || 0; o.st = 'prog'; o.sub = `Question <b>${Math.min(n, i + 1)}</b> of ${n}`; o.frac = i / n; }
+  add(o);
+})();
+
+// Rill (rill-daily: day, sol (0 = black square), values[], done, won, elapsed ms)
+(function(){
+  const s = get('rill-daily', null), d = numOn && s && s.day === numDay && typeof s.sol === 'string' ? s : null;
+  const vals = d && Array.isArray(d.values) ? d.values : null, filled = vals ? vals.filter(Boolean).length : 0;
+  const whites = d ? d.sol.split('').filter(c => c >= '1' && c <= '9').length : 0;
+  const o = { k: 'rill', sec: 'numbers', name: 'Rill', href: 'rill.html?daily', sub: 'Cross sums' };
+  if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
+  else if (d && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? fmt(d.elapsed || 0) : 'shown'; o.res = d.won ? `solved in ${fmt(d.elapsed || 0)}` : 'shown'; }
+  else if (d && (filled || d.elapsed > 0)){ o.st = 'prog'; o.sub = `<b>${fmt(d.elapsed || 0)}</b> so far`; o.frac = whites && filled ? filled / whites : null; }
+  add(o);
+})();
+
+// Chess Puzzles (cpz-daily: day, done, won, mistakes, hinted); skipped when the puzzle data is missing
+(function(){
+  const C = window.Chess, info = window.ChessDaily && ChessDaily.puzzleFor(chessDay), row = info && (window.CHESS_PUZZLES || [])[info.index];
+  if (!row) return;
+  let side = 'White'; try{ side = new C.Position(row[0]).turn ? 'Black' : 'White'; }catch(e){}
+  const goal = row[3].startsWith('mateIn') ? 'mate in ' + row[3][6] : 'win material';
+  const d = get('cpz-daily', null), playing = d && d.day === chessDay;
+  const o = { k: 'cpz', sec: 'boards', name: 'Chess Puzzles', href: 'chess-puzzles.html?daily', sub: goal.charAt(0).toUpperCase() + goal.slice(1) };
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `${side} to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
+  else o.sub = `${side} to ${goal}`;
+  add(o);
+})();
+
+// Go Problems (gpz-daily: day, done, won, mistakes, hinted); skipped when the problem data is missing
+(function(){
+  const info = window.GoDaily && GoDaily.problemFor(GoDaily.dayIndex()), P = info && (window.GO_PROBLEMS || [])[info.index];
+  if (!P) return;
+  const day = GoDaily.dayIndex(), goal = { capture: 'capture', save: 'save the stones', kill: 'kill', live: 'live' }[P.goal] || P.goal;
+  const d = get('gpz-daily', null), playing = d && d.day === day;
+  const o = { k: 'gpz', sec: 'boards', name: 'Go Problems', href: 'go-problems.html?daily', sub: `Black to ${goal}` };
+  if (playing && d.done){ o.st = 'done'; o.sub = ''; o.href = 'go-problems.html'; o.stamp = d.won ? (d.mistakes ? `${d.mistakes} ${s1(d.mistakes, 'slip')}` : '1st try') : 'missed'; o.res = d.won ? (d.mistakes ? `solved, ${d.mistakes} wrong ${s1(d.mistakes, 'move')}` : 'solved first try') : 'not today'; }
+  else if (playing && (d.mistakes || d.hinted)){ o.st = 'prog'; o.sub = `Black to ${goal}, <b>${3 - d.mistakes}</b> ${3 - d.mistakes === 1 ? 'try' : 'tries'} left`; o.frac = d.mistakes / 3 || .06; }
+  add(o);
+})();
+
+// ---- Play anytime: each game's saved state (also feeds the Paused tickets) ----
+const P = {}; // key -> { name, href, k, label, paused (html or ''), info (plain text) }
+const lvNames = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert'];
+
+(function(){ // Chess
+  const g = get('chess-game', null);
+  const o = { name: 'Chess', href: 'chess.html', k: 'chess', paused: '' };
+  if (g && g.moves && g.moves.length && !g.over) o.paused = `${g.mode === 'two' ? 'Two players' : 'vs ' + (lvNames[g.level] || 'computer')}, move <b>${Math.floor(g.moves.length / 2) + 1}</b>`;
+  else { const st = get('chess-stats', {}) || {}, w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0); o.info = w ? `${w} ${s1(w, 'win')} against the computer` : 'Play the computer or a friend'; }
+  P.chess = o;
+})();
+(function(){ // Go
+  const g = get('go-game', null), o = { name: 'Go', href: 'go.html', k: 'go', paused: '' };
+  if (g && g.moves && g.moves.length && !g.over) o.paused = `${g.mode === 'two' ? 'Two players' : 'vs ' + (lvNames[g.level] || 'computer')}, ${g.N} \u00d7 ${g.N}, move <b>${g.moves.length + 1}</b>`;
+  else { const st = get('go-stats', {}) || {}, w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0); o.info = w ? `${w} ${s1(w, 'win')} against the computer` : '9 \u00d7 9 and 13 \u00d7 13, against the computer or a friend'; }
+  P.go = o;
+})();
+(function(){ // Sudoku
+  const g = get('sudoku-game', null), names = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+  const o = { name: 'Sudoku', href: 'sudoku.html', k: 'sudoku', paused: '' };
+  if (g && g.puzzle && !g.done){
+    const blanks = g.puzzle.filter(v => !v).length, filled = g.values ? g.values.filter((v, i) => v && !g.puzzle[i]).length : 0;
+    o.paused = `${names[g.level] || 'Puzzle'} #${(g.idx | 0) + 1}, <b>${fmt(g.elapsed || 0)}</b> so far`; o.frac = blanks ? filled / blanks : 0;
+  } else { const st = get('sudoku-stats', {}) || {}, solved = Object.values(st).reduce((n, s) => n + ((s.done && s.done.length) || 0), 0); o.info = solved ? `${solved} solved. 4,000 puzzles from Easy to Expert` : '4,000 puzzles from Easy to Expert'; }
+  P.sudoku = o;
+})();
+(function(){ // Chowka Bara
+  const g = get('chowka-game', null), st = get('chowka-stats', {}) || {}, cfg = get('chowka-settings', {}) || {};
+  const nm = p => p === 1 && g && g.cpu ? 'Computer' : ((cfg.names || [])[p] || '').trim() || ['Blue', 'Red'][p];
+  const o = { name: 'Chowka Bara', short: 'Chowka', href: 'chowka.html', k: 'chowka', paused: '' };
+  if (g && g.pawns && g.phase !== 'over'){
+    const home = p => g.pawns[p].filter(x => x === 24).length, lv = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }[g.cpu];
+    o.paused = (lv ? `Vs computer (${lv}): ` : '') + `<b>${esc(nm(g.turn))}</b> to ${g.phase === 'move' ? 'move' : 'throw'}, home <b>${home(0)}\u2013${home(1)}</b>`;
+  } else {
+    const cw = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0), 0), cg = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0) + (r[1] || 0), 0);
+    o.info = st.games || cg ? [st.games ? `${st.games} two-player ${s1(st.games, 'game')}` : '', cg ? `${cw} of ${cg} won vs the computer` : ''].filter(Boolean).join(', ') : 'Play a friend or the computer, with four cowry shells';
+  }
+  P.chowka = o;
+})();
+(function(){ // Hangman
+  const g = get('hangman-game', null), st = get('hangman-stats', {}) || {};
+  const o = { name: 'Hangman', href: 'hangman.html', k: 'hang', paused: '' };
+  if (g && g.word){
+    const wrong = (g.guessed || []).filter(c => !g.word.includes(c)).length + (g.hinted || []).length;
+    o.paused = `A word in progress, <b>${Math.max(0, 6 - wrong)}</b> ${6 - wrong === 1 ? 'guess' : 'guesses'} left`;
+  } else o.info = st.w ? `${st.w} won, best streak ${st.b || 0}` : '1,335 words in 22 categories';
+  P.hang = o;
+})();
+(function(){ // Snake
+  const g = get('snake-game', null), st = get('snake-stats', {}) || {};
+  const o = { name: 'Snake', href: 'snake.html', k: 'snake', paused: '' };
+  if (g && g.snake) o.paused = `Paused at <b>${g.score || 0}</b> ${s1(g.score === 1 ? 1 : 2, 'apple')}, length ${g.snake.length}`;
+  else { const best = Math.max(0, ...Object.values(st.best || {})); o.info = best ? `Best ${best} apples, ${st.games} ${s1(st.games, 'game')} played` : 'Swipe to steer, eat apples, grow'; }
+  P.snake = o;
+})();
+
+// Pebble: the Match in progress (the one played last, else the other) and a Practice game in progress
+const peb = { match: null, practice: null };
 (function(){
   const live = k => { try{ const g = get('bramble-game-' + k, null); return g && g.S && g.mode === k && !g.S.over && Array.isArray(g.S.scores) && g.S.scores.length === 2 ? g : null; }catch(e){ return null; } };
   const short = n => { n = String(n == null ? '' : n).trim(); return n.length > 9 ? n.slice(0, 8) + '\u2026' : n; };
   let last = 'cpu'; try{ last = get('bramble-last-match', 'cpu') === 'pass' ? 'pass' : 'cpu'; }catch(e){}
   const g = live(last) || live(last === 'cpu' ? 'pass' : 'cpu');
-  let txt = 'New', label = 'Match: start a new game';
   if (g){
+    let txt = 'In progress';
     try{
       const S = g.S, sz = S.size === 11 || S.board.length === 121 ? '11\u00d711' : '9\u00d79';
-      if (g.mode === 'cpu'){
-        const h = g.human === 1 ? 1 : 0, mine = S.scores[h] | 0, theirs = S.scores[1 - h] | 0, my = S.turn === h;
-        txt = `${my ? 'Your turn' : 'Computer\u2019s turn'} \u00b7 ${mine}\u2013${theirs}`;
-        label = `Match against the computer, ${my ? 'your turn' : 'the computer\u2019s turn'}, you ${mine} to ${theirs}`;
-      } else {
-        const a = g.names && g.names[0] || 'Player 1', b = g.names && g.names[1] || 'Player 2';
-        txt = `${short(a)} vs ${short(b)} \u00b7 ${sz}`;
-        label = `Match, ${a} against ${b}, ${sz}, in progress`;
-      }
-    }catch(e){ txt = 'In progress'; label = 'Match in progress'; }
+      if (g.mode === 'cpu'){ const h = g.human === 1 ? 1 : 0, mine = S.scores[h] | 0, theirs = S.scores[1 - h] | 0; txt = `${S.turn === h ? 'Your turn' : 'Computer\u2019s turn'} \u00b7 ${mine}\u2013${theirs}`; }
+      else txt = `${esc(short(g.names && g.names[0] || 'Player 1'))} vs ${esc(short(g.names && g.names[1] || 'Player 2'))} \u00b7 ${sz}`;
+    }catch(e){}
+    peb.match = txt;
   }
-  $('bBrMatch').textContent = g ? 'Resume' : 'Match';
-  $('sBrMatch').textContent = txt; $('tBrMatch').setAttribute('aria-label', g ? 'Resume your match: ' + label : label);
-  let ptxt = '', plabel = 'Practice: fresh tiles, beat the target';
   try{
     const p = get('bramble-practice', null);
-    if (p && p.S && p.mode === 'practice' && !p.S.over){
-      const lim = p.S.turnLimit || 10, t = Math.min((p.S.turns | 0) + 1, lim);
-      ptxt = `Turn ${t}/${lim}`; plabel = `Practice game in progress, turn ${t} of ${lim}`;
-    }
+    if (p && p.S && p.mode === 'practice' && !p.S.over){ const lim = p.S.turnLimit || 10; peb.practice = `Turn ${Math.min((p.S.turns | 0) + 1, lim)}/${lim}`; }
   }catch(e){}
-  $('bBrPractice').textContent = ptxt ? 'Resume practice' : 'Practice';
-  $('sBrPractice').textContent = ptxt; $('tBrPractice').setAttribute('aria-label', ptxt ? 'Resume your ' + plabel.charAt(0).toLowerCase() + plabel.slice(1) : plabel);
 })();
 
-// ---- Sudoku chips: Learn (topics worked through) and Train (techniques mastered) ----
+// ---- Paused tickets: the first two games you can pick up again (no save carries a time, so Pebble, then the rest in a fixed order, then dailies you started) ----
+const tickets = [];
+if (peb.match) tickets.push({ k: 'bramble', name: 'Pebble match', href: 'bramble.html?match', sub: peb.match });
+if (peb.practice) tickets.push({ k: 'bramble', name: 'Pebble practice', href: 'bramble.html?practice', sub: peb.practice });
+['sudoku', 'chess', 'go', 'chowka', 'snake', 'hang'].forEach(key => { const o = P[key]; if (o.paused) tickets.push({ k: o.k, name: o.name, href: o.href, sub: o.paused }); });
+D.filter(o => o.st === 'prog').forEach(o => tickets.push({ k: o.k, name: o.name, href: o.href, sub: plain(o.sub) ? o.sub.replace(/<br>/g, ', ') + ' (daily)' : 'Daily in progress' }));
+const paused = tickets.slice(0, 2);
+$('tickets').hidden = !paused.length;
+$('tickets').innerHTML = paused.map(t => `<a class="ticket t-${t.k}" href="${t.href}" aria-label="Resume ${esc(t.name)}: ${esc(plain(t.sub))}"><span class="tk-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg></span><span class="tk-t"><span class="tk-n">${esc(t.name)}</span><span class="tk-s">${t.sub}</span></span><span class="tk-tag">PAUSED</span></a>`).join('');
+
+// ---- Sections: tiles, counts, beads ----
+const SEC = { words: 'Words', numbers: 'Numbers', boards: 'Boards' };
+Object.keys(SEC).forEach(sec => {
+  const list = D.filter(o => o.sec === sec), counted = list.filter(o => o.st !== 'soon'), n = counted.filter(o => o.st === 'done').length;
+  $('sec-' + sec).hidden = !list.length;
+  $('n-' + sec).textContent = counted.length ? `${n} of ${counted.length}` : 'from 18 Dec';
+  $('g-' + sec).innerHTML = list.map(o => {
+    const label = `${o.name}, ${o.st === 'done' ? 'done' + (o.res ? ': ' + o.res : '') : o.st === 'soon' ? 'starts 18 December' : plain(o.sub) || 'ready'}`;
+    return `<a class="gt t-${o.k} ${o.st}" href="${o.href}" aria-label="${esc(label)}"><span class="gi">${icon(o.k)}</span><span class="gn${o.name.length > 9 ? ' long' : ''}">${esc(o.name)}</span><span class="gs">${o.sub || '&nbsp;'}</span>` +
+      (o.st === 'prog' && o.frac != null ? `<span class="gb"><i style="width:${Math.round(100 * Math.min(1, o.frac))}%"></i></span>` : '') +
+      (o.st === 'done' ? `<span class="stamp" aria-hidden="true">DONE<br>${esc(o.stamp)}</span>` : '') + `</a>`;
+  }).join('');
+});
+const counted = D.filter(o => o.st !== 'soon'), nDone = counted.filter(o => o.st === 'done').length;
+$('beads').innerHTML = counted.map(o => `<i class="bead t-${o.k}${o.st === 'done' ? ' on' : ''}" title="${esc(o.name)}"></i>`).join('');
+$('beads').setAttribute('aria-label', `${nDone} of ${counted.length} daily puzzles done`);
+
+// ---- Play anytime stickers ----
+$('stickers').innerHTML = ['chess', 'go', 'sudoku', 'chowka', 'hang', 'snake'].map(key => {
+  const o = P[key], txt = o.paused ? `${plain(o.paused)} (game in progress)` : o.info;
+  return `<a class="sk t-${o.k}" href="${o.href}" title="${esc(o.name + ': ' + txt)}" aria-label="${esc(o.name + ': ' + txt)}"><i>${icon(o.k)}${o.paused ? '<b class="pdot"></b>' : ''}</i>${esc(o.short || o.name)}</a>`;
+}).join('');
+
+// ---- Practice & learn chips ----
 (function(){
-  const L = get('sudoku-learned', {}) || {}, learned = Math.min(13, Object.keys(L).filter(k => L[k]).length); // The basics + 12 techniques
-  $('sLearn').textContent = learned ? learned + '/13' : '';
-  $('tLearn').setAttribute('aria-label', learned ? `Learn Sudoku: ${learned} of 13 topics worked through` : 'Learn Sudoku: the rules and 12 techniques');
+  const chip = (k, label, href, small, aria) => `<a class="chip t-${k}" href="${href}"${aria ? ` aria-label="${esc(aria)}"` : ''}><span class="d"></span>${esc(label)}${small ? `<small>${esc(small)}</small>` : ''}</a>`;
+  // Sudoku: Learn (topics worked through) and Train (techniques mastered)
+  const L = get('sudoku-learned', {}) || {}, learned = Math.min(13, Object.keys(L).filter(k => L[k]).length);
   const keys = ['fullHouse', 'hiddenSingle', 'nakedSingle', 'pointing', 'claiming', 'nakedPair', 'hiddenPair', 'nakedTriple', 'hiddenTriple', 'xWing', 'xyWing', 'swordfish'];
   const tr = get('sudoku-train', {}) || {}, mastered = keys.filter(k => tr[k] && tr[k].best >= 5).length, tried = keys.filter(k => tr[k] && tr[k].attempts > 0).length;
-  $('sTrain').textContent = tried ? mastered + '/12 ★' : '';
-  $('tTrain').setAttribute('aria-label', tried ? `Strategy training: ${mastered} of 12 techniques mastered` : 'Strategy training: practise each technique');
-})();
-
-// ---- Sudoku: the saved board ----
-(function(){
-  const g = get('sudoku-game', null), names = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
-  let body = '';
-  for (let i = 0; i < 81; i++){
-    const r = (i / 9) | 0, c = i % 9, x = c * 10.6 + Math.floor(c / 3) * 1.6 + 1, y = r * 10.6 + Math.floor(r / 3) * 1.6 + 1;
-    let cls = 'su-empty';
-    if (g && g.puzzle){ if (g.puzzle[i]) cls = 'su-given'; else if (g.values && g.values[i]) cls = 'su-user'; }
-    else if ((i * 7 + 3) % 5 === 0) cls = 'su-given';
-    body += `<rect x="${x}" y="${y}" width="9.2" height="9.2" rx="1.6" class="${cls}"/>`;
-  }
-  $('artSudoku').innerHTML = svg('0 0 100 100', body);
-  if (g && g.puzzle && !g.done){
-    const blanks = g.puzzle.filter(v => !v).length, filled = g.values ? g.values.filter((v, i) => v && !g.puzzle[i]).length : 0;
-    $('sSudoku').innerHTML = `${names[g.level] || ''} #${g.idx + 1}, <b>${fmt(g.elapsed || 0)}</b> so far`;
-    setBar('bSudoku', blanks ? filled / blanks : 0);
-    $('cSudoku').textContent = 'Continue';
-  } else {
-    const st = get('sudoku-stats', {}), solved = Object.values(st).reduce((n, s) => n + ((s.done && s.done.length) || 0), 0);
-    $('sSudoku').innerHTML = solved ? `<b>${solved}</b> solved. 4,000 puzzles from Easy to Expert` : '4,000 puzzles from Easy to Expert';
-  }
-})();
-
-// ---- Chess: the current position ----
-(function(){
-  const g = get('chess-game', null), C = window.Chess, P = window.ChessPieces;
-  let pos = null;
-  try { pos = g && Array.isArray(g.moves) ? C.Position.fromMoves(C.START, g.moves) : new C.Position(); } catch(e){ pos = C ? new C.Position() : null; }
-  let body = '';
-  const flip = g && g.mode === 'ai' && g.human === 1;
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++){
-    const x = c * 12.5, y = r * 12.5, rank = flip ? r : 7 - r, file = flip ? 7 - c : c, s = rank * 16 + file;
-    body += `<rect x="${x}" y="${y}" width="12.5" height="12.5" class="${(rank + file) % 2 ? 'ch-l' : 'ch-d'}"/>`;
-    const p = pos && pos.b[s];
-    if (p) body += P.pieceSVG(' pnbrqk'[p & 7], p >> 3 ? 'b' : 'w').replace('<svg ', `<svg x="${x}" y="${y}" width="12.5" height="12.5" `);
-  }
-  $('artChess').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="cb"><rect width="100" height="100" rx="6"/></clipPath><g clip-path="url(#cb)">${body}</g></svg>`;
-  const levels = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert'];
-  if (g && g.moves && g.moves.length && !g.over){
-    const who = g.mode === 'two' ? 'Two players' : `vs ${levels[g.level]}`;
-    $('sChess').innerHTML = `${who}, move <b>${Math.floor(g.moves.length / 2) + 1}</b>`;
-    $('cChess').textContent = 'Continue';
-  } else {
-    const st = get('chess-stats', {}), w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0);
-    $('sChess').innerHTML = w ? `<b>${w}</b> win${w > 1 ? 's' : ''} against the computer` : 'Play the computer or a friend';
-  }
-})();
-
-// ---- Go: the current position (or a small opening), and wins against the computer ----
-(function(){
-  const g = get('go-game', null), Gm = window.Go;
-  let stones = [[2, 2, 1], [6, 6, 1], [2, 6, 2], [6, 2, 2], [4, 4, 1], [5, 3, 2]], N = 9;
-  if (g && Array.isArray(g.moves) && Gm && !g.over){
-    try { const b = Gm.replay(g.N, g.handicap, g.komi, g.moves); N = g.N; stones = []; for (const p of b.points){ const v = b.c[p]; if (v){ const [x, y] = b.xy(p); stones.push([x, y, v]); } } } catch (e) {}
-  }
-  const c = 100 / (N + 1), X = i => c * (i + 1);
-  let body = `<rect class="go-bd" width="100" height="100" rx="6"/>`;
-  for (let i = 0; i < N; i++) body += `<line class="go-ln" x1="${X(0)}" y1="${X(i)}" x2="${X(N - 1)}" y2="${X(i)}"/><line class="go-ln" x1="${X(i)}" y1="${X(0)}" x2="${X(i)}" y2="${X(N - 1)}"/>`;
-  for (const [x, y, v] of stones) body += `<circle class="${v === 1 ? 'go-b' : 'go-w'}" cx="${X(x)}" cy="${X(y)}" r="${c * 0.46}"/>`;
-  $('artGo').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
-  const lv = ['', 'Beginner', 'Casual', 'Intermediate', 'Advanced', 'Expert'];
-  if (g && g.moves && g.moves.length && !g.over){
-    $('sGo').innerHTML = `${g.mode === 'two' ? 'Two players' : `vs ${lv[g.level]}`}, ${g.N} × ${g.N}, move <b>${g.moves.length + 1}</b>`; $('cGo').textContent = 'Continue';
-  } else {
-    const st = get('go-stats', {}) || {}, w = Object.values(st).reduce((n, r) => n + (r.w || 0), 0);
-    $('sGo').innerHTML = w ? `<b>${w}</b> win${w > 1 ? 's' : ''} against the computer` : '9 × 9 and 13 × 13, against the computer or a friend';
-  }
-})();
-
-let gpzDone = false;
-// ---- Go Problems: today's daily problem (a corner of it), and the practice rating ----
-(function(){
-  const info = window.GoDaily && GoDaily.problemFor(GoDaily.dayIndex()), P = info && (window.GO_PROBLEMS || [])[info.index];
-  if (!P){ $('tGpz').hidden = true; gpzDone = true; return; }
-  const day = GoDaily.dayIndex(), N = 9, c = 100 / (N + 1), X = i => c * (i + 1);
-  let body = `<rect class="go-bd" width="100" height="100" rx="6"/>`;
-  for (let i = 0; i < N; i++) body += `<line class="go-ln" x1="${X(0)}" y1="${X(i)}" x2="${X(N - 1)}" y2="${X(i)}"/><line class="go-ln" x1="${X(i)}" y1="${X(0)}" x2="${X(i)}" y2="${X(N - 1)}"/>`;
-  for (let k = 0; k < P.stones.length; k++){ const v = P.stones[k]; if (v === '.') continue; body += `<circle class="${v === 'X' ? 'go-b' : 'go-w'}" cx="${X(k % N)}" cy="${X(Math.floor(k / N))}" r="${c * 0.46}"/>`; }
-  $('artGpz').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
-  const goal = { capture: 'capture', save: 'save the stones', kill: 'kill', live: 'live' }[P.goal];
-  const d = get('gpz-daily', null), playing = d && d.day === day;
-  if (playing && d.done){
-    gpzDone = true; badge($('tGpz'));
-    $('sGpz').innerHTML = d.won ? `No. ${day + 1} solved${d.mistakes ? `, <b>${d.mistakes}</b> wrong move${d.mistakes > 1 ? 's' : ''}` : ' <b>first try</b>'}` : `No. ${day + 1}: not today`;
-    $('cGpz').textContent = 'Practice'; $('tGpz').href = 'go-problems.html';
-  } else if (playing && (d.mistakes || d.hinted)){
-    $('sGpz').innerHTML = `Black to ${goal}, <b>${3 - d.mistakes}</b> tr${3 - d.mistakes === 1 ? 'y' : 'ies'} left`; $('cGpz').textContent = 'Continue';
-  } else $('sGpz').innerHTML = `Daily No. ${day + 1}: Black to ${goal}`;
-  const st = get('gpz-state', null);
-  if (st && st.games) $('sGpz').innerHTML += `<br>Practice rating <b>${Math.round(st.rating)}</b>`;
-})();
-
-// ---- Go Trainer: a stone in atari with its last liberty, and levels passed ----
-(function(){
-  const N = 5, c = 100 / (N + 1), X = i => c * (i + 1), prog = get('go-trainer-progress', {}) || {};
-  let body = `<rect class="go-bd" width="100" height="100" rx="6"/>`;
-  for (let i = 0; i < N; i++) body += `<line class="go-ln" x1="${X(0)}" y1="${X(i)}" x2="${X(N - 1)}" y2="${X(i)}"/><line class="go-ln" x1="${X(i)}" y1="${X(0)}" x2="${X(i)}" y2="${X(N - 1)}"/>`;
-  for (const [x, y, v] of [[2, 1, 1], [1, 2, 1], [3, 2, 1], [2, 2, 2], [1, 3, 2], [3, 4, 2]]) body += `<circle class="${v === 1 ? 'go-b' : 'go-w'}" cx="${X(x)}" cy="${X(y)}" r="${c * 0.46}"/>`;
-  body += `<circle cx="${X(2)}" cy="${X(3)}" r="${c * 0.2}" class="gt-dot"/>`;
-  $('artGtr').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
-  const total = 18; // levels in go-trainer-core.js (checked by tools/test-go-trainer.js)
-  const passed = Object.values(prog).reduce((n, t) => n + Object.values(t || {}).filter(l => l && l.stars > 0).length, 0);
-  if (passed){
-    $('sGtr').innerHTML = `<b>${passed}</b> of ${total} levels passed`;
-    $('bGtr').hidden = false; $('bGtr').firstChild.style.width = Math.round(100 * passed / total) + '%';
-    $('cGtr').textContent = passed === total ? 'Practise' : 'Continue';
-  } else $('sGtr').textContent = 'Learn the rules step by step, then ladders, nets, snapbacks and life and death';
-})();
-
-// ---- Chess Trainer: a knight's route to a flag, and levels passed ----
-(function(){
-  const P = window.ChessPieces, prog = get('trainer-progress', {}) || {};
-  let body = '';
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) body += `<rect x="${c * 25}" y="${r * 25}" width="25" height="25" class="${(r + c) % 2 ? 'ch-d' : 'ch-l'}"/>`;
-  body += '<path d="M12.5 76V37.5H37.5M37.5 37.5H87.5V24" class="tr-path"/>'; // a1 → b3 → d4
-  body += '<path d="M82 22V3M82 4h12l-3.5 4.5L94 13H82" class="tr-flag"/>';
-  if (P) body += P.pieceSVG('n', 'w').replace('<svg ', '<svg x="1" y="76" width="23" height="23" ');
-  $('artTrainer').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="tb"><rect width="100" height="100" rx="6"/></clipPath><g clip-path="url(#tb)">${body}</g></svg>`;
-  // required levels only (the two opening-naming levels are optional); keep in step with chess-trainer-core.js
-  const OPTIONAL = { openings: ['0', '6'] }, total = 41;
+  const sudoku = [
+    chip('sudoku', 'Learn', 'sudoku.html#learn', learned ? learned + '/13' : '', learned ? `Learn Sudoku: ${learned} of 13 topics worked through` : 'Learn Sudoku: the rules and 12 techniques'),
+    chip('sudoku', 'Train', 'sudoku.html#train', tried ? mastered + '/12 \u2605' : '', tried ? `Strategy training: ${mastered} of 12 techniques mastered` : 'Strategy training: practise each technique'),
+    chip('sudoku', 'New puzzle', 'sudoku.html#new'),
+  ];
+  // Pebble
+  const pebble = [
+    chip('bramble', peb.match ? 'Resume match' : 'Match', 'bramble.html?match', peb.match ? plain(peb.match) : 'New', peb.match ? 'Resume your match: ' + plain(peb.match) : 'Pebble match: start a new game'),
+    chip('bramble', peb.practice ? 'Resume practice' : 'Practice', 'bramble.html?practice', peb.practice || '', peb.practice ? 'Resume your practice game: ' + peb.practice : 'Pebble practice: fresh tiles, beat the target'),
+  ];
+  // Maths practice
+  const hbp = get('hb-practice-stats', null) || {}, hvp = ((get('harvest-stats', null) || {}).practice) || {}, gap = ((get('gauge-stats', null) || {}).practice) || {};
+  const rs = get('rill-stats', null) || {}, rsolved = ['small', 'medium', 'large'].reduce((a, k) => a + ((rs[k] && rs[k].solved) || 0), 0);
+  const nums = [
+    chip('hb', 'Hummingbird', 'hummingbird.html?practice', hbp.runs ? hbp.runs + ' ' + s1(hbp.runs, 'run') : '', 'Hummingbird practice'),
+    chip('harvest', 'Harvest', 'harvest.html?practice', hvp.played ? hvp.played + ' played' : '', 'Harvest practice'),
+    chip('gauge', 'Gauge', 'gauge.html?practice', gap.played ? gap.played + ' ' + s1(gap.played, 'set') : '', 'Gauge practice: sets of seven' + (gap.played ? ', ' + gap.played + ' played' : '')),
+    chip('rill', 'Rill', 'rill.html?practice', rsolved ? rsolved + ' solved' : '', 'Rill practice'),
+  ];
+  // Chess: puzzles (practice), trainer
+  const cst = get('cpz-state', null), gst = get('gpz-state', null);
+  const prog = get('trainer-progress', {}) || {}, OPTIONAL = { openings: ['0', '6'] }, total = 41;
   const passed = Object.entries(prog).reduce((n, [tk, t]) => n + Object.entries(t || {}).filter(([i, l]) => l && l.stars > 0 && !(OPTIONAL[tk] || []).includes(i)).length, 0);
-  // on a course path: show where you are in it
   // each path's steps as track:levelIndex (kept in step with chess-trainer-core.js by tools/test-chess-trainer.js)
   const pth = get('trainer-path', null), PATHS = { beginner: ['Beginner', 'pieces:0 pieces:1 pieces:2 pieces:3 pieces:4 pieces:5 pieces:6 rules:0 rules:1 rules:2 rules:3 rules:4 vision:0 mates:0 endgames:0 endgames:1'], improver: ['Improver', 'vision:1 vision:4 mates:1 tactics:0 tactics:1 endgames:2 openings:1 openings:2 openings:5 mates:2'], club: ['Club player', 'tactics:2 tactics:3 vision:2 vision:3 vision:5 tactics:4 endgames:3 endgames:4 openings:3 openings:4 mates:3 mates:4'], advanced: ['Advanced', 'tactics:5 endgames:5 mates:5 openings:0 openings:6'] };
+  let tsmall = passed ? passed + '/' + total : '', taria = 'Chess Trainer: learn the moves from scratch, then drills for forks and pins, endgames and counting';
   if (pth && pth.key && PATHS[pth.key]){
     const [nm, list] = PATHS[pth.key], steps = list.split(' '), n = steps.length;
     const done = steps.filter(st => { const [tk, i] = st.split(':'); return ((prog[tk] || {})[i] || {}).stars > 0; }).length, fin = pth.checkpoints && pth.checkpoints[pth.key] && pth.checkpoints[pth.key].passed;
-    $('sTrainer').innerHTML = fin ? `<b>${nm}</b> path complete` : done >= n ? `<b>${nm}</b> path: checkpoint next` : `<b>${nm}</b> path: step <b>${done + 1}</b> of ${n}`;
-    $('bTrainer').hidden = false; $('bTrainer').firstChild.style.width = Math.round(100 * (done + (fin ? 1 : 0)) / (n + 1)) + '%';
-    $('cTrainer').textContent = 'Continue';
-  } else if (passed){
-    $('sTrainer').innerHTML = `<b>${passed}</b> of ${total} levels passed`;
-    $('bTrainer').hidden = false; $('bTrainer').firstChild.style.width = Math.round(100 * passed / total) + '%';
-    $('cTrainer').textContent = passed === total ? 'Practise' : 'Continue';
-  } else $('sTrainer').textContent = 'Learn the moves from scratch, then drills for forks and pins, endgames and counting';
+    tsmall = fin ? nm + ' done' : done >= n ? nm + ': checkpoint' : `${nm} ${done + 1}/${n}`; taria = `Chess Trainer, ${nm} path: ${fin ? 'complete' : done >= n ? 'checkpoint next' : 'step ' + (done + 1) + ' of ' + n}`;
+  } else if (passed) taria = `Chess Trainer: ${passed} of ${total} levels passed`;
+  const chess = [
+    chip('cpz', 'Puzzles', 'chess-puzzles.html', cst && cst.games ? 'rated ' + Math.round(cst.rating) : '', 'Chess puzzles practice'),
+    chip('trainer', 'Chess Trainer', 'chess-trainer.html', tsmall, taria),
+  ];
+  // Go: problems (practice), trainer
+  const gprog = get('go-trainer-progress', {}) || {}, gtotal = 18; // levels in go-trainer-core.js (checked by tools/test-go-trainer.js)
+  const gpassed = Object.values(gprog).reduce((n, t) => n + Object.values(t || {}).filter(l => l && l.stars > 0).length, 0);
+  const go = [
+    chip('gpz', 'Problems', 'go-problems.html', gst && gst.games ? 'rated ' + Math.round(gst.rating) : '', 'Go problems practice'),
+    chip('gtr', 'Go Trainer', 'go-trainer.html', gpassed ? gpassed + '/' + gtotal : '', gpassed ? `Go Trainer: ${gpassed} of ${gtotal} levels passed` : 'Go Trainer: learn the rules step by step, then ladders, nets, snapbacks and life and death'),
+  ];
+  const grp = (label, items) => `<div class="lg"><span class="lg-l">${label}</span>${items.join('')}</div>`;
+  $('learn').innerHTML = grp('Sudoku', sudoku) + grp('Pebble', pebble) + grp('Numbers practice', nums) + grp('Chess', chess) + grp('Go', go);
 })();
 
-// ---- Hangman: the drawing so far ----
-(function(){
-  const g = get('hangman-game', null), st = get('hangman-stats', {});
-  let wrong = 0;
-  if (g && g.word) wrong = (g.guessed || []).filter(c => !g.word.includes(c)).length + (g.hinted || []).length;
-  const parts = ['<circle cx="70" cy="34" r="9" class="a-line"/>', '<path d="M70 43v24" class="a-line"/>', '<path d="M70 50l-10 10" class="a-line"/>', '<path d="M70 50l10 10" class="a-line"/>', '<path d="M70 67l-8 14" class="a-line"/>', '<path d="M70 67l8 14" class="a-line"/>'];
-  const ghost = ['<circle cx="70" cy="34" r="9" class="a-soft"/>', '<path d="M70 43v24M70 50l-10 10M70 50l10 10M70 67l-8 14M70 67l8 14" class="a-soft"/>'];
-  let body = '<path d="M14 92h46M28 92V10h42v15M28 26l14-16" class="a-line"/>';
-  body += wrong ? parts.slice(0, wrong).join('') : ghost.join('');
-  $('artHang').innerHTML = svg('0 0 100 100', body);
-  if (g && g.word){
-    $('sHang').innerHTML = `A word in progress, <b>${6 - wrong}</b> guess${6 - wrong === 1 ? '' : 'es'} left`;
-    $('cHang').textContent = 'Continue';
-  } else $('sHang').innerHTML = st.w ? `<b>${st.w}</b> won, best streak ${st.b || 0}` : '1,335 words in 22 categories';
-})();
-
-// ---- Snake: the paused game's snake, or a resting one ----
-(function(){
-  const g = get('snake-game', null), st = get('snake-stats', {}) || {};
-  let pts = [[2, 7], [2, 4], [5, 4], [5, 2], [8, 2]], food = [8, 7], n = 10;
-  if (g && Array.isArray(g.snake) && g.snake.length && g.n){ n = g.n; pts = g.snake.map(p => [p.x, p.y]).reverse(); food = g.food ? [g.food.x, g.food.y] : null; }
-  const k = 100 / n, c = v => (v + .5) * k;
-  let d = '', prev = null; // break the line where the snake wraps around an edge
-  for (const [x, y] of pts){ d += (prev && Math.abs(prev[0] - x) < n - 1 && Math.abs(prev[1] - y) < n - 1 ? 'L' : 'M') + c(x).toFixed(1) + ' ' + c(y).toFixed(1); prev = [x, y]; }
-  let body = `<rect x="1" y="1" width="98" height="98" rx="8" class="a-cell"/><path d="${d}" class="sn-body" style="stroke-width:${Math.max(5.5, k * .7).toFixed(1)}"/>`;
-  if (food) body += `<circle cx="${c(food[0])}" cy="${c(food[1])}" r="${Math.max(3.5, k * .34).toFixed(1)}" class="sn-food"/>`;
-  $('artSnake').innerHTML = svg('0 0 100 100', body);
-  const best = Math.max(0, ...Object.values(st.best || {}));
-  if (g && g.snake){ $('sSnake').innerHTML = `Paused at <b>${g.score || 0}</b> apple${g.score === 1 ? '' : 's'}, length ${g.snake.length}`; $('cSnake').textContent = 'Continue'; }
-  else $('sSnake').innerHTML = best ? `Best <b>${best}</b> apples, ${st.games} game${st.games === 1 ? '' : 's'} played` : 'Swipe to steer, eat apples, grow';
-})();
-
-// ---- Chowka Bara: the board as it stands (white and yellow pawns for the two players) ----
-(function(){
-  const K = window.Chowka, g = get('chowka-game', null), st = get('chowka-stats', {}) || {}, cfg = get('chowka-settings', {}) || {};
-  const nm = p => p === 1 && g && g.cpu ? 'Computer' : ((cfg.names || [])[p] || '').trim() || ['Blue', 'Red'][p];
-  const pawns = g && g.pawns ? g.pawns : [[0, 0, 0, 0], [0, 0, 0, 0]];
-  let body = '';
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++){
-    const x = c * 19.6 + 1, y = r * 19.6 + 1;
-    body += `<rect x="${x}" y="${y}" width="18" height="18" rx="2.5" class="a-cell"/>`;
-    if (K && K.isSafe(r, c)) body += `<path d="M${x + 4} ${y + 4}l10 10M${x + 14} ${y + 4}l-10 10" class="ck-x"/>`;
-  }
-  const at = {};
-  for (let p = 0; p < 2; p++) pawns[p].forEach(pos => { const [r, c] = K ? K.cellOf(p, pos) : [p ? 0 : 4, 2], k = r + ',' + c; (at[k] = at[k] || []).push(p); });
-  const off = [[0, 0], [-4, -4, 4, 4], [-4, -4, 4, -4, 0, 4], [-4, -4, 4, -4, -4, 4, 4, 4]];
-  for (const k in at){
-    const [r, c] = k.split(',').map(Number), list = at[k], n = list.length, cx = c * 19.6 + 10, cy = r * 19.6 + 10, rad = n === 1 ? 5.5 : n <= 4 ? 3.6 : 2.8;
-    list.forEach((p, j) => { const o = n <= 4 ? off[n - 1] : null, dx = o ? (o[j * 2] || 0) : ((j % 3) - 1) * 5.5, dy = o ? (o[j * 2 + 1] || 0) : (Math.floor(j / 3) - 1) * 5.5;
-      body += `<circle cx="${cx + dx}" cy="${cy + dy}" r="${rad}" class="ck-p${p}"/>`; });
-  }
-  $('artChowka').innerHTML = svg('0 0 100 100', body);
-  if (g && g.pawns && g.phase !== 'over'){
-    const home = p => g.pawns[p].filter(x => x === 24).length;
-    const lv = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }[g.cpu];
-    $('sChowka').innerHTML = (lv ? `Vs computer (${lv}): ` : '') + `<b>${nm(g.turn)}</b> to ${g.phase === 'move' ? 'move' : 'throw'}, pawns home <b>${home(0)}–${home(1)}</b>`;
-    $('cChowka').textContent = 'Continue';
-  } else {
-    const cw = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0), 0), cg = Object.values(st.cpu || {}).reduce((n, r) => n + (r[0] || 0) + (r[1] || 0), 0);
-    $('sChowka').innerHTML = st.games || cg ? `${st.games ? `<b>${st.games}</b> two-player game${st.games === 1 ? '' : 's'}` : ''}${st.games && cg ? ', ' : ''}${cg ? `<b>${cw}</b> of ${cg} won vs the computer` : ''}` : 'Play a friend or the computer, with four cowry shells';
-  }
-})();
-
-// ---- Numbers: the four maths dailies (No. 1 = 18 Dec 2026) and their practice tiles; art shows live state, no answers ----
-const numDay = dayFrom(2026, 11, 18), numNo = Math.max(1, numDay + 1);
-let hbDone = false, hvDone = false, gaDone = false, riDone = false;
-(function(){
-  const T = (x, y, size, txt) => `<text x="${x}" y="${y}" class="nm-t" style="font-size:${size}px">${txt}</text>`;
-  const on = numDay >= 0; // before 18 Dec 2026 the dailies are not out yet
-  const SAMPLE = '1230012300123001230012300'; // a stand-in grid shape for Rill when there is no saved puzzle
-  // Hummingbird: a timer ring that drains; the middle shows seconds left, or how many you got right
-  const hbArt = (frac, mid, small) => svg('0 0 100 100', `<circle cx="50" cy="50" r="38" class="nm-trk"/>` + (frac > 0 ? `<circle cx="50" cy="50" r="38" class="nm-arc" pathLength="1" style="stroke-dasharray:${frac.toFixed(3)} 2" transform="rotate(-90 50 50)"/>` : '') + T(50, small ? 58 : 61, small ? 22 : 32, mid));
-  // Harvest: three rounds as discs, each filling and showing its score once harvested
-  const hvArt = rounds => { let b = '<path d="M26 50H74" class="a-soft"/>'; [0, 1, 2].forEach(k => { const r = rounds && rounds[k], x = 22 + k * 28, dn = r && r.done;
-    b += `<circle cx="${x}" cy="50" r="13" class="nm-dot${dn ? ' on' : ''}"${dn && r.score < 10 ? ' style="opacity:.65"' : ''}/>` + (dn ? `<text x="${x}" y="55" class="nm-n" style="font-size:14px">${r.score}</text>` : ''); });
-    return svg('0 0 100 100', b); };
-  // Gauge: a dial whose needle moves with your progress (a finished set: your points out of 100)
-  const gaArt = (f, mid) => { const a = Math.PI * (1 - f), x = 50 + 34 * Math.cos(a), y = 66 - 34 * Math.sin(a);
-    return svg('0 0 100 100', `<path d="M10 66A40 40 0 0 1 90 66" class="nm-trk"/><line x1="50" y1="66" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="nm-needle"/><circle cx="50" cy="66" r="5.5" class="nm-hub"/>` + T(50, 90, 16, mid)); };
-  // Rill: today's grid shape (white squares only, no digits), lighting up as you fill it in
-  const riArt = (sol, vals) => { const n = Math.round(Math.sqrt(sol.length)), c = 100 / n; let b = '';
-    for (let i = 0; i < sol.length; i++){ const white = sol[i] >= '1' && sol[i] <= '9', x = (i % n) * c, y = Math.floor(i / n) * c;
-      b += `<rect x="${(x + .7).toFixed(1)}" y="${(y + .7).toFixed(1)}" width="${(c - 1.4).toFixed(1)}" height="${(c - 1.4).toFixed(1)}" rx="1.6" class="${!white ? 'mn-blk' : vals && vals[i] ? 'mn-on' : 'mn-sq'}"/>`; }
-    return svg('0 0 100 100', b); };
-  const show = (id, done, text, cta, ghost) => { $('s' + id).innerHTML = text; $('c' + id).textContent = cta; if (ghost) $('c' + id).classList.add('ghost'); if (done) badge($('t' + id)); };
-
-  // Hummingbird (hb-daily: status ready|paused|done, started, elapsed and limit in ms, results [{ok}])
-  (function(){
-    const s = get('hb-daily', null), d = on && s && s.day === numDay ? s : null, lim = d && d.limit || 60000;
-    const right = d && Array.isArray(d.results) ? d.results.filter(r => r && r.ok).length : 0;
-    hbDone = !on || !!(d && d.status === 'done');
-    if (!on){ $('sHb').textContent = 'Starts 18 Dec 2026'; $('artHb').innerHTML = hbArt(1, '60'); }
-    else if (d && d.status === 'done'){ $('artHb').innerHTML = hbArt(0, right); show('Hb', true, `No. ${numNo} · <b>${right}</b> right`, 'See result', true); }
-    else if (d && d.started){ const left = Math.max(0, lim - (d.elapsed || 0)), sec = Math.ceil(left / 1000); $('artHb').innerHTML = hbArt(left / lim, sec + 's', true); show('Hb', false, `No. ${numNo} · ${sec}s left, <b>${right}</b> right`, 'Continue'); }
-    else { $('artHb').innerHTML = hbArt(1, '60'); $('sHb').textContent = `No. ${numNo} · a 60-second sprint`; }
-    const ps = get('hb-practice-stats', null) || {};
-    $('artPHb').innerHTML = hbArt(1, '60'); $('sPHb').innerHTML = ps.runs ? `<b>${ps.runs}</b> run${ps.runs === 1 ? '' : 's'} played` : 'Pick your topics and a length';
-  })();
-
-  // Harvest (harvest-daily: rounds [{done, score, steps}])
-  (function(){
-    const s = get('harvest-daily', null), d = on && s && s.day === numDay && Array.isArray(s.rounds) ? s : null, rounds = d ? d.rounds : null;
-    const nDone = rounds ? rounds.filter(r => r && r.done).length : 0, total = rounds ? rounds.reduce((a, r) => a + (r && r.done ? r.score || 0 : 0), 0) : 0;
-    hvDone = !on || !!(rounds && rounds.length && nDone === rounds.length);
-    $('artHv').innerHTML = hvArt(rounds);
-    if (!on) $('sHv').textContent = 'Starts 18 Dec 2026';
-    else if (hvDone) show('Hv', true, `No. ${numNo} · <b>${total}</b>/30`, 'See result', true);
-    else if (nDone || (rounds && rounds.some(r => r && r.steps && r.steps.length))) show('Hv', false, `No. ${numNo} · ${nDone} of 3 rounds`, 'Continue');
-    else $('sHv').textContent = `No. ${numNo} · three rounds, six numbers each`;
-    const ps = ((get('harvest-stats', null) || {}).practice) || {};
-    $('artPHv').innerHTML = hvArt(null); $('sPHv').innerHTML = ps.played ? `<b>${ps.played}</b> round${ps.played === 1 ? '' : 's'} played` : 'Easy, Medium or Hard';
-  })();
-
-  // Gauge (gauge-daily: day, done, started, ans [{p}], i = the question on screen, 0-based)
-  (function(){
-    const s = get('gauge-daily', null), d = on && s && s.day === numDay ? s : null;
-    const pts = d && Array.isArray(d.ans) ? d.ans.reduce((a, x) => a + (x && x.p || 0), 0) : 0;
-    gaDone = !on || !!(d && d.done === true);
-    if (!on){ $('sGa').textContent = 'Starts 18 Dec 2026'; $('artGa').innerHTML = gaArt(.5, '?'); }
-    else if (d && d.done === true){ $('artGa').innerHTML = gaArt(Math.min(1, pts / 100), pts); show('Ga', true, `No. ${numNo} · <b>${pts}</b>/100`, 'See result', true); }
-    else if (d && d.started){ const q = Math.min(10, (d.i || 0) + 1); $('artGa').innerHTML = gaArt((d.i || 0) / 10, '?'); show('Ga', false, `No. ${numNo} · question ${q} of 10`, 'Continue'); }
-    else { $('artGa').innerHTML = gaArt(.5, '?'); $('sGa').textContent = `No. ${numNo} · ten estimates`; }
-    const ps = ((get('gauge-stats', null) || {}).practice) || {};
-    $('artPGa').innerHTML = gaArt(.5, '?'); $('sPGa').innerHTML = ps.played ? `<b>${ps.played}</b> set${ps.played === 1 ? '' : 's'} played` : 'New sets of ten, your choice of topics';
-  })();
-
-  // Rill (rill-daily: day, sol (64 chars, 0 = black), values[], done, won, elapsed ms)
-  (function(){
-    const s = get('rill-daily', null), d = on && s && s.day === numDay && typeof s.sol === 'string' ? s : null;
-    const vals = d && Array.isArray(d.values) ? d.values : null, filled = vals ? vals.filter(Boolean).length : 0;
-    riDone = !on || !!(d && d.done);
-    $('artRi').innerHTML = riArt(d ? d.sol : SAMPLE, vals);
-    if (!on) $('sRi').textContent = 'Starts 18 Dec 2026';
-    else if (d && d.done) show('Ri', true, d.won ? `No. ${numNo} · <b>${fmt(d.elapsed || 0)}</b>` : `No. ${numNo} · shown`, 'See result', true);
-    else if (d && (filled || d.elapsed > 0)) show('Ri', false, `No. ${numNo} · <b>${fmt(d.elapsed || 0)}</b> so far`, 'Continue');
-    else $('sRi').textContent = `No. ${numNo} · new`;
-    const rs = get('rill-stats', null) || {}, solved = ['small', 'medium', 'large'].reduce((a, k) => a + ((rs[k] && rs[k].solved) || 0), 0);
-    $('artPRi').innerHTML = riArt(SAMPLE, null); $('sPRi').innerHTML = solved ? `<b>${solved}</b> solved` : 'Small, Medium or Large';
-  })();
-
-  // the tab's own greeting (the header greeting above keeps counting only the Casual dailies)
-  const left = [!hbDone && 'Hummingbird', !hvDone && 'Harvest', !gaDone && 'Gauge', !riDone && 'Rill'].filter(Boolean);
-  $('nbGreet').innerHTML = !on ? 'The maths warm-ups start on 18 December.' : left.length >= 2 ? `${['', '', 'Two', 'Three', 'Four'][left.length]} maths warm-ups are waiting.` : left.length === 1 ? `<b>${left[0]}</b> is still waiting today.` : 'All of today\'s maths warm-ups are done. See you tomorrow.';
-})();
-
-// ---- Header: streak and greeting ----
+// ---- Masthead: date stamp, greeting, streak ----
+const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+$('dstamp').textContent = `${DAYS[today.getDay()]} ${today.getDate()} ${MONTHS[today.getMonth()]}${numOn ? ' \u00b7 ISSUE ' + numNo : ''}`; // Issue 1 = 18 Dec 2026, the day the maths dailies began
+function greet(){
+  const h = today.getHours(), part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  const me = window.Players && Players.current, who = me ? `, <b id="greetWho">${esc(me.name)}</b>` : '';
+  const left = counted.length - nDone;
+  $('greet').innerHTML = `${part}${who}. ` + (left >= 2 ? `${left} dailies are waiting.` : left === 1 ? 'One daily is still waiting.' : 'All of today\'s dailies are done. See you tomorrow.');
+}
+greet();
 (function(){
   const live = (s, day) => s && s.cur && (s.last === day || s.last === day - 1) ? s.cur : 0;
   const n = Math.max(live((get('five-stats', {}) || {}).daily, fiveDay), live((get('trail-stats', {}) || {}).daily, trailDay), live(get('cpz-dstats', null), chessDay), live((get('groups-stats', {}) || {}).daily, groupsDay), live((get('mini-stats', {}) || {}).daily, miniDay), live((get('bramble-stats', {}) || {}).daily, brambleDay), live((get('hb-daily-stats', {}) || {}), numDay), live((get('harvest-stats', {}) || {}).daily, numDay), live((get('gauge-stats', {}) || {}).daily, numDay), live((get('rill-stats', {}) || {}).daily, numDay));
   $('streakN').textContent = n; $('streak').classList.toggle('cold', !n);
   $('streak').setAttribute('aria-label', `${n}-day streak`);
-  const h = today.getHours(), part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-  const left = [!fiveDone && 'Stelium', !trailDone && 'Tendril', !chessDone && 'Chess Puzzles', !groupsDone && 'Clover', !miniDone && 'Trellis', !brambleDone && 'Pebble'].filter(Boolean);
-  const me = window.Players && Players.current, who = me ? `, <b id="greetWho">${me.name.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</b>` : '';
-  $('greet').innerHTML = `${part}${who}. ` + (left.length >= 2 ? `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six'][left.length]} daily puzzles are waiting.` : left.length === 1 ? `<b>${left[0]}</b> is still waiting today.` : 'All of today\'s puzzles are done. See you tomorrow.');
 })();
 
-// ---- Players: badge in the header (tap to switch); on first run, name the first player ----
+// ---- Players: badge in the masthead (tap to switch); on first run, name the first player ----
 (function(){
   if (!window.Players) return;
-  $('topR').prepend(Players.badge());
-  if (window.PlayTime) $('greetR').prepend(PlayTime.pill()); // time played today, all games (left of About)
+  $('mR').prepend(Players.badge());
+  if (window.PlayTime) $('bottom').prepend(PlayTime.pill()); // time played today, all games
   Players.welcome();
   addEventListener('players:change', () => { // first name or a rename: put the name in the greeting
     const me = Players.current, g = $('greet'); if (!me) return;
@@ -968,63 +685,9 @@ let hbDone = false, hvDone = false, gaDone = false, riDone = false;
   });
 })();
 
-// ---- Tabs: Casual (word puzzles and the other games; the landing tab), Numbers, Chess and Go. A dot marks a tab with a daily waiting ----
+// ---- About and what's new: a sheet (the info button, the button at the bottom, or #about) ----
 (function(){
-  const TABS = ['more', 'numbers', 'chess', 'go'], PANELS = TABS.concat('about'); // About is opened from the button above the tabs, not swiped to
-  const waiting = { chess: !chessDone, go: !gpzDone, numbers: !(hbDone && hvDone && gaDone && riDone), more: !fiveDone || !trailDone || !groupsDone || !miniDone || !brambleDone };
-  const btns = [...document.querySelectorAll('.tabs [role=tab]')];
-  function show(key, focus){
-    btns.forEach((b, i) => { const on = b.dataset.tab === key; b.setAttribute('aria-selected', String(on)); b.tabIndex = on || (key === 'about' && !i) ? 0 : -1; if (on && focus) b.focus(); });
-    PANELS.forEach(k => $('p-' + k).hidden = k !== key);
-    $('aboutBtn').setAttribute('aria-pressed', String(key === 'about'));
-    const h = key === 'more' ? '' : '#' + key; // the landing tab keeps a plain address
-    if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
-  }
-  btns.forEach(b => {
-    b.querySelector('.tdot').hidden = !waiting[b.dataset.tab];
-    if (waiting[b.dataset.tab]) b.setAttribute('aria-label', `${b.textContent}, daily puzzle waiting`);
-    b.addEventListener('click', () => show(b.dataset.tab));
-    $('aboutBtn').onclick = () => { if ($('p-about').hidden){ show('about'); scrollTo({ top: 0 }); } else show('more'); };
-    b.addEventListener('keydown', e => {
-      const k = TABS.indexOf(b.dataset.tab), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d){ e.preventDefault(); show(TABS[(k + d + TABS.length) % TABS.length], true); }
-    });
-  });
-  // Swipe left for the next tab, right for the previous one, round and round (Go → Casual, Casual → Go).
-  // The page follows the finger; let go past a quarter of the screen (or flick) and the next tab slides in,
-  // otherwise it springs back. Vertical scrolling, swipes from the screen edges and swipes over an open sheet are left alone.
-  const cur = () => (btns.find(b => b.getAttribute('aria-selected') === 'true') || btns[0]).dataset.tab;
-  const panelOf = k => $('p-' + k);
-  const set = (el, x, ms) => { el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.2,.7,.3,1), opacity ${ms}ms` : 'none';
-    el.style.transform = x ? `translateX(${x}px)` : ''; el.style.opacity = x ? String(Math.max(.25, 1 - Math.abs(x) / innerWidth)) : ''; };
-  let g = null, busy = false;
-  addEventListener('touchstart', e => {
-    const t = e.touches[0];
-    g = !busy && e.touches.length === 1 && $('p-about').hidden && !document.querySelector('.sheet:not([hidden])') && t.clientX > 20 && t.clientX < innerWidth - 20
-      ? { x: t.clientX, y: t.clientY, dx: 0, at: Date.now(), drag: null, el: panelOf(cur()) } : null;
-  }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (!g) return;
-    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
-    if (g.drag === null){ if (Math.hypot(dx, dy) < 10) return; g.drag = Math.abs(dx) > Math.abs(dy) * 1.2; if (!g.drag){ g = null; return; } }
-    g.dx = dx; g.last = { x: t.clientX, at: Date.now() }; set(g.el, dx, 0);
-  }, { passive: true });
-  function release(){
-    if (!g || !g.drag){ g = null; return; }
-    const { el, dx } = g, v = Math.abs(dx) / Math.max(1, Date.now() - g.at); g = null;
-    if (Math.abs(dx) < innerWidth * .25 && !(Math.abs(dx) > 50 && v > .5)){ set(el, 0, 220); return; } // spring back
-    const d = dx < 0 ? 1 : -1, next = TABS[(TABS.indexOf(cur()) + d + TABS.length) % TABS.length];
-    busy = true; set(el, -d * innerWidth * .6, 140);
-    setTimeout(() => {
-      set(el, 0, 0); show(next);
-      const n = panelOf(next); set(n, d * innerWidth * .35, 0); void n.offsetWidth; set(n, 0, 240);
-      setTimeout(() => { n.style.transition = ''; busy = false; }, 250);
-    }, 140);
-  }
-  addEventListener('touchend', release, { passive: true });
-  addEventListener('touchcancel', () => { if (g && g.drag) set(g.el, 0, 220); g = null; }, { passive: true });
-
-  // About: version, and what changed in each version (newest first; the first three, then the rest on request)
+  const sheet = $('aboutSheet'), panel = sheet.firstElementChild; let from = null;
   if (window.APP){
     const fd = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     $('abVer').innerHTML = `Version <b>${APP.version}</b><span>Updated ${fd(APP.date)}</span>`;
@@ -1034,10 +697,27 @@ let hbDone = false, hvDone = false, gaDone = false, riDone = false;
       const m = $('abMore'); m && m.addEventListener('click', () => draw(true)); };
     draw(false);
   }
+  function open(){ if (!sheet.hidden) return; from = document.activeElement; sheet.hidden = false; panel.scrollTop = 0; $('abClose').focus(); if (location.hash !== '#about') history.replaceState(null, '', location.pathname + location.search + '#about'); }
+  function close(){ if (sheet.hidden) return; sheet.hidden = true; if (location.hash === '#about') history.replaceState(null, '', location.pathname + location.search); if (from && from.focus) from.focus(); }
+  $('aboutBtn').addEventListener('click', open); $('aboutBtn2').addEventListener('click', open); $('abClose').addEventListener('click', close);
+  sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+  addEventListener('keydown', e => {
+    if (sheet.hidden) return;
+    if (e.key === 'Escape'){ e.preventDefault(); close(); }
+    else if (e.key === 'Tab'){ const f = [...panel.querySelectorAll('button,a[href]')]; if (!f.length) return; const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
+  });
 
-  const tabOf = h => h === 'casual' ? 'more' : PANELS.includes(h) ? h : null;
-  show(tabOf(location.hash.slice(1)) || 'more');
-  addEventListener('hashchange', () => { const t = tabOf(location.hash.slice(1)); if (t) show(t); });
+  // deep links: the old tab addresses scroll to their part of the page (#numbers, #chess and #go to Boards, #casual to the games to play any time)
+  const TARGET = { words: 'sec-words', numbers: 'sec-numbers', chess: 'sec-boards', go: 'sec-boards', boards: 'sec-boards', play: 'sec-play', casual: 'sec-play', learn: 'sec-learn', more: null };
+  function route(){
+    const h = location.hash.slice(1);
+    if (h === 'about'){ open(); return; }
+    if (!sheet.hidden) sheet.hidden = true;
+    if (h in TARGET){ const el = TARGET[h] && $(TARGET[h]); if (el && !el.hidden) el.scrollIntoView(); else if (!TARGET[h]) scrollTo(0, 0); }
+  }
+  route();
+  addEventListener('hashchange', route);
 })();
 
 // ---- Install help: hide once installed, show this device's steps first, one-tap install where Chrome offers it ----
@@ -1058,8 +738,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:'){
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-// Refresh tiles when returning to the hub (e.g. back from a game)
+// Refresh when returning to the hub (e.g. back from a game), and when a new day has started while it sat in the background
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().toDateString() !== midnight.toDateString()) location.reload(); });
 </script>
 </body>
 </html>
