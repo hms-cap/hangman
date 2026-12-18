@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en" data-pwa="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paper Games">
+<meta name="theme-color" content="#102a43">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Rill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="paper.css">
+<script src="profiles.js"></script>
+<script src="playtime.js"></script>
+<script src="celebrate.js"></script>
+<style>
+/* Rill's colour is indigo. Clue cells are dark slate with light numerals; --hot marks the clues of the selected square's runs. */
+:root{ --gl:color-mix(in srgb,var(--ink) 42%,var(--paper)); --rill:#4b52c4; --em:var(--rill); --clue:#34424e; --clue-ink:#f2f4ef; --clue-line:rgba(255,255,255,.5); --hot:#f0c24a; --hot-ink:#1d262d; --ok:#2e8b57 }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a }}
+:root[data-theme="dark"]{ --rill:#8a90f0; --clue:#06182a; --clue-ink:#e4edf6; --clue-line:rgba(228,237,246,.55); --ok:#62c08a }
+
+.app{gap:6px;max-width:680px}
+.bar{min-height:40px}
+.icons{display:flex;gap:0;justify-self:end}
+.icon{border:0;background:transparent;width:36px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bar{grid-template-columns:auto minmax(0,1fr) auto}
+.bar h1{font-size:1.85rem}
+.bar h1 .em{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em}
+@media (max-width:440px){.back .txt{display:none}}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.mode button{border:0;background:transparent;border-radius:9px;padding:5px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
+.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+.sizes{display:inline-flex;gap:3px;padding:2px;border-radius:10px;background:var(--peer);border:1px solid var(--line);flex:none}
+.sizes[hidden]{display:none}
+.sizes button{position:relative;border:0;background:transparent;border-radius:8px;width:34px;height:28px;font-family:var(--mono);font-weight:700;font-size:.85rem;cursor:pointer;color:var(--muted);padding:0}
+.sizes button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sizes i{position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%}
+.sizes i.won{background:var(--ok)} .sizes i.started{border:1.5px solid currentColor}
+
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:30px}
+.status .sizes{order:-1}
+.status .lbl{flex:1 1 auto}
+.status .sizes + .lbl{padding-left:2px}
+.status b{color:var(--ink);font-weight:600}
+.status .lbl{font-family:var(--hand);font-size:1.2rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.status .lbl em{font-style:normal;color:var(--muted);font-family:var(--ui);font-size:.74rem;margin-left:6px;letter-spacing:.02em}
+.status .sc{white-space:nowrap}
+.timer{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--key);border-radius:999px;padding:4px 10px 4px 8px;font-family:var(--mono);font-weight:500;font-size:.88rem;cursor:pointer;color:var(--ink);flex:none}
+.timer svg{width:14px;height:14px}
+.timer.off .t{display:none}
+
+.boardWrap{flex:1 1 auto;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center;position:relative}
+.board{
+  width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;gap:1px;background:var(--gl);
+  border:2px solid var(--ink);border-radius:6px;overflow:hidden;container-type:size;position:relative;
+}
+.cell{position:relative;min-width:0;min-height:0;overflow:hidden;contain:strict;--cs:calc(100cqw / var(--n))}
+.cell.wh{background:var(--key);cursor:pointer}
+.cell.wh::before{content:"";position:absolute;inset:0;pointer-events:none}
+.cell.wh.run::before{background:var(--peer)}
+.cell.wh.same::before{background:var(--same)}
+.cell.wh.sel::before{background:var(--sel)}
+.cell.blk{background:var(--clue);color:var(--clue-ink)}
+.cell.blk.clue{background-image:linear-gradient(to top right,transparent calc(50% - .6px),var(--clue-line) calc(50% - .6px),var(--clue-line) calc(50% + .6px),transparent calc(50% + .6px));cursor:pointer}
+.cell .ca,.cell .cd{position:absolute;font-family:var(--mono);font-weight:700;line-height:1;font-size:calc(var(--cs) * .31);padding:.1em .22em;border-radius:.3em;font-variant-numeric:tabular-nums}
+.cell .ca{top:4%;right:3%}
+.cell .cd{bottom:4%;left:3%}
+.cell .hot{background:var(--hot);color:var(--hot-ink)}
+.cell .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;line-height:1}
+.cell.user .v{font-family:var(--hand);font-size:calc(var(--cs) * .66);color:var(--hit)}
+.cell.hinted .v{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.cell.rev .v{color:var(--muted)}
+.cell.wrong .v{color:var(--miss)!important}
+.cell.wrong::after{content:"";position:absolute;inset:8%;border:2px dashed var(--miss);border-radius:4px;pointer-events:none}
+.cell .n{position:absolute;inset:5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-family:var(--mono);font-size:calc(var(--cs) * .24);color:var(--hit);line-height:1;font-weight:600}
+.cell .n span{display:flex;align-items:center;justify-content:center}
+.cell .n span.clash{color:var(--miss);text-decoration:line-through}
+.board.paused .v,.board.paused .n{visibility:hidden}
+.cover,.making{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:color-mix(in srgb,var(--paper) 86%,transparent);z-index:2}
+.cover p,.making p{font-family:var(--hand);font-size:2rem;margin:0}
+.making p{font-size:1.6rem}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--rill);animation:dot 1s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+.helper{border:1px solid var(--line);border-radius:12px;background:var(--key);padding:4px 9px;display:flex;flex-direction:column;gap:1px;height:72px;overflow:auto;font-size:.78rem;line-height:1.35}
+.helper .row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.helper .hd{font-weight:700;white-space:nowrap}
+.helper .hd span{color:var(--rill)}
+.helper .cb{font-family:var(--mono);font-weight:500;font-size:.74rem;white-space:nowrap}
+.helper .cb b{color:var(--hit);font-weight:700}
+.helper .none{color:var(--miss);font-weight:600}
+.helper .idle{margin:auto 0;color:var(--muted);text-align:center}
+.helper .okk{color:var(--ok);font-weight:700}
+.endbar{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--key);padding:8px 12px;font-size:.9rem;min-height:62px}
+.endbar b{font-family:var(--mono);font-weight:500}
+
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tool{border:0;background:transparent;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:5px 0;min-height:36px;border-radius:10px;cursor:pointer;color:var(--ink);font-size:.78rem;position:relative}
+.tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tool:disabled{opacity:.35;cursor:default}
+.tool .badge{font-size:.6rem;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--line);color:var(--ink);letter-spacing:.04em}
+.tool[aria-pressed="true"]{color:var(--hit)}
+.tool[aria-pressed="true"] .badge{background:var(--hit);color:var(--paper)}
+.pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.num{border:1px solid var(--key-edge);border-bottom-width:3px;border-radius:10px;background:var(--key);cursor:pointer;height:46px;display:flex;align-items:center;justify-content:center;padding:0;min-width:0;transition:transform .08s}
+.num:active{transform:translateY(2px)}
+.num b{font-family:var(--mono);font-weight:500;font-size:1.6rem;line-height:1}
+.num svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pad.notes .num b{font-size:1.15rem;color:var(--hit)}
+.pad.off{opacity:.4;pointer-events:none}
+@media (max-height:700px){.num{height:40px}.tool{min-height:32px;padding:2px 0}.helper{height:62px}}
+@media (max-width:360px){.status .lbl em{display:none}}
+@media (min-height:780px){.helper{height:104px}}
+@media (min-width:600px) and (min-height:760px){.num{height:54px}.helper{height:88px;font-size:.88rem}.helper .cb{font-size:.84rem}}
+
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--paper);font-weight:600;font-size:.92rem;padding:9px 14px;border-radius:10px;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.help ul{margin:0;padding-left:1.1em;color:var(--muted);line-height:1.5}
+.help b{color:var(--ink)}
+.help .ex{display:flex;gap:18px;justify-content:center;align-items:flex-start}
+.help .ex figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.help .ex figcaption{font-size:.75rem;color:var(--muted)}
+.mini{display:grid;gap:1px;background:var(--line);border:2px solid var(--ink);border-radius:5px;overflow:hidden;width:132px;height:132px}
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats4 b{display:block;font-family:var(--mono);font-size:1.4rem;font-weight:500;font-variant-numeric:tabular-nums}
+.stats4 span{font-size:.72rem;color:var(--muted);line-height:1.2}
+.today{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--key)}
+.today .big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.today .big b{display:block;font-family:var(--mono);font-size:1.5rem;font-weight:500;font-variant-numeric:tabular-nums}
+.today .big span{font-size:.72rem;color:var(--muted)}
+.today p{text-align:center}
+.bySize{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.bySize div{border:1px solid var(--line);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;gap:1px}
+.bySize span{font-size:.72rem;color:var(--muted);font-weight:600}
+.bySize b{font-family:var(--mono);font-weight:500;font-size:1rem}
+.bySize small{font-size:.66rem;color:var(--muted)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.next b{font-family:var(--mono);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
+.shareText{font-family:var(--mono);white-space:pre;user-select:text;-webkit-user-select:text;background:var(--peer);border-radius:8px;padding:10px;font-size:.9rem}
+.panel .why{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
+    <h1><svg class="em" viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="12" width="76" height="76" rx="12"/><path d="M12 12l38 38M50 12v76M12 50h76"/><path d="M62 31h14M69 24v14" /></svg>Rill</h1>
+    <div class="icons">
+      <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="icon" id="statsBtn" type="button" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+      <button class="icon" id="setBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </div>
+  </header>
+
+  <div class="mode" id="mode">
+    <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
+    <button type="button" data-m="practice" aria-pressed="false">Practice</button>
+  </div>
+
+  <div class="status">
+    <span class="lbl" id="label"></span>
+    <div class="sizes" id="sizes" role="group" aria-label="Puzzle size" hidden>
+      <button type="button" data-s="small" aria-label="Small, 6 by 6" title="Small 6×6">S<i></i></button>
+      <button type="button" data-s="medium" aria-label="Medium, 8 by 8" title="Medium 8×8">M<i></i></button>
+      <button type="button" data-s="large" aria-label="Large, 10 by 10" title="Large 10×10">L<i></i></button>
+    </div>
+    <span class="sc" id="score">Mistakes <b>0</b></span>
+    <button class="timer" id="timer" type="button" aria-label="Pause the timer">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2.5" width="3.4" height="11" rx="1"/><rect x="9.6" y="2.5" width="3.4" height="11" rx="1"/></svg>
+      <span class="t" id="time">00:00</span>
+    </button>
+  </div>
+
+  <div class="boardWrap" id="boardWrap">
+    <div class="board" id="board" role="grid" aria-label="Rill board"></div>
+    <div class="cover" id="cover" hidden><p>Paused</p><button class="btn primary" id="resume" type="button">Resume</button></div>
+    <div class="making" id="making" hidden><p>Making a puzzle</p><div class="dots"><i></i><i></i><i></i></div></div>
+  </div>
+
+  <div class="helper" id="helper" aria-live="polite"></div>
+  <div class="endbar" id="endbar" hidden></div>
+
+  <div class="tools" id="tools">
+    <button class="tool" id="undo" type="button" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg><span class="lbl">Undo</span></button>
+    <button class="tool" id="redo" type="button" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg><span class="lbl">Redo</span></button>
+    <button class="tool" id="notes" type="button" aria-pressed="false" aria-label="Notes mode"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg><span class="lbl">Notes</span><span class="badge" id="notesBadge">OFF</span></button>
+    <button class="tool" id="hint" type="button" aria-label="Hint: fill in one square"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg><span class="lbl">Hint</span></button>
+  </div>
+  <div class="pad" id="pad"></div>
+  <div class="sr" id="live" role="status" aria-live="polite"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="sheet" id="helpSheet" hidden>
+  <div class="panel help" role="dialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to play</h2>
+    <p>Fill every white square with a digit from 1 to 9 so that each run adds up to its clue.</p>
+    <div class="ex" id="helpEx" aria-hidden="true"></div>
+    <ul>
+      <li>A clue cell has a number for the run <b>across</b> (top right) and one for the run <b>down</b> (bottom left).</li>
+      <li>Inside a run, <b>no digit repeats</b>. A clue of 4 over two squares can only be 1 and 3.</li>
+      <li>Tap a square: its two clues light up, and the strip under the board lists the digit combinations each run can use, like <b>16 in 2: 7+9</b>.</li>
+      <li>Every puzzle has one answer and can be solved by reasoning, without guessing. Short runs with extreme sums (3 or 4 in two squares, 16 or 17) are good places to start.</li>
+      <li><b>Notes</b> pencils in possible digits. <b>Hint</b> fills in one square (and is counted).</li>
+    </ul>
+    <p>There's a new daily puzzle every midnight, the same for everyone. Practice gives you as many as you like, in Small, Medium and Large.</p>
+    <button class="btn primary" id="helpClose" type="button">Start</button>
+  </div>
+</div>
+
+<div class="sheet" id="statsSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Statistics</h2>
+    <div class="today" id="today"></div>
+    <div class="label">Daily</div>
+    <div class="stats4" id="stats4"></div>
+    <div class="label">Practice</div>
+    <div class="bySize" id="bySize"></div>
+    <div id="after"></div>
+    <button class="btn" id="statsClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="sheet" id="setSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <div id="settings"></div>
+    <button class="btn primary" id="setClose" type="button">Done</button>
+  </div>
+</div>
+
+<script src="rill-core.js"></script>
+<script src="rill-daily.js"></script>
+<script src="game-nav.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+};
+const EPOCH = new Date(2026, 11, 18); // Daily No. 1 (local time)
+const dayIndex = (d = new Date()) => Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5);
+const SIZES = ['small', 'medium', 'large'], SNAME = { small: 'Small', medium: 'Medium', large: 'Large' };
+const LNAME = ['', 'Gentle', 'Steady', 'Tricky'];
+const bit = d => 1 << (d - 1);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const SETTINGS = [
+  ['showMistakes', 'Show mistakes', 'A digit that is not the answer turns red straight away, and a note is struck through when its digit is already in the run. When off, nothing is marked (mistakes are still counted)', true],
+  ['autoClear', 'Auto-clear notes', 'Placing a digit removes it from the notes of the other squares in its runs', true],
+  ['sameHL', 'Highlight matching digits', 'Shade every square with the selected digit', true],
+  ['showTimer', 'Show timer', '', true],
+];
+let settings = Object.assign(Object.fromEntries(SETTINGS.map(s => [s[0], s[3]])), store.get('rill-settings', {}));
+let stats = store.get('rill-stats', {});
+const dst = () => (stats.daily ||= { played: 0, solved: 0, cur: 0, max: 0, last: null, best: null, total: 0, flawless: 0 });
+const pst = sz => (stats[sz] ||= { solved: 0, best: null, total: 0 });
+
+let mode = store.get('rill-mode', 'daily'), size = store.get('rill-size', 'medium');
+if (!SIZES.includes(size)) size = 'medium';
+let G = null, P = null, cells = [], hist = [], fut = [], paused = false, busy = false, genToken = 0, last = Date.now();
+
+// ---- games ----
+// G: { mode, size, day, sol, level, values[], notes[], hinted[], rev[], mistakes, counted[], hints, elapsed, done, won, gaveUp, sel, notesMode }
+function newGame(m, sz, sol, day, level){
+  const len = sol.length, p = Rill.fromString(sol);
+  const g = { mode: m, size: sz, day, sol, level: level || Rill.rate(p, { unique: false }).level, values: new Array(len).fill(0), notes: new Array(len).fill(0), hinted: new Array(len).fill(0),
+    rev: new Array(len).fill(0), mistakes: 0, counted: [], hints: 0, elapsed: 0, done: false, won: false, gaveUp: false, sel: -1, notesMode: false };
+  g.sel = p.w.indexOf(1);
+  return g;
+}
+const saveGame = () => {
+  if (!G || G.demo) return;
+  if (G.mode === 'daily') store.set('rill-daily', G);
+  else { const all = store.get('rill-practice', {}); all[G.size] = G; store.set('rill-practice', all); }
+};
+function setGame(g){
+  G = g; P = Rill.fromString(g.sol); hist = []; fut = []; paused = false; last = Date.now();
+  buildBoard(); render();
+}
+function loadDaily(){
+  const day = Math.max(0, dayIndex()); let g = store.get('rill-daily', null);
+  if (!g || g.day !== day || typeof g.sol !== 'string' || g.sol.length !== 64) g = newGame('daily', 'medium', Rill.daily(day), day, Rill.weekLevel(day));
+  setGame(g); saveGame();
+}
+async function loadPractice(forceNew){
+  const all = store.get('rill-practice', {}); let g = !forceNew && all[size];
+  if (g && typeof g.sol === 'string' && g.sol.length === Rill.SIZES[size].n ** 2){ setGame(g); return; }
+  const tok = ++genToken, sz = size; busy = true; G = null; render();
+  try{
+    const r = await Rill.generateAsync(sz, (Math.random() * 4294967296) >>> 0);
+    if (tok !== genToken) return;
+    busy = false; setGame(newGame('practice', sz, r.str, null, r.level)); saveGame();
+  }catch(e){ busy = false; if (tok === genToken) toast('Could not make a puzzle. Try again'); render(); }
+}
+function load(m){
+  saveGame();
+  mode = m; store.set('rill-mode', m); store.set('rill-size', size); genToken++; busy = false; closeAll();
+  if (m === 'daily') loadDaily(); else loadPractice(false);
+}
+
+// ---- board ----
+function clueLabel(i){ const a = P.ac[i], d = P.dc[i]; return 'Clue' + (a ? `, across ${a}` : '') + (d ? `, down ${d}` : ''); }
+function buildBoard(){
+  const n = P.n, b = $('board'); b.style.setProperty('--n', n);
+  b.style.gridTemplateColumns = b.style.gridTemplateRows = `repeat(${n}, minmax(0, 1fr))`;
+  let html = '';
+  for (let i = 0; i < n * n; i++){
+    if (P.w[i]) html += `<div class="cell wh" role="gridcell" data-i="${i}"><span class="v"></span><span class="n">${'<span></span>'.repeat(9)}</span></div>`;
+    else { const a = P.ac[i], d = P.dc[i];
+      html += `<div class="cell blk${a || d ? ' clue' : ''}" role="gridcell" data-i="${i}"${a || d ? ` aria-label="${clueLabel(i)}"` : ' aria-hidden="true"'}>${a ? `<span class="ca">${a}</span>` : ''}${d ? `<span class="cd">${d}</span>` : ''}</div>`; }
+  }
+  b.innerHTML = html;
+  cells = [...b.children].map((el, i) => P.w[i] ? { el, v: el.children[0], ns: [...el.children[1].children], last: '' } : { el, ca: el.querySelector('.ca'), cd: el.querySelector('.cd') });
+}
+const runCells = i => { const out = []; if (i >= 0 && P.w[i]) for (const k of [0, 1]) out.push(...P.runs[P.runOf[i * 2 + k]].cells); return out; };
+function render(){
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('dayNo').textContent = 'No. ' + (Math.max(0, dayIndex()) + 1);
+  $('sizes').hidden = mode !== 'practice';
+  const pr = store.get('rill-practice', {});
+  [...$('sizes').children].forEach(b => { b.setAttribute('aria-pressed', b.dataset.s === size); const g = G && G.mode === 'practice' && G.size === b.dataset.s ? G : pr[b.dataset.s];
+    b.querySelector('i').className = g && g.done && g.won ? 'won' : g && !g.done && g.values.some(Boolean) ? 'started' : ''; });
+  $('making').hidden = !busy; $('cover').hidden = !(paused && G && !G.done);
+  if (!G){ $('board').classList.remove('paused'); $('label').textContent = ''; $('helper').innerHTML = ''; return; }
+  const n = P.n, sel = G.sel, selOK = sel >= 0 && P.w[sel], sv = selOK ? G.values[sel] : 0;
+  const run = new Set(selOK && !G.done ? runCells(sel) : []);
+  const hotA = selOK ? P.runs[P.runOf[sel * 2]].clue : -1, hotD = selOK ? P.runs[P.runOf[sel * 2 + 1]].clue : -1;
+  $('board').classList.toggle('paused', paused);
+  for (let i = 0; i < n * n; i++){
+    const c = cells[i];
+    if (!P.w[i]){ if (c.ca) c.ca.classList.toggle('hot', i === hotA && !G.done); if (c.cd) c.cd.classList.toggle('hot', i === hotD && !G.done); continue; }
+    const v = G.values[i], wrong = settings.showMistakes && v && v !== P.sol[i];
+    let cls = 'cell wh' + (v ? ' user' : '') + (G.hinted[i] ? ' hinted' : '') + (G.rev[i] ? ' rev' : '');
+    if (i === sel && !G.done) cls += ' sel'; else if (run.has(i)) cls += ' run'; else if (settings.sameHL && sv && v === sv && !G.done) cls += ' same';
+    if (wrong) cls += ' wrong';
+    const key = cls + '|' + v + '|' + (v ? 0 : G.notes[i]) + '|' + (settings.showMistakes ? 1 : 0);
+    c.el.setAttribute('aria-label', `Row ${(i / n | 0) + 1}, column ${i % n + 1}, ${v ? v : G.notes[i] ? 'notes ' + Rill.digitsOf(G.notes[i]).join(' ') : 'empty'}`);
+    c.el.setAttribute('aria-selected', i === sel);
+    if (c.last === key) continue; c.last = key;
+    c.el.className = cls; c.v.textContent = v || '';
+    for (let d = 1; d <= 9; d++){
+      const on = G.notes[i] && !v && (G.notes[i] & bit(d)); let t = '', k = '';
+      if (on){ t = d; if (settings.showMistakes && runCells(i).some(j => j !== i && G.values[j] === d)) k = 'clash'; }
+      c.ns[d - 1].textContent = t; c.ns[d - 1].className = k;
+    }
+  }
+  $('label').innerHTML = G.mode === 'daily' ? `No. ${G.day + 1}<em>Medium · ${LNAME[G.level] || ''}</em>` : `<em style="margin:0">${SNAME[G.size]} · ${LNAME[G.level] || ''}</em>`;
+  $('score').innerHTML = `Mistakes <b>${G.mistakes}</b>` + (G.hints ? ` · Hints <b>${G.hints}</b>` : '');
+  $('timer').classList.toggle('off', !settings.showTimer);
+  $('timer').setAttribute('aria-label', paused ? 'Resume the timer' : 'Pause the timer');
+  tickLabel();
+  renderHelper();
+  $('pad').classList.toggle('notes', G.notesMode); $('pad').classList.toggle('off', G.done || busy);
+  $('notes').setAttribute('aria-pressed', G.notesMode); $('notesBadge').textContent = G.notesMode ? 'ON' : 'OFF';
+  $('undo').disabled = !hist.length || G.done; $('redo').disabled = !fut.length || G.done; $('hint').disabled = G.done; $('notes').disabled = G.done;
+  $('helper').hidden = G.done; $('endbar').hidden = !G.done;
+  if (G.done) $('endbar').innerHTML = `<span>${G.won ? `Solved in <b>${fmt(Math.floor(G.elapsed / 1000))}</b>` : 'Solution shown'}${G.mistakes ? ` · ${G.mistakes} mistake${G.mistakes > 1 ? 's' : ''}` : ''}${G.hints ? ` · ${G.hints} hint${G.hints > 1 ? 's' : ''}` : ''}</span><button class="btn small primary" id="endBtn" type="button">${G.mode === 'daily' ? 'Result' : 'Next puzzle'}</button>`;
+  const eb = $('endBtn'); if (eb) eb.onclick = () => G.mode === 'daily' ? openStats() : nextPractice();
+}
+// the strip under the board: the digit combinations for the selected square's across and down runs
+function renderHelper(){
+  const el = $('helper'), sel = G.sel;
+  if (!(sel >= 0 && P.w[sel])){ el.innerHTML = '<div class="idle">Tap a white square to see the digit combinations for its runs.</div>'; return; }
+  el.innerHTML = [0, 1].map(k => {
+    const r = P.runs[P.runOf[sel * 2 + k]], len = r.cells.length;
+    let placed = 0, sum = 0, filled = 0;
+    for (const c of r.cells){ const v = G.values[c]; if (v){ placed |= bit(v); sum += v; filled++; } }
+    const head = `<span class="hd"><span>${k ? '↓' : '→'}</span> ${r.sum} in ${len}</span>`;
+    if (filled === len && sum === r.sum && Rill.POP[placed] === len) return `<div class="row">${head}<span class="okk">✓ complete</span></div>`;
+    const all = Rill.combos(len, r.sum), list = settings.showMistakes ? all.filter(m => (m & placed) === placed) : all; // with Show mistakes off, nothing is narrowed or flagged
+    if (!list.length) return `<div class="row">${head}<span class="none">no combination fits: check the digits</span></div>`;
+    const txt = list.map(m => `<span class="cb">${Rill.digitsOf(m).map(d => placed & bit(d) ? `<b>${d}</b>` : d).join('+')}</span>`).join(' ');
+    return `<div class="row">${head}${txt}</div>`;
+  }).join('');
+}
+
+// ---- input ----
+function setCell(i, v, n, ch){
+  if (G.values[i] === v && G.notes[i] === n) return;
+  ch.push({ i, v0: G.values[i], n0: G.notes[i], v1: v, n1: n }); G.values[i] = v; G.notes[i] = n;
+}
+function commit(ch){ if (ch.length){ hist.push(ch); if (hist.length > 400) hist.shift(); fut = []; } }
+function say(t){ $('live').textContent = ''; setTimeout(() => { $('live').textContent = t; }, 30); }
+function input(d){
+  if (!G || G.done || paused || busy) return;
+  const i = G.sel; if (i < 0 || !P.w[i]) return;
+  const ch = [];
+  if (G.notesMode){ if (G.values[i]) return; setCell(i, 0, G.notes[i] ^ bit(d), ch); }
+  else if (G.values[i] === d) setCell(i, 0, 0, ch);
+  else {
+    setCell(i, d, 0, ch); G.hinted[i] = 0;
+    if (settings.autoClear) for (const j of runCells(i)) if (j !== i && !G.values[j] && (G.notes[j] & bit(d))) setCell(j, 0, G.notes[j] & ~bit(d), ch);
+    if (d !== P.sol[i]){ // each wrong digit in a square counts once, so putting the same one back after undo or erase isn't a new mistake
+      const key = i * 10 + d;
+      if (!G.counted.includes(key)){ G.counted.push(key); G.mistakes++; say('Mistake'); }
+      try{ navigator.vibrate && navigator.vibrate(40); }catch(e){}
+    }
+  }
+  commit(ch); after();
+}
+function erase(){
+  if (!G || G.done || paused || busy) return; const i = G.sel; if (i < 0 || !P.w[i]) return;
+  const ch = []; setCell(i, 0, 0, ch); G.hinted[i] = 0; commit(ch); after();
+}
+function undo(){ const c = hist.pop(); if (!c || G.done) return; for (let k = c.length - 1; k >= 0; k--){ const x = c[k]; G.values[x.i] = x.v0; G.notes[x.i] = x.n0; } fut.push(c); G.sel = c[0].i; after(); }
+function redo(){ const c = fut.pop(); if (!c || G.done) return; for (const x of c){ G.values[x.i] = x.v1; G.notes[x.i] = x.n1; } hist.push(c); G.sel = c[0].i; after(); }
+let order = null;
+function hint(){
+  if (!G || G.done || paused || busy) return;
+  let i = G.sel;
+  if (!(i >= 0 && P.w[i]) || G.values[i] === P.sol[i]){
+    // the next square the logic can work out on its own, in the order a solver would find them
+    if (!order || order.key !== G.sol) order = { key: G.sol, list: Rill.logicSolve(P).order };
+    i = order.list.find(k => G.values[k] !== P.sol[k]);
+    if (i == null) i = P.w.findIndex((w, k) => w && G.values[k] !== P.sol[k]);
+  }
+  if (i == null || i < 0) return;
+  const ch = []; setCell(i, P.sol[i], 0, ch); G.hinted[i] = 1; G.hints++; G.sel = i;
+  if (settings.autoClear) for (const j of runCells(i)) if (j !== i && !G.values[j] && (G.notes[j] & bit(P.sol[i]))) setCell(j, 0, G.notes[j] & ~bit(P.sol[i]), ch);
+  commit(ch); say('Hint: square filled in'); after();
+}
+function after(){ checkWin(); saveGame(); render(); }
+function checkWin(){
+  if (G.done) return;
+  for (let i = 0; i < G.values.length; i++) if (P.w[i] && G.values[i] !== P.sol[i]) return;
+  G.done = true; G.won = true; record(); say('Solved');
+  cheer(true); setTimeout(openStats, reduced ? 400 : 1900);
+}
+function giveUp(){
+  if (!G || G.done) return;
+  for (let i = 0; i < G.values.length; i++) if (P.w[i] && G.values[i] !== P.sol[i]){ G.values[i] = P.sol[i]; G.rev[i] = 1; G.notes[i] = 0; }
+  G.done = true; G.won = false; G.gaveUp = true; record(); saveGame(); render(); setTimeout(openStats, 700);
+}
+function restart(){
+  const g = G; Object.assign(g, { values: g.values.map(() => 0), notes: g.notes.map(() => 0), hinted: g.hinted.map(() => 0), rev: g.rev.map(() => 0), mistakes: 0, counted: [], hints: 0, elapsed: 0, done: false, won: false });
+  g.sel = P.w.indexOf(1); hist = []; fut = []; saveGame(); render();
+}
+function nextPractice(){ closeAll(); loadPractice(true); }
+
+// ---- stats ----
+function record(){
+  const t = Math.floor(G.elapsed / 1000);
+  if (G.mode === 'daily'){
+    const s = dst(); s.played++;
+    if (G.won){ s.solved++; s.cur = s.last === G.day - 1 ? s.cur + 1 : 1; s.last = G.day; s.total += t; if (s.best == null || t < s.best) s.best = t; if (!G.mistakes && !G.hints) s.flawless++; }
+    else { s.cur = 0; s.last = G.day; }
+    s.max = Math.max(s.max, s.cur);
+  } else if (G.won){ const s = pst(G.size); s.solved++; s.total += t; if (s.best == null || t < s.best) s.best = t; }
+  store.set('rill-stats', stats);
+}
+const streakNow = () => { const s = dst(), day = Math.max(0, dayIndex()); return s.last != null && s.last >= day - 1 ? s.cur : 0; };
+
+// ---- timer ----
+const fmt = s => { const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+const fmtShort = s => { const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+function tickLabel(){ if (G) $('time').textContent = fmt(Math.floor(G.elapsed / 1000)); }
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(now - last, 5000); last = now;
+  if (!G || G.done || paused || busy || document.hidden || anySheet()) return;
+  G.elapsed += dt; tickLabel();
+  if (((G.elapsed / 1000) | 0) % 5 === 0) saveGame();
+}, 1000);
+function setPaused(p){ if (!G || G.done || busy) return; paused = p; last = Date.now(); saveGame(); render(); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && G && !G.done){ paused = true; saveGame(); render(); }
+  last = Date.now();
+  if (!document.hidden && mode === 'daily' && G && G.mode === 'daily' && G.day !== Math.max(0, dayIndex())) load('daily'); // a new day began while the page slept
+});
+
+// ---- sheets ----
+let toastT;
+function toast(t, ms = 1500){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
+const anySheet = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
+function open(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); last = Date.now(); }
+function closeAll(){ document.querySelectorAll('.sheet').forEach(s => s.hidden = true); last = Date.now(); }
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
+
+function shareText(){
+  const t = Math.floor(G.elapsed / 1000);
+  const head = G.won
+    ? `Rill No. ${G.day + 1} · ${fmtShort(t)} · ${G.hints ? G.hints + (G.hints > 1 ? ' hints' : ' hint') : 'no hints'}${G.mistakes ? ` · ${G.mistakes} mistake${G.mistakes > 1 ? 's' : ''}` : ''}`
+    : `Rill No. ${G.day + 1} · not solved`;
+  const line = '🔢 ' + (G.mistakes ? '🟥'.repeat(Math.min(G.mistakes, 6)) : '🟩') + ' ' + (G.hints ? '💡'.repeat(Math.min(G.hints, 6)) : '🟦');
+  return head + '\n' + line;
+}
+let tick;
+function openStats(){
+  const s = dst();
+  const d = G && G.mode === 'daily' ? G : store.get('rill-daily', null);
+  const dailyDone = !!(d && d.day === Math.max(0, dayIndex()) && d.done);
+  let today = '';
+  if (G && G.done && G.mode === 'daily'){
+    today = G.won
+      ? `<div class="big"><div><b>${fmt(Math.floor(G.elapsed / 1000))}</b><span>Time</span></div><div><b>${G.mistakes}</b><span>Mistakes</span></div><div><b>${G.hints}</b><span>Hints</span></div></div><p>${G.mistakes || G.hints ? `No. ${G.day + 1} solved.` : `No. ${G.day + 1} solved: no mistakes, no hints.`}</p>`
+      : `<p>No. ${G.day + 1}: the solution was shown, so today doesn't count as solved.</p>`;
+  } else if (G && G.done){
+    today = `<div class="big"><div><b>${fmt(Math.floor(G.elapsed / 1000))}</b><span>Time</span></div><div><b>${G.mistakes}</b><span>Mistakes</span></div><div><b>${G.hints}</b><span>Hints</span></div></div><p>${SNAME[G.size]} practice puzzle ${G.won ? 'solved' : 'shown'}.</p>`;
+  } else if (d && d.day === Math.max(0, dayIndex()) && d.done){
+    today = `<p>Today's puzzle is done: ${d.won ? fmt(Math.floor(d.elapsed / 1000)) + ', ' + d.mistakes + ' mistake' + (d.mistakes === 1 ? '' : 's') + ', ' + d.hints + ' hint' + (d.hints === 1 ? '' : 's') : 'solution shown'}.</p>`;
+  } else if (G && !G.done){
+    const filled = G.values.filter(Boolean).length, tot = P.whites;
+    today = `<p>${G.mode === 'daily' ? "Today's puzzle" : SNAME[G.size] + ' practice'}: ${filled} of ${tot} squares filled, ${G.mistakes} mistake${G.mistakes === 1 ? '' : 's'}.</p>`;
+  }
+  $('today').innerHTML = today; $('today').hidden = !today;
+  $('stats4').innerHTML = [[s.played, 'Played'], [s.played ? Math.round(100 * s.solved / s.played) : 0, 'Solved %'], [streakNow(), 'Day streak'], [s.max, 'Best streak']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('bySize').innerHTML = SIZES.map(z => { const p = pst(z); return `<div><span>${SNAME[z]}</span><b>${p.solved}</b><small>solved${p.best != null ? ' · best ' + fmtShort(p.best) : ''}</small></div>`; }).join('');
+  let after = '';
+  if (G && G.done){
+    after += `<div class="row">${G.mode === 'daily' ? '<button class="btn primary" id="shareBtn" type="button">Share result</button>' : ''}<button class="btn${G.mode === 'daily' ? '' : ' primary'}" id="morePuz" type="button">${G.mode === 'daily' ? 'Practice puzzles' : 'Next puzzle'}</button></div><div class="shareText" id="shareText" hidden></div>`;
+    setTimeout(() => { if ($('shareBtn')) $('shareBtn').onclick = share; $('morePuz').onclick = () => { closeAll(); if (G.mode === 'daily') load('practice'); else nextPractice(); }; });
+  }
+  if (dailyDone) after += `<div class="next"><span class="label">Next daily puzzle in</span><b id="countdown"></b></div>`;
+  if (G && G.done) after += GameNav.endButtons('rill');
+  $('after').innerHTML = after;
+  clearInterval(tick);
+  const cd = () => { const el = $('countdown'); if (!el) return; const n = new Date(), ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n, x = Math.floor(ms / 1000);
+    el.textContent = [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':'); };
+  cd(); tick = setInterval(cd, 1000);
+  open('statsSheet');
+}
+async function share(){
+  const text = shareText();
+  try{ if (navigator.share && matchMedia('(pointer: coarse)').matches){ await navigator.share({ text }); return; } }catch(e){ if (e && e.name === 'AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+  catch(e){ const b = $('shareText'); b.textContent = text; b.hidden = false; const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+}
+function cheer(won){
+  if (!window.FX) return;
+  const hit = FX.css('--hit'), ink = FX.css('--ink'), rill = FX.css('--rill'), D = '123456789'.split('');
+  FX.wave({ el: '#board', cols: P.n, rows: P.n, color: '#f0c24a', ttl: 1.2 });
+  FX.burst({ el: '#board', shapes: ['digit'], chars: D, colors: [hit, ink, rill, '#e0763a'], count: 70, size: 12, speed: 1000, delay: .25 });
+  FX.rain({ shapes: ['confetti'], colors: [rill, '#f0c24a', '#e07a6b', '#7bb08a', '#7fa2d6'], count: 90, delay: .35 });
+  FX.stamp(G.mistakes || G.hints ? 'Solved!' : 'Flawless!', { color: rill });
+}
+
+// ---- wiring ----
+$('board').addEventListener('click', e => {
+  const c = e.target.closest('.cell'); if (!c || paused || busy || !G) return;
+  let i = +c.dataset.i;
+  if (!P.w[i]){ // a clue cell: go to the first square of its run
+    const a = P.runs.find(r => r.clue === i && r.dir === 0) || P.runs.find(r => r.clue === i && r.dir === 1); if (!a) return; i = a.cells[0];
+  }
+  G.sel = i; saveGame(); render();
+});
+$('pad').addEventListener('click', e => { const b = e.target.closest('.num'); if (!b) return; if (b.dataset.d === 'x') erase(); else input(+b.dataset.d); });
+$('pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="num" type="button" data-d="${d}" aria-label="${d}"><b>${d}</b></button>`).join('')
+  + '<button class="num" type="button" data-d="x" aria-label="Erase"><svg viewBox="0 0 24 24"><path d="M7 20h13"/><path d="M4.5 14.5l9.4-9.4a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L11 18H7.9z"/><path d="M9.5 9.5l5 5"/></svg></button>';
+$('undo').addEventListener('click', undo);
+$('redo').addEventListener('click', redo);
+$('notes').addEventListener('click', () => { if (G && !G.done){ G.notesMode = !G.notesMode; saveGame(); render(); } });
+$('hint').addEventListener('click', hint);
+$('timer').addEventListener('click', () => setPaused(!paused));
+$('resume').addEventListener('click', () => setPaused(false));
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) load(b.dataset.m); });
+$('sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.s !== size){ saveGame(); size = b.dataset.s; load('practice'); } });
+$('helpBtn').addEventListener('click', () => open('helpSheet'));
+$('helpClose').addEventListener('click', closeAll);
+$('statsBtn').addEventListener('click', openStats);
+$('statsClose').addEventListener('click', closeAll);
+$('setBtn').addEventListener('click', () => open('setSheet'));
+$('setClose').addEventListener('click', closeAll);
+$('settings').innerHTML = SETTINGS.map(([k, t, d]) => `<label class="switch"><span>${t}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" id="set-${k}" data-k="${k}"></label>`).join('');
+SETTINGS.forEach(([k]) => { $('set-' + k).checked = !!settings[k]; });
+$('settings').addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; settings[k] = e.target.checked; store.set('rill-settings', settings); if (G) for (const c of cells) c.last = ''; render(); });
+
+// arrow keys move to the nearest white square in that direction
+function move(dr, dc){
+  if (!G || paused) return; const n = P.n; let i = G.sel < 0 ? P.w.indexOf(1) : G.sel, r = (i / n) | 0, c = i % n;
+  for (let k = 1; k < n; k++){ const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || cc < 0 || rr >= n || cc >= n) break; if (P.w[rr * n + cc]){ G.sel = rr * n + cc; break; } }
+  render();
+}
+document.addEventListener('keydown', e => {
+  if (!G || anySheet() || e.target.tagName === 'INPUT') return;
+  const k = e.key, mod = e.metaKey || e.ctrlKey;
+  if (mod && k.toLowerCase() === 'z'){ e.preventDefault(); return e.shiftKey ? redo() : undo(); }
+  if (mod && k.toLowerCase() === 'y'){ e.preventDefault(); return redo(); }
+  if (mod || e.altKey) return;
+  if (/^[1-9]$/.test(k)) return input(+k);
+  if (k === 'Backspace' || k === 'Delete' || k === '0') return erase();
+  if (k === 'n' || k === 'N'){ if (!G.done){ G.notesMode = !G.notesMode; saveGame(); render(); } return; }
+  if (k === 'h' || k === 'H') return hint();
+  if (k === 'p' || k === 'P' || k === ' '){ e.preventDefault(); return setPaused(!paused); }
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
+  if (mv){ e.preventDefault(); move(...mv); }
+});
+
+// help sheet example: the same board code, drawn small
+function miniBoard(str, show){
+  const p = Rill.fromString(str), n = p.n; let h = `<div class="mini" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr);--n:${n}">`;
+  for (let i = 0; i < n * n; i++){
+    if (p.w[i]) h += `<div class="cell wh" style="--cs:44px"><span class="v" style="font-size:28px;color:var(--hit);font-family:var(--hand)">${show ? p.sol[i] : ''}</span></div>`;
+    else { const a = p.ac[i], d = p.dc[i]; h += `<div class="cell blk${a || d ? ' clue' : ''}" style="--cs:44px">${a ? `<span class="ca">${a}</span>` : ''}${d ? `<span class="cd">${d}</span>` : ''}</div>`; }
+  }
+  return h + '</div>';
+}
+const EX = '...' + '.13' + '.24'; // a 3x3 grid: a clue row, then two rows of two squares
+$('helpEx').innerHTML = `<figure>${miniBoard(EX, false)}<figcaption>The puzzle</figcaption></figure><figure>${miniBoard(EX, true)}<figcaption>1+3 = 4, 2+4 = 6, 1+2 = 3, 3+4 = 7</figcaption></figure>`;
+
+// ---- boot ----
+{
+  const q = new URLSearchParams(location.search);
+  if (q.has('daily')) mode = 'daily'; if (q.has('practice')) mode = 'practice';
+  if (SIZES.includes(q.get('size'))) size = q.get('size');
+  if ([...q.keys()].length) history.replaceState(null, '', location.pathname);
+}
+load(mode);
+if (!store.get('rill-seen-help', false)){ store.set('rill-seen-help', true); open('helpSheet'); }
+
+// ---- game menu (tap the title) ----
+GameNav.init({ id: 'rill', note: () => G && !G.done && G.values.some(Boolean) ? 'Your squares are saved.' : '',
+  actions: () => [
+    G && !G.done && { icon: 'eye', label: 'Give up', note: G.mode === 'daily' ? "Shows the solution. Today's puzzle won't count as solved." : 'Shows the solution.', danger: true, confirm: 'Tap again to give up', run: giveUp },
+    G && !G.done && G.mode === 'practice' && G.values.some(Boolean) && { icon: 'restart', label: 'Start this puzzle over', note: 'Clears your squares, notes and the timer.', confirm: 'Tap again to start over', run: restart },
+    mode === 'practice' && { icon: 'next', label: 'New puzzle', note: `${SNAME[size]}, made just now.`, run: nextPractice },
+    { icon: 'mode', label: mode === 'daily' ? 'Practice puzzles' : "Today's puzzle", run: () => load(mode === 'daily' ? 'practice' : 'daily') },
+    { icon: 'new', label: 'Settings', run: () => open('setSheet') },
+  ] });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const had = !!navigator.serviceWorker.controller; // reload once when an update takes over, so the new version shows straight away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
