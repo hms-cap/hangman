@@ -2,7 +2,7 @@
 //
 //  - Questions are built from templates with a seeded random generator; every question carries its template id and
 //    its raw numbers (q.a), and its answer q.ans is the exact value computed from them.
-//  - The daily set (10 questions, one per family, shuffled) depends only on the day number, so it is the same for everyone.
+//  - The daily set (7 questions, from 7 different families picked by the day, shuffled) depends only on the day number, so it is the same for everyone.
 //  - Scoring is by relative error: <=2% 10 points, <=5% 8, <=10% 6, <=20% 4, <=35% 2, else 0.
 //  - Numbers are shown with Indian digit grouping (en-IN): 1,23,456 and 12,34,56,789. Money uses the rupee sign.
 //  - Metric by default; conversions to and from imperial are a question type.
@@ -357,17 +357,18 @@ function makeQuestion(famId, seed){
   const rg = makeRange(g.ans, r);
   return { fam: famId, tpl, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, sc: g.sc, lo: rg.lo, hi: rg.hi, ticks: rg.ticks };
 }
-// Daily: ten questions, one from each family, in an order that depends on the day. Same for everyone.
+const SET_SIZE = 7, PER_Q = 10;   // questions in a set; most points for one question (a set is out of SET_SIZE * PER_Q)
+// Daily: seven questions from seven different families (which seven depends on the day), in a day-dependent order. Same for everyone.
 function dailySet(day){
-  const order = rng(hash(day, 7001)).shuffle(FAM_IDS);
+  const order = rng(hash(day, 7001)).shuffle(FAM_IDS).slice(0, SET_SIZE);
   return order.map((f, i) => makeQuestion(f, hash(day, i, 31337)));
 }
-// Practice: ten questions from the chosen families (cycling through them in a shuffled order).
+// Practice: seven questions from the chosen families (cycling through them in a shuffled order).
 function practiceSet(seed, fams){
   const list = (fams && fams.length ? fams : FAM_IDS).filter(f => famOf(f));
   const use = list.length ? list : FAM_IDS, r = rng(hash(seed, 9001)), order = [];
-  while (order.length < 10) order.push(...r.shuffle(use));
-  return order.slice(0, 10).map((f, i) => makeQuestion(f, hash(seed, i, 424242)));
+  while (order.length < SET_SIZE) order.push(...r.shuffle(use));
+  return order.slice(0, SET_SIZE).map((f, i) => makeQuestion(f, hash(seed, i, 424242)));
 }
 
 // ---------- scoring ----------
@@ -394,7 +395,7 @@ function dayIndexFor(date){
 }
 
 const api = {
-  FAMILIES, FAM_IDS, TPL_IDS, TEMPLATES: T, EPOCH, PCT_HINT, BANDS, UNIT: { MI, LB },
+  SET_SIZE, PER_Q, FAMILIES, FAM_IDS, TPL_IDS, TEMPLATES: T, EPOCH, PCT_HINT, BANDS, UNIT: { MI, LB },
   rng, hash, makeQuestion, dailySet, practiceSet, makeRange, makeTicks, valueAt, posOf,
   score, tier, relErr, dayIndexFor,
   fmtNum, fmtVal, fmtTick, fmtTyped, fmtPct, groupInt, easyRound, sig,

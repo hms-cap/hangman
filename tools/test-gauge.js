@@ -125,12 +125,13 @@ console.log('Determinism');
 
 console.log('Daily sets for 730 days');
 {
-  const sets = new Set(), firstFam = {}, famAt = G.FAM_IDS.map(() => ({}));
+  const sets = new Set(), firstFam = {}, famCount = {}, famAt = G.FAM_IDS.map(() => ({}));
   for (let day = 0; day < 730; day++){
     const s = G.dailySet(day), again = G.dailySet(day);
     ok(JSON.stringify(s) === JSON.stringify(again), 'day ' + day + ' deterministic');
-    ok(s.length === 10, 'ten questions');
-    ok(new Set(s.map(q => q.fam)).size === 10, 'day ' + day + ' has one of every family');
+    ok(s.length === 7 && s.length === G.SET_SIZE, 'seven questions');
+    ok(new Set(s.map(q => q.fam)).size === 7, 'day ' + day + ' has seven different families');
+    s.forEach(q => famCount[q.fam] = (famCount[q.fam] || 0) + 1);
     sets.add(JSON.stringify(s.map(q => q.text)));
     firstFam[s[0].fam] = (firstFam[s[0].fam] || 0) + 1;
     s.forEach(q => {
@@ -138,10 +139,11 @@ console.log('Daily sets for 730 days');
       ok(near(q.ans, RECOMPUTE[q.tpl](q.a)), 'daily answer exact');
     });
     // never the same question text twice in one day
-    ok(new Set(s.map(q => q.text)).size === 10, 'no repeated question in a day');
+    ok(new Set(s.map(q => q.text)).size === 7, 'no repeated question in a day');
   }
   ok(sets.size === 730, 'every day is a different set (' + sets.size + ')');
   ok(Object.keys(firstFam).length === 10, 'the opening family varies');
+  ok(G.FAM_IDS.every(f => famCount[f] > 730 * 7 / 10 * 0.8 && famCount[f] < 730 * 7 / 10 * 1.2), 'every family rotates through the dailies about evenly: ' + JSON.stringify(famCount));
   // days differ from neighbours question by question for most questions (not just a reshuffle)
   let same = 0, tot = 0;
   for (let day = 1; day < 730; day++){ const a = G.dailySet(day - 1), b = G.dailySet(day); a.forEach((q, i) => { tot++; if (q.text === b[i].text) same++; }); }
@@ -153,12 +155,12 @@ console.log('Practice sets');
   for (let seed = 1; seed <= 200; seed++){
     for (const fams of [['mul'], ['conv', 'root'], ['pct', 'time', 'speed'], G.FAM_IDS, []]){
       const s = G.practiceSet(seed, fams), allowed = fams.length ? fams : G.FAM_IDS;
-      ok(s.length === 10 && s.every(q => allowed.includes(q.fam)), 'practice set only uses chosen families');
-      if (fams.length === 10 || fams.length === 0) ok(new Set(s.map(q => q.fam)).size === 10, 'all families: one each');
-      if (fams.length === 2) { const c = fams.map(f => s.filter(q => q.fam === f).length); ok(c[0] === 5 && c[1] === 5, 'two families split 5/5'); }
+      ok(s.length === 7 && s.every(q => allowed.includes(q.fam)), 'practice set only uses chosen families');
+      if (fams.length === 10 || fams.length === 0) ok(new Set(s.map(q => q.fam)).size === 7, 'all families: seven different');
+      if (fams.length === 2) { const c = fams.map(f => s.filter(q => q.fam === f).length); ok(Math.max(...c) === 4 && Math.min(...c) === 3, 'two families split 4/3'); }
     }
   }
-  ok(G.practiceSet(1, ['nope']).length === 10, 'unknown family ids fall back to all');
+  ok(G.practiceSet(1, ['nope']).length === 7, 'unknown family ids fall back to all');
 }
 
 console.log('Scoring boundaries (relative error)');
@@ -182,8 +184,8 @@ console.log('Scoring boundaries (relative error)');
   // symmetry in relative terms: guessing double is a 100% error, half is 50%
   ok(G.score(4000, 2000) === 0 && G.score(1000, 2000) === 0, 'double and half score 0');
   // a perfect set is 100
-  const set = G.dailySet(3); ok(set.reduce((s, q) => s + G.score(q.ans, q.ans), 0) === 100, 'perfect daily is 100');
-  ok(set.reduce((s, q) => s + G.score(q.ans * 1.25, q.ans), 0) === 20, 'every answer 25% off is 20');
+  const set = G.dailySet(3); ok(set.reduce((s, q) => s + G.score(q.ans, q.ans), 0) === 70 && G.SET_SIZE * G.PER_Q === 70, 'perfect daily is 70');
+  ok(set.reduce((s, q) => s + G.score(q.ans * 1.25, q.ans), 0) === 14, 'every answer 25% off is 14 (2 each)');
   ok(G.relErr(110, 100) === 0.1 && G.relErr(90, 100) === 0.1, 'relErr');
   console.log('Emoji tiers');
   ok(G.tier(2100, 2000) === '🎯' && G.tier(1900, 2000) === '🎯', '5% is 🎯');

@@ -179,7 +179,7 @@
       <div class="center">
         <div class="card">
           <h2 id="introTitle">Today's Gauge</h2>
-          <p><b>10 questions</b> from everyday life, each with <b>20 seconds</b>. Don't calculate: estimate. The closer you are, the more points, up to 100.</p>
+          <p><b>7 questions</b> from everyday life, each with <b>30 seconds</b>. Don't calculate: estimate. The closer you are, the more points, up to 10 a question and 70 a set.</p>
           <p id="introLine"></p>
           <button class="btn primary" id="startBtn" type="button">Start</button>
         </div>
@@ -191,14 +191,14 @@
       <div class="setuprow"><span class="label">Practice these</span><button class="linkbtn" id="allBtn" type="button">Select all</button></div>
       <div class="chips" id="chips" role="group" aria-label="Question families"></div>
       <div class="center" style="flex:0 0 auto">
-        <button class="btn primary" id="goPractice" type="button">Start 10 questions</button>
+        <button class="btn primary" id="goPractice" type="button">Start 7 questions</button>
       </div>
     </section>
 
     <!-- a question -->
     <section class="view" id="vPlay" hidden>
-      <div class="status"><span id="qNo">Question 1 of 10</span><span class="dots" id="dots" aria-hidden="true"></span><span><b id="pts">0</b> pts</span></div>
-      <div class="timer" id="timer"><div class="track" id="track"><i id="fill"></i></div><span class="secs" id="secs" aria-hidden="true">20</span></div>
+      <div class="status"><span id="qNo">Question 1 of 7</span><span class="dots" id="dots" aria-hidden="true"></span><span><b id="pts">0</b> pts</span></div>
+      <div class="timer" id="timer"><div class="track" id="track"><i id="fill"></i></div><span class="secs" id="secs" aria-hidden="true">30</span></div>
       <div class="qcard"><div class="qfam" id="qFam"></div><div class="qtext" id="qText"></div></div>
       <div id="answer">
         <div class="readout empty" id="readout" role="group" aria-label="Your answer"></div>
@@ -234,7 +234,7 @@
 <div class="sheet" id="helpSheet" hidden>
   <div class="panel help" role="dialog" aria-labelledby="helpTitle">
     <h2 id="helpTitle">How to play</h2>
-    <p>Quick estimates from everyday life, to keep your number sense sharp. Ten questions, <b>20 seconds</b> each. The timer is soft: when it runs out, whatever you have set is submitted.</p>
+    <p>Quick estimates from everyday life, to keep your number sense sharp. Seven questions, <b>30 seconds</b> each. The timer is soft: when it runs out, whatever you have set is submitted.</p>
     <ul>
       <li><b>Type</b> a number on the keypad (use the dot for decimals), or <b>drag the slider</b>. They move together.</li>
       <li>The slider is on a <b>log scale</b>: each step is a percentage, not a fixed amount. Its ends are about a quarter and four times the answer, but not exactly.</li>
@@ -243,7 +243,7 @@
     </ul>
     <p>Points come from your <b>relative error</b>, how far off you are as a share of the true value:</p>
     <div class="bands"><div><b>10</b>≤ 2%</div><div><b>8</b>≤ 5%</div><div><b>6</b>≤ 10%</div><div><b>4</b>≤ 20%</div><div><b>2</b>≤ 35%</div><div><b>0</b>more</div></div>
-    <p><b>Daily:</b> one question from each of ten kinds (multiply, divide, percent, unit price, time, speed, area, convert, roots, interest), the same for everyone, once a day, out of 100. <b>Practice:</b> pick the kinds you want, as many sets as you like, with your average error for each kind.</p>
+    <p><b>Daily:</b> seven questions from seven of ten kinds (multiply, divide, percent, unit price, time, speed, area, convert, roots, interest; which seven changes each day), the same for everyone, once a day, out of 70. <b>Practice:</b> pick the kinds you want, as many sets as you like, with your average error for each kind.</p>
     <p>Share line: 🎯 within 5%, 🟢 within 20%, 🟡 within 35%, ⚪ further off.</p>
     <button class="btn primary" id="helpClose" type="button">Start</button>
   </div>
@@ -269,14 +269,16 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
 };
-const Gx = window.Gauge, N = 10, SECS = 20;
+const Gx = window.Gauge, N = Gx.SET_SIZE, PER_Q = Gx.PER_Q, SECS = 30;
+// A saved game keeps the length it was made with (today's first daily had 10 questions): use len() and maxPts(), not N, once a game exists.
+const len = (s = S) => s.qs.length, maxPts = (s = S) => len(s) * PER_Q;
 const dayNow = () => Gx.dayIndexFor(new Date());
 const famName = id => Gx.FAMILIES.find(f => f.id === id).name;
 
 // Saves (localStorage):
 //   gauge-daily     today's game  { kind:'daily', day, qs, i, ans:[{g,p,e}], done, started, rem, cur:{typed,g,t} }
 //   gauge-practice  the current practice set, same shape with seed and fams instead of day
-//   gauge-stats     { daily:{played,cur,max,last,total,best,fam}, practice:{played (sets),total,best,fam} }, fam: id -> {n, err (sum, each capped at 100%), pts}
+//   gauge-stats     { daily:{played,cur,max,last,total,mx,best,bestF,fam}, practice:{played (sets),total,best,fam} }, fam: id -> {n, err (sum, each capped at 100%), pts}
 //   gauge-mode ('daily'|'practice'), gauge-fams (practice family choice), gauge-seen-help
 let mode = store.get('gauge-mode', 'daily') === 'practice' ? 'practice' : 'daily';
 let S = null, fbShown = false, setupOpen = false;
@@ -300,12 +302,12 @@ function load(m){
   mode = m; store.set('gauge-mode', m); fbShown = false;
   if (m === 'daily'){
     const day = dayNow(), d = store.get('gauge-daily', null);
-    S = d && d.day === day && Array.isArray(d.qs) && d.qs.length === N ? d : newSet('daily', { day });
+    S = d && d.day === day && Array.isArray(d.qs) && d.qs.length > 0 && Array.isArray(d.ans) ? d : newSet('daily', { day });
     store.set('gauge-daily', S);
     setupOpen = false;
   } else {
     const p = store.get('gauge-practice', null);
-    S = p && Array.isArray(p.qs) && p.qs.length === N ? p : null;
+    S = p && Array.isArray(p.qs) && p.qs.length > 0 && Array.isArray(p.ans) ? p : null;
     setupOpen = !S;
   }
   if (S && S.ans.length > S.i && !S.done) fbShown = true;   // reloaded between the answer and "Next"
@@ -333,7 +335,7 @@ function render(){
 
 function renderIntro(){
   $('introTitle').textContent = `Gauge No. ${S.day + 1}`;
-  $('introLine').textContent = 'Same ten questions for everyone today. One try.';
+  $('introLine').textContent = 'Same seven questions for everyone today. One try.';
 }
 $('startBtn').addEventListener('click', () => { S.started = true; S.rem = SECS; S.cur = blankCur(); save(); render(); });
 
@@ -363,7 +365,7 @@ function startPractice(){
 // ---------- a question ----------
 function renderStatus(){
   const q = S.i + 1;
-  $('qNo').textContent = `Question ${q} of ${N}`;
+  $('qNo').textContent = `Question ${q} of ${len()}`;
   $('pts').textContent = total();
   $('dots').innerHTML = S.qs.map((_, k) => {
     const a = S.ans[k];
@@ -463,7 +465,7 @@ function submit(timedOut){
   const q = Q(), g = S.cur.g != null && isFinite(S.cur.g) ? S.cur.g : null;
   const p = Gx.score(g, q.ans), e = g == null ? null : Gx.relErr(g, q.ans);
   S.ans.push({ g, p, e });
-  if (S.ans.length === N){ S.done = true; record(); }
+  if (S.ans.length >= len()){ S.done = true; record(); }
   fbShown = true; save(); render();
   const sgn = g == null ? '' : g > q.ans ? 'too high' : 'too low';
   $('live').textContent = g == null ? `Time up, no answer. The true value is ${fmtU(q, q.ans)}. ${p} points.` : `The true value is ${fmtU(q, q.ans)}. You were off by ${Gx.fmtPct(e)}, ${sgn}. ${p} points.${timedOut ? ' Time ran out.' : ''}`;
@@ -499,8 +501,11 @@ function next(){
 // ---------- end of a set ----------
 function emojiLine(s){ return s.ans.map((a, k) => Gx.tier(a.g, s.qs[k].ans)).join(''); }
 function record(){
-  const s = st(S.kind === 'daily' ? 'daily' : 'practice'), pts = total();
-  s.played++; s.total += pts; s.best = Math.max(s.best, pts);
+  const s = st(S.kind === 'daily' ? 'daily' : 'practice'), pts = total(), mx = maxPts();
+  // total = points won, mx = points on offer (old 10-question sets were out of 100, so older stats get played * 100), bestF = best share of a set
+  if (s.mx == null) s.mx = s.played * 100;
+  if (s.bestF == null) s.bestF = s.best / 100;
+  s.played++; s.total += pts; s.mx += mx; s.best = Math.max(s.best, pts); s.bestF = Math.max(s.bestF, pts / mx);
   S.ans.forEach((a, k) => {
     const f = (s.fam[S.qs[k].fam] ||= { n: 0, err: 0, pts: 0 });
     f.n++; f.err += a.e == null ? 1 : Math.min(1, a.e); f.pts += a.p;
@@ -512,22 +517,22 @@ function record(){
   store.set('gauge-stats', stats);
 }
 const head = () => S.kind === 'daily' ? `Gauge No. ${S.day + 1}` : 'Gauge practice';
-function shareText(){ return `${head()} · ${total()}/100\n${emojiLine(S)}`; }
+function shareText(){ return `${head()} · ${total()}/${maxPts()}\n${emojiLine(S)}`; }
 function celebrate(){
-  if (!window.FX || total() < 70) return;
+  if (!window.FX || total() < maxPts() * 0.7) return;
   try{
     const c = FX.css('--em', '#0b78ad');
     FX.burst({ x: innerWidth / 2, y: innerHeight * .4, shapes: ['star', 'spark'], colors: [c, '#f0c24a'], count: 36, size: 18, speed: 900, gravity: 420 });
-    FX.stamp(total() >= 90 ? 'Bullseye!' : 'Sharp!', { color: c, top: 22 });
+    FX.stamp(total() >= maxPts() * 0.9 ? 'Bullseye!' : 'Sharp!', { color: c, top: 22 });
   }catch(e){}
 }
 function renderSum(){
   const daily = S.kind === 'daily';
   $('sumLabel').textContent = daily ? `Daily No. ${S.day + 1}` : 'Practice set';
-  $('sumScore').innerHTML = `${total()}<small>/100</small>`;
+  $('sumScore').innerHTML = `${total()}<small>/${maxPts()}</small>`;
   $('sumEmoji').textContent = emojiLine(S);
   const hit = S.ans.filter(a => a.g != null && a.e <= 0.05 + 1e-9).length;
-  $('sumNote').innerHTML = `<b>${hit}</b> of 10 within 5%.` + (daily ? ' Come back tomorrow for a new set.' : '');
+  $('sumNote').innerHTML = `<b>${hit}</b> of ${len()} within 5%.` + (daily ? ' Come back tomorrow for a new set.' : '');
   $('sumShare').onclick = share;
   $('sumReview').onclick = openStats;
   $('sumMore').innerHTML = daily ? '<button class="btn" id="toPractice" type="button">Practice</button>' : '<button class="btn accent primary" id="newSet" type="button">New set</button>';
@@ -560,19 +565,21 @@ function openStats(){
   $('statsTitle').textContent = kind === 'daily' ? 'Daily statistics' : 'Practice statistics';
   let box = '';
   if (done){
-    box = `<div style="text-align:center"><div class="bigscore">${total()}<small>/100</small></div><div class="emoji">${emojiLine(S)}</div></div><ul class="review">` +
+    box = `<div style="text-align:center"><div class="bigscore">${total()}<small>/${maxPts()}</small></div><div class="emoji">${emojiLine(S)}</div></div><ul class="review">` +
       S.qs.map((q, k) => {
         const a = S.ans[k];
         return `<li><span aria-hidden="true">${Gx.tier(a.g, q.ans)}</span><span class="q" title="${q.text.replace(/"/g, '&quot;')}">${q.text}</span><span class="pt">${a.p}</span>` +
           `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}</span></li>`;
       }).join('') + '</ul>';
-  } else if (S && S.kind === kind && S.started && S.ans.length) box = `<p>${S.ans.length} of ${N} answered so far, ${total()} points.</p>`;
+  } else if (S && S.kind === kind && S.started && S.ans.length) box = `<p>${S.ans.length} of ${len()} answered so far, ${total()} points.</p>`;
   $('resultBox').innerHTML = box;
-  const avg = s.played ? Math.round(s.total / s.played) : 0;
+  const SET_MAX = Gx.SET_SIZE * PER_Q;   // stats are shown out of a current set (70); older 10-question sets are scaled to it
+  const avg = s.played && s.total ? Math.round(s.total / (s.mx == null ? s.played * 100 : s.mx) * SET_MAX) : 0;
+  const best = Math.round((s.bestF == null ? s.best / 100 : s.bestF) * SET_MAX);
   const live = kind === 'daily' && s.cur && (s.last === dayNow() || s.last === dayNow() - 1) ? s.cur : 0;
   $('stats4').innerHTML = (kind === 'daily'
-    ? [[s.played, 'Played'], [avg, 'Average'], [s.best, 'Best'], [live, 'Day streak']]
-    : [[s.played, 'Sets'], [avg, 'Average'], [s.best, 'Best'], [Object.values(s.fam).reduce((a, f) => a + f.n, 0), 'Questions']])
+    ? [[s.played, 'Played'], [avg, 'Average'], [best, 'Best'], [live, 'Day streak']]
+    : [[s.played, 'Sets'], [avg, 'Average'], [best, 'Best'], [Object.values(s.fam).reduce((a, f) => a + f.n, 0), 'Questions']])
     .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
   $('famLabel').textContent = 'Typical error by kind (lower is better)';
   $('famRows').innerHTML = Gx.FAMILIES.map(f => {

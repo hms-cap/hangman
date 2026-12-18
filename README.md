@@ -258,8 +258,8 @@ Reach a target number from six given numbers with + − × ÷ (whole numbers abo
 
 ### Gauge
 An estimation game: no calculating, just a good guess.
-- Ten everyday questions (distances, weights, counts and so on), 20 seconds each; the closer you are, the more points, up to 100 a set.
-- **Daily** (No. 1 = 18 Dec 2026), the same ten for everyone, with a day streak and share. Saved in `gauge-daily` and `gauge-stats`.
+- Seven everyday questions (distances, weights, counts and so on), 30 seconds each; the closer you are, the more points, up to 10 a question and 70 a set.
+- **Daily** (No. 1 = 18 Dec 2026), the same seven for everyone (seven of the ten question families, which change by day), with a day streak and share. Saved in `gauge-daily` and `gauge-stats`.
 - **Practice**: new sets on demand, with the question families you choose, and per-family accuracy in the stats.
 
 ### Rill
