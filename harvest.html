@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en" data-pwa="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paper Games">
+<meta name="theme-color" content="#102a43">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Harvest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="paper.css">
+<script src="profiles.js"></script>
+<script src="playtime.js"></script>
+<script src="celebrate.js"></script>
+<style>
+/* Harvest's colour: ripe-wheat green-gold. --hv is the accent, --hv-ink the dark text that sits on it. */
+:root{--hv:#80961a;--hv-ink:#18200a;--hv-soft:rgba(128,150,26,.16);--em-harvest:#80961a;--em:var(--em-harvest)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hv:#a9c03a;--hv-ink:#17200a;--hv-soft:rgba(169,192,58,.18);--em-harvest:#b7cd4a}}
+:root[data-theme="dark"]{--hv:#a9c03a;--hv-ink:#17200a;--hv-soft:rgba(169,192,58,.18);--em-harvest:#b7cd4a}
+
+.app{gap:8px}
+.icons{display:flex;gap:2px;justify-self:end}
+.icon{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bar{grid-template-columns:auto minmax(0,1fr) auto}
+.bar h1{font-size:1.85rem}
+@media (max-width:440px){.back .txt{display:none}}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--peer);border:1px solid var(--line)}
+.mode button{border:0;background:transparent;border-radius:9px;padding:7px 4px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted)}
+.mode button[aria-pressed="true"]{background:var(--key);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.mode small{font-family:var(--mono);font-weight:500;margin-left:4px}
+
+/* round chooser (daily) and level chooser (practice) */
+.sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sub button{border:1px solid var(--line);background:var(--key);border-radius:12px;padding:5px 4px;cursor:pointer;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:42px;font-weight:600;font-size:.84rem;line-height:1.2}
+.sub button small{font-family:var(--mono);font-size:.7rem;font-weight:500;color:var(--muted)}
+.sub button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sub button[aria-pressed="true"] small{color:var(--paper);opacity:.8}
+.sub button.done small{color:var(--hv);opacity:1;font-weight:700}
+.sub button.done[aria-pressed="true"] small{color:var(--hv)}
+.sub.lv button{min-height:36px;flex-direction:row;gap:6px;border-radius:999px}
+
+/* the target */
+.target{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 8px 4px;border-radius:14px;background:var(--hv-soft);border:1.5px solid var(--hv);position:relative}
+.target .label{color:var(--muted)}
+.target .num{font-family:var(--mono);font-weight:700;font-size:3.1rem;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.target .num.hit{animation:pop .5s cubic-bezier(.2,.8,.2,1.3)}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:none}}
+.fb{min-height:1.35em;text-align:center;font-size:.92rem;color:var(--muted);line-height:1.3}
+.fb b{color:var(--ink);font-weight:600}
+.fb.err{color:var(--miss);font-weight:600}
+.fb.ok{color:var(--ink)}
+.exprRow{display:flex;gap:8px;align-items:flex-start}
+.expr{flex:1 1 auto;min-width:0;min-height:2.7em;max-height:3.9em;overflow:auto;font-family:var(--mono);font-size:.84rem;line-height:1.35;color:var(--ink);padding:4px 8px;border-radius:10px;border:1px dashed var(--line);font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+.expr .ph{color:var(--muted);font-family:var(--ui);font-size:.82rem}
+.expr .st.new{background:var(--hv-soft);border-radius:4px}
+.expr .pend{color:var(--hv);font-weight:700}
+.exprRow .btn.small{font-family:var(--ui);font-weight:600;font-size:.8rem;padding:6px 10px;flex:none;align-self:stretch;display:flex;align-items:center;white-space:normal;text-align:center;line-height:1.1;max-width:6.4em}
+.exprRow .btn.small.armed{border-color:var(--miss);color:var(--miss)}
+
+/* the tiles: big, thumb-sized */
+.board{display:flex;flex-direction:column;justify-content:center;flex:1 1 auto;min-height:0}
+.tiles{--row:64px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--row);min-height:calc(var(--row) * 2 + 8px);gap:8px;align-content:start}
+.tile{
+  border:1.5px solid var(--key-edge);border-bottom-width:4px;border-radius:14px;background:var(--key);color:var(--ink);
+  min-height:0;padding:2px 3px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative;
+  font-family:var(--mono);font-weight:700;letter-spacing:.01em;line-height:1;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;
+  transition:background .12s,color .12s,transform .08s;-webkit-tap-highlight-color:transparent;
+}
+.tile:active{transform:scale(.96)}
+.tile.s0{font-size:1.9rem} .tile.s1{font-size:1.5rem} .tile.s2{font-size:1.15rem} .tile.s3{font-size:.95rem}
+.tile.made{border-color:var(--hv);border-bottom-color:var(--hv)}
+.tile.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tile.best:not(.sel){outline:2.5px dashed var(--hv);outline-offset:-5px}
+.tile.fresh{animation:pop .4s cubic-bezier(.2,.8,.2,1.3)}
+.tile:disabled{cursor:default;opacity:.85}
+.tile:disabled:active{transform:none}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+.ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.op{border:1.5px solid var(--ink);border-radius:14px;background:transparent;color:var(--ink);min-height:56px;font-family:var(--mono);font-weight:600;font-size:1.9rem;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,transform .08s}
+.op:active{transform:scale(.95)}
+.op[aria-pressed="true"]{background:var(--hv);color:var(--hv-ink);border-color:var(--hv)}
+.actions{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}
+.actions .btn{font-family:var(--ui);font-size:.95rem;font-weight:600;padding:10px 6px;min-height:44px}
+.actions .btn.armed{border-color:var(--miss);color:var(--miss)}
+.actions .btn.primary{background:var(--hv);border-color:var(--hv);color:var(--hv-ink)}
+.actions .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:4px}
+
+/* a finished round */
+.fin{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--hv);background:var(--hv-soft)}
+.fin h3{margin:0;font-size:1.05rem;font-weight:700;line-height:1.25}
+.fin p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.35}
+.fin .sol{font-family:var(--mono);font-size:.8rem;color:var(--ink);line-height:1.4;user-select:text;-webkit-user-select:text}
+.fin .row{display:flex;gap:8px}
+.fin .row .btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:.95rem;padding:10px 8px;min-height:44px}
+.fin .btn.primary{background:var(--hv);border-color:var(--hv);color:var(--hv-ink)}
+
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-weight:600;font-size:.92rem;padding:9px 14px;border-radius:10px;pointer-events:none}
+.toast[hidden]{display:none}
+
+/* sheets */
+.help ul{margin:0;padding-left:1.1em;color:var(--muted);line-height:1.5}
+.help b{color:var(--ink)}
+.help .eg{font-family:var(--mono);font-size:.88rem;color:var(--ink);background:var(--peer);border-radius:8px;padding:8px 10px;line-height:1.5}
+.scoretab{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center}
+.scoretab div{border:1px solid var(--line);border-radius:8px;padding:4px 2px;font-size:.7rem;color:var(--muted);line-height:1.25}
+.scoretab b{display:block;font-family:var(--mono);font-size:1.05rem;color:var(--ink);font-weight:600}
+.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats4 b{display:block;font-family:var(--mono);font-size:1.4rem;font-weight:500;font-variant-numeric:tabular-nums}
+.stats4 span{font-size:.72rem;color:var(--muted);line-height:1.2}
+.hero svg{width:auto;height:84px;overflow:visible}
+.hero{gap:6px}
+.big{font-family:var(--mono);font-size:2.2rem;font-weight:600;text-align:center;line-height:1}
+.big small{font-size:1rem;color:var(--muted)}
+.rounds{display:flex;flex-direction:column;gap:8px}
+.rc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;background:var(--key)}
+.rc h4{margin:0;font-size:.9rem;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.rc h4 span{font-family:var(--mono);font-weight:600}
+.rc p{margin:0;font-size:.8rem;color:var(--muted);line-height:1.35}
+.rc p b{color:var(--ink);font-weight:600}
+.rc .m{font-family:var(--mono);font-size:.78rem;color:var(--ink);user-select:text;-webkit-user-select:text}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.next b{font-family:var(--mono);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
+.shareText{font-family:var(--mono);white-space:pre;user-select:text;-webkit-user-select:text;background:var(--peer);border-radius:8px;padding:10px;font-size:.9rem}
+.spark{display:flex;align-items:flex-end;gap:3px;height:46px}
+.spark i{flex:1 1 0;max-width:22px;background:var(--hv);border-radius:3px 3px 0 0;min-height:2px;opacity:.55}
+.spark i.now{opacity:1}
+.byLevel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.byLevel div{border:1px solid var(--line);border-radius:10px;padding:6px 4px;display:flex;flex-direction:column;gap:1px}
+.byLevel span{font-size:.72rem;color:var(--muted);font-weight:600}
+.byLevel b{font-family:var(--mono);font-weight:500;font-size:1rem}
+.byLevel small{font-size:.66rem;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-height:700px){
+  .target .num{font-size:2.5rem}
+  .tiles{--row:56px}
+  .tile.s0{font-size:1.7rem}
+  .op{min-height:50px}
+  .app{gap:6px}
+}
+@media (max-height:620px){.target .num{font-size:2.1rem}.tiles{--row:50px}.op{min-height:44px}.sub button{min-height:36px}}
+@media (min-height:760px){.tiles{--row:84px}.tile.s0{font-size:2.3rem}.tile.s1{font-size:1.8rem}.tile.s2{font-size:1.4rem}.op{min-height:64px}.target .num{font-size:3.6rem}.app{gap:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
+    <h1><svg class="em em-harvest" viewBox="0 0 100 100" aria-hidden="true" stroke="currentColor" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M50 96V36" fill="none"/><path d="M50 32C43 24 43 12 50 3C57 12 57 24 50 32Z" fill="currentColor" fill-opacity=".22"/><g fill="currentColor" fill-opacity=".22"><path d="M50 48C40 46 33 38 32 28C42 29 49 37 50 48Z"/><path d="M50 48C60 46 67 38 68 28C58 29 51 37 50 48Z"/><path d="M50 66C40 64 33 56 32 46C42 47 49 55 50 66Z"/><path d="M50 66C60 64 67 56 68 46C58 47 51 55 50 66Z"/></g></svg>Harvest</h1>
+    <div class="icons">
+      <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="icon" id="statsBtn" type="button" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="mode" id="mode">
+    <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
+    <button type="button" data-m="practice" aria-pressed="false">Practice</button>
+  </div>
+  <div class="sub" id="sub" role="group" aria-label="Round"></div>
+
+  <div class="target" id="targetBox"><span class="label" id="tlabel">Target</span><div class="num" id="target" aria-label="Target"></div></div>
+  <div class="fb" id="fb" role="status" aria-live="polite"></div>
+  <div class="exprRow"><div class="expr" id="expr" aria-label="Your steps"></div><button class="btn small" id="showBtn" type="button" hidden>Show a solution</button></div>
+
+  <div class="board"><div class="tiles" id="tiles" role="group" aria-label="Numbers"></div></div>
+
+  <div class="ops" id="ops" role="group" aria-label="Operations">
+    <button class="op" type="button" data-op="+" aria-label="plus" aria-pressed="false">+</button>
+    <button class="op" type="button" data-op="−" aria-label="minus" aria-pressed="false">−</button>
+    <button class="op" type="button" data-op="×" aria-label="times" aria-pressed="false">×</button>
+    <button class="op" type="button" data-op="÷" aria-label="divide" aria-pressed="false">÷</button>
+  </div>
+  <div class="actions" id="actions">
+    <button class="btn" id="undoBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12" transform="translate(0 -5)"/></svg>Undo</button>
+    <button class="btn" id="resetBtn" type="button">Reset</button>
+    <button class="btn primary" id="harvestBtn" type="button">Harvest this</button>
+  </div>
+  <div class="fin" id="fin" hidden></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="sheet" id="helpSheet" hidden>
+  <div class="panel help" role="dialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to play</h2>
+    <p>Reach the <b>target number</b> from the six numbers you are given, using + − × ÷.</p>
+    <ul>
+      <li>Tap a <b>number</b>, then an <b>operation</b>, then <b>another number</b>. The two tiles are used up and the answer becomes a new tile you can use again.</li>
+      <li>Answers must be <b>whole numbers above zero</b>: no fractions, no negatives. Tap the bigger number first for − and ÷.</li>
+      <li>You don't have to use every number. <b>Undo</b> steps back, <b>Reset</b> starts the round again.</li>
+      <li>Hit the target exactly and the round is done. Can't? Tap <b>Harvest this</b> to bank the closest number you have made.</li>
+    </ul>
+    <div class="eg">50 × 7 = 350, 350 − 3 = 347</div>
+    <p><b>Daily.</b> Three rounds, getting harder, the same for everyone. Leave a round and come back to it; once you harvest it, it is final. Points per round:</p>
+    <div class="scoretab"><div><b>10</b>exact</div><div><b>7</b>1–5 off</div><div><b>5</b>6–10</div><div><b>2</b>11–25</div><div><b>0</b>more</div></div>
+    <p>Every daily target can be reached exactly. After the third round you see a shortest way to do each.</p>
+    <p><b>Practice.</b> Unlimited rounds at Easy, Medium or Hard, with a Show a solution button and its own stats.</p>
+    <p class="why"><span>Harvest: gather your numbers, and bring in the target.</span></p>
+    <button class="btn primary" id="helpClose" type="button">Start</button>
+  </div>
+</div>
+
+<div class="sheet" id="statsSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="statsTitle">
+    <div class="hero" id="hero"></div>
+    <h2 id="statsTitle">Statistics</h2>
+    <div id="result"></div>
+    <div class="stats4" id="stats4"></div>
+    <div id="extra"></div>
+    <div id="after"></div>
+    <button class="btn" id="statsClose" type="button">Close</button>
+  </div>
+</div>
+
+<script src="harvest-core.js"></script>
+<script src="game-nav.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+};
+const HC = window.HarvestCore;
+const dayIndex = HC.dayIndex;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LEVELS = ['easy', 'medium', 'hard'], LNAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const MAXSTEPS = 5;
+
+// ---- state ----
+// A round: { nums, target, steps:[{a,op,b,r}], done, how:'exact'|'harvest'|'shown', value, diff, score, par }
+//   par = the length of a shortest solution. Daily: harvest-daily = { day, cur, rounds:[3], recorded }.
+//   Practice: harvest-practice = { easy: round, medium: round, hard: round } (each level keeps its own round).
+let mode = store.get('harvest-mode', 'daily'), level = store.get('harvest-level', 'medium');
+if (!LEVELS.includes(level)) level = 'medium';
+{ const q = new URLSearchParams(location.search); if (q.has('daily')) mode = 'daily'; if (q.has('practice')) mode = 'practice'; if ([...q.keys()].length) history.replaceState(null, '', location.pathname); }
+let D = null, P = store.get('harvest-practice', {}) || {};
+let stats = store.get('harvest-stats', {});
+const ds = () => (stats.daily ||= { played: 0, total: 0, best: 0, exact: 0, cur: 0, max: 0, last: null, hist: [] });
+const ps = () => (stats.practice ||= { played: 0, exact: 0, steps: 0, solved: 0, score: 0, levels: {} });
+let sel = { i: null, op: null }, popIdx = -1, msg = null, msgT = 0, armed = null, armT = 0, busy = false;
+
+const freshRound = p => ({ nums: p.nums.slice(), target: p.target, steps: [], done: false, how: null, value: null, diff: null, score: 0, par: p.steps });
+function saneRound(r){ // a saved round that no longer replays under the rules is wound back to the start
+  if (!r || !Array.isArray(r.nums) || r.nums.length !== 6 || !(r.target > 0)) return null;
+  if (!Array.isArray(r.steps) || !HC.replay(r.nums, r.steps)) r.steps = [];
+  return r;
+}
+function loadDaily(){
+  const day = dayIndex(), s = store.get('harvest-daily', null);
+  if (s && s.day === day && Array.isArray(s.rounds) && s.rounds.length === 3 && s.rounds.every(saneRound)) return s;
+  return { day, cur: 0, recorded: false, rounds: HC.daily(day).map(freshRound) };
+}
+function newPractice(l){
+  const seed = (Math.random() * 4294967295) >>> 0, p = HC.practice(l, seed);
+  const r = freshRound(p); r.level = l; return r;
+}
+const saveDaily = () => store.set('harvest-daily', D);
+const savePractice = () => store.set('harvest-practice', P);
+const R = () => mode === 'daily' ? D.rounds[D.cur] : P[level];
+// the tiles on the table, in order (made ones at the end); same removal rule as HarvestCore.replay
+function tilesInfo(r){
+  const t = r.nums.map(v => ({ v, made: false }));
+  for (const s of r.steps){ t.splice(t.findIndex(x => x.v === s.a), 1); t.splice(t.findIndex(x => x.v === s.b), 1); t.push({ v: s.r, made: true }); }
+  return t;
+}
+const tilesOf = r => tilesInfo(r).map(x => x.v);
+const solCache = new WeakMap();
+const solOf = r => { let s = solCache.get(r); if (!s){ s = HC.solve(r.nums, r.target); solCache.set(r, s); } return s; };
+function startMode(m){
+  mode = m; store.set('harvest-mode', m); store.set('harvest-level', level);
+  sel = { i: null, op: null }; msg = null; popIdx = -1; disarm();
+  if (m === 'daily'){
+    D = loadDaily();
+    if (!D.rounds[D.cur] || (D.rounds[D.cur].done && D.rounds.some(r => !r.done))) D.cur = Math.max(0, D.rounds.findIndex(r => !r.done));
+    saveDaily();
+  } else {
+    if (!saneRound(P[level])) P[level] = newPractice(level);
+    savePractice();
+  }
+  $('toast').hidden = true;
+  render();
+}
+
+// ---- drawing ----
+const sizeClass = v => { const n = String(v).length; return n <= 3 ? 's0' : n <= 5 ? 's1' : n <= 7 ? 's2' : 's3'; };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function pointsLine(c){ return c ? (c.diff === 0 ? 'exactly on target' : `${c.diff} away`) + ` · worth ${HC.score(c.diff)}` : ''; }
+function setFb(text, cls, ms){
+  msg = { text, cls: cls || '' }; clearTimeout(msgT);
+  if (ms) msgT = setTimeout(() => { msg = null; drawFb(); }, ms);
+  drawFb();
+}
+function drawFb(){
+  const r = R(), el = $('fb'); if (!r) return;
+  let text, cls = '';
+  if (msg){ text = msg.text; cls = msg.cls; }
+  else if (r.done){ text = ''; }
+  else if (sel.i != null && sel.op) text = 'Now tap the second number.';
+  else if (sel.i != null) text = 'Now tap + − × or ÷.';
+  else if (!r.steps.length) text = 'Tap a number, then + − × ÷, then another number.';
+  else {
+    const c = HC.closestMade(r.steps, r.target), left = tilesOf(r).length;
+    text = left < 2 ? `One number left. ${c ? pointsLine(c) : ''}` : c ? `Closest so far <b>${c.value}</b> · ${pointsLine(c)}` : '';
+  }
+  if (el.dataset.t !== text + cls){ el.dataset.t = text + cls; el.innerHTML = text; el.className = 'fb ' + cls; }
+}
+function drawExpr(){
+  const r = R(), t = tilesOf(r), parts = r.steps.map((s, i) => `<span class="st${i === r.steps.length - 1 && popIdx >= 0 ? ' new' : ''}">${HC.stepText(s)}</span>`);
+  let h = parts.join(', ');
+  if (!r.done && sel.i != null) h += (h ? ', ' : '') + `<span class="pend">${t[sel.i]}${sel.op ? ' ' + sel.op : ''} …</span>`;
+  if (!h) h = '<span class="ph">Your steps will appear here</span>';
+  const e = $('expr'); e.innerHTML = h; e.scrollTop = e.scrollHeight;
+  e.setAttribute('aria-label', r.steps.length ? 'Your steps: ' + HC.stepsText(r.steps) : 'Your steps. None yet');
+}
+function drawTiles(){
+  const r = R(), info = tilesInfo(r), c = HC.closestMade(r.steps, r.target);
+  let bestAt = -1;
+  if (c && !r.done){ for (let i = info.length - 1; i >= 0; i--) if (info[i].made && info[i].v === c.value){ bestAt = i; break; } }
+  $('tiles').innerHTML = info.map(({ v, made }, i) => {
+    const cls = ['tile', sizeClass(v), sel.i === i ? 'sel' : '', made ? 'made' : '', bestAt === i ? 'best' : '', i === info.length - 1 && popIdx >= 0 ? 'fresh' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${sel.i === i}" aria-label="Number ${v}${made ? ', made by you' : ''}${bestAt === i ? ', your closest' : ''}"${r.done ? ' disabled' : ''}>${v}</button>`;
+  }).join('');
+}
+function drawSub(){
+  const box = $('sub'); box.classList.toggle('lv', mode === 'practice');
+  if (mode === 'daily'){
+    box.setAttribute('aria-label', 'Round');
+    box.innerHTML = D.rounds.map((r, i) => `<button type="button" data-r="${i}" aria-pressed="${i === D.cur}" class="${r.done ? 'done' : ''}" aria-label="Round ${i + 1}, target ${r.target}${r.done ? ', done, ' + r.score + ' points' : r.steps.length ? ', started' : ''}">Round ${i + 1}<small>${r.done ? HC.emojiFor(r.score) + ' ' + r.score : r.steps.length ? 'started' : 'target ' + r.target}</small></button>`).join('');
+  } else {
+    box.setAttribute('aria-label', 'Level');
+    box.innerHTML = LEVELS.map(l => `<button type="button" data-l="${l}" aria-pressed="${l === level}">${LNAME[l]}</button>`).join('');
+  }
+}
+function render(){
+  const r = R(); if (!r) return;
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('dayNo').textContent = 'No. ' + (dayIndex() + 1);
+  drawSub();
+  $('tlabel').textContent = mode === 'daily' ? `Round ${D.cur + 1} · ${HC.DAILY_ROUNDS[D.cur].name}` : `${LNAME[level]} · target`;
+  $('target').textContent = r.target; $('target').setAttribute('aria-label', 'Target ' + r.target);
+  drawTiles(); drawExpr(); drawFb();
+  const t = tilesOf(r);
+  $('ops').hidden = $('actions').hidden = r.done;
+  [...$('ops').children].forEach(b => b.setAttribute('aria-pressed', sel.op === b.dataset.op));
+  $('undoBtn').disabled = !r.steps.length;
+  $('resetBtn').disabled = !r.steps.length;
+  $('harvestBtn').disabled = !r.steps.length;
+  $('showBtn').hidden = mode !== 'practice' || r.done;
+  drawFin();
+}
+function drawFin(){
+  const r = R(), box = $('fin'); box.hidden = !r.done; if (!r.done) return;
+  const how = r.how, pts = r.score;
+  let h = '';
+  if (how === 'shown'){
+    const s = solOf(r);
+    h += `<h3>Here is a solution</h3><p>A shortest way takes ${s.steps.length} step${s.steps.length === 1 ? '' : 's'}. This round counts as played, not solved.</p><div class="sol">${HC.stepsText(s.steps)}</div>`;
+  } else {
+    h += `<h3>${how === 'exact' ? `🌾 Harvested ${r.target}!` : `${HC.emojiFor(pts)} Harvested ${r.value}${r.diff ? `, ${r.diff} away` : ''}`} · ${pts} point${pts === 1 ? '' : 's'}</h3>`;
+    const n = r.steps.length;
+    if (mode === 'practice'){
+      const s = solOf(r);
+      h += how === 'exact' && n === s.steps.length ? `<p>You used ${n} step${n === 1 ? '' : 's'}, the fewest possible.</p>` : `<p>You used ${n} step${n === 1 ? '' : 's'}. A shortest way takes ${s.steps.length}:</p><div class="sol">${HC.stepsText(s.steps)}</div>`;
+    } else h += `<p>${n} step${n === 1 ? '' : 's'}. A shortest solution has ${r.par}; you'll see it after round 3.</p>`;
+  }
+  const all = mode === 'daily' && D.rounds.every(x => x.done);
+  let btns;
+  if (mode === 'daily') btns = all ? `<button class="btn primary" id="finMain" type="button">See results</button>` : `<button class="btn primary" id="finMain" type="button">Next round</button>`;
+  else btns = `<button class="btn primary" id="finMain" type="button">Next round</button><button class="btn" id="finStats" type="button">Share</button>`;
+  box.innerHTML = h + `<div class="row">${btns}</div>`;
+  $('finMain').onclick = () => {
+    if (mode === 'daily'){ if (all) openStats(); else gotoRound(D.rounds.findIndex(x => !x.done)); }
+    else nextPractice();
+  };
+  if ($('finStats')) $('finStats').onclick = () => share();
+}
+
+// ---- playing ----
+function tapTile(i){
+  const r = R(); if (!r || r.done || busy) return;
+  const t = tilesOf(r);
+  if (sel.i === i){ sel.i = null; sel.op = sel.op; msg = null; return render(); }
+  if (sel.i == null || !sel.op){ sel.i = i; msg = null; return render(); }
+  // second number: do it
+  const a = t[sel.i], b = t[i], op = sel.op, m = HC.tryOp(a, op, b);
+  if (!m.ok){
+    setFb(m.why + (op === '−' || op === '÷' ? (a < b ? '. Tap the bigger number first' : '') : ''), 'err', 2600);
+    const el = $('tiles').children[i]; if (el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    try{ navigator.vibrate && navigator.vibrate(30); }catch(e){}
+    return;
+  }
+  r.steps.push({ a, op, b, r: m.r });
+  sel = { i: null, op: null }; msg = null; popIdx = r.steps.length - 1;
+  save();
+  if (m.r === r.target){ finish(r, 'exact'); return; }
+  render(); popIdx = -1;
+  setFb(`${a} ${op} ${b} = ${m.r}`, 'ok', 1400);
+}
+function tapOp(op){
+  const r = R(); if (!r || r.done) return;
+  sel.op = sel.op === op ? null : op; msg = null; render();
+}
+function undo(){
+  const r = R(); if (!r || r.done || !r.steps.length) return;
+  r.steps.pop(); sel = { i: null, op: null }; msg = null; popIdx = -1; disarm(); save(); render();
+}
+function reset(){
+  const r = R(); if (!r || r.done || !r.steps.length) return;
+  if (r.steps.length > 1 && armed !== 'reset') return arm('reset', $('resetBtn'), 'Tap again');
+  disarm(); r.steps = []; sel = { i: null, op: null }; msg = null; popIdx = -1; save(); render();
+}
+function arm(what, btn, text){
+  disarm(); armed = what; btn.dataset.label = btn.innerHTML; btn.textContent = text; btn.classList.add('armed'); armT = setTimeout(disarm, 3000);
+}
+function disarm(){
+  clearTimeout(armT);
+  if (armed){ const b = armed === 'reset' ? $('resetBtn') : $('showBtn'); if (b.dataset.label) b.innerHTML = b.dataset.label; b.classList.remove('armed'); }
+  armed = null;
+}
+function harvest(){
+  const r = R(); if (!r || r.done) return;
+  if (!r.steps.length) return setFb('Make a number first', 'err', 1800);
+  finish(r, 'harvest');
+}
+function showSolution(){
+  const r = R(); if (!r || r.done || mode !== 'practice') return;
+  if (armed !== 'show') return arm('show', $('showBtn'), 'Tap again to reveal');
+  disarm(); sel = { i: null, op: null };
+  r.done = true; r.how = 'shown'; r.value = null; r.diff = null; r.score = 0;
+  recordPractice(r); save(); render();
+}
+function finish(r, how){
+  const c = HC.closestMade(r.steps, r.target);
+  r.done = true; r.how = how; r.value = c ? c.value : null; r.diff = c ? c.diff : null; r.score = HC.score(r.diff);
+  disarm(); sel = { i: null, op: null }; msg = null;
+  if (mode === 'daily'){ if (D.rounds.every(x => x.done)) recordDaily(); }
+  else recordPractice(r);
+  save(); render(); popIdx = -1;
+  $('target').classList.remove('hit');
+  if (how === 'exact'){
+    void $('target').offsetWidth; $('target').classList.add('hit'); cheer(r);
+  } else try{ navigator.vibrate && navigator.vibrate(20); }catch(e){}
+  if (mode === 'daily' && D.rounds.every(x => x.done)){ busy = true; setTimeout(() => { busy = false; openStats(); }, how === 'exact' ? 2000 : 700); }
+}
+function cheer(r){
+  if (!window.FX) return;
+  const gold = ['#f0c24a', FX.css('--hv', '#80961a'), '#c9a227'];
+  FX.burst({ el: '#tiles', shapes: ['leaf', 'star', 'leaf'], colors: gold, count: 70, size: 11, speed: 950, delay: .1 });
+  FX.rain({ shapes: ['digit', 'leaf'], chars: ['7', '3', '5', '9', '+', '×', '÷', '−'], colors: gold, count: 34, size: 11, sway: 70, delay: .2 });
+  FX.stamp('Harvested!', { color: FX.css('--hv', '#80961a'), top: 24 });
+}
+function gotoRound(i){
+  if (mode !== 'daily' || i < 0 || i > 2 || busy) return;
+  D.cur = i; sel = { i: null, op: null }; msg = null; popIdx = -1; disarm(); saveDaily(); render();
+}
+function nextPractice(){
+  const r = P[level];
+  if (r && !r.done && r.steps.length) recordPractice(r, true); // skipping a started round counts as played
+  closeAll(); P[level] = newPractice(level); savePractice(); sel = { i: null, op: null }; msg = null; popIdx = -1; disarm(); render();
+}
+function save(){ if (mode === 'daily') saveDaily(); else savePractice(); }
+
+// ---- stats ----
+function recordDaily(){
+  if (D.recorded) return; D.recorded = true;
+  const s = ds(), total = D.rounds.reduce((a, r) => a + r.score, 0);
+  s.played++; s.total += total; s.best = Math.max(s.best, total); s.exact += D.rounds.filter(r => r.score === 10).length;
+  s.cur = s.last === D.day - 1 ? s.cur + 1 : 1; s.last = D.day; s.max = Math.max(s.max, s.cur);
+  s.hist = (s.hist || []).concat([{ d: D.day, t: total }]).slice(-30);
+  store.set('harvest-stats', stats);
+}
+function recordPractice(r, skipped){
+  if (r.recorded) return; r.recorded = true;
+  const lv = r.level || level, s = ps(), l = (s.levels[lv] ||= { played: 0, exact: 0 });
+  s.played++; l.played++; s.score += r.score || 0;
+  if (r.how === 'exact'){ s.exact++; l.exact++; s.solved++; s.steps += r.steps.length; }
+  store.set('harvest-stats', stats);
+}
+const dailyScores = () => D.rounds.map(r => r.score);
+function shareText(){
+  if (mode === 'daily') return HC.shareText(D.day, dailyScores());
+  const r = P[level]; return `Harvest practice · ${LNAME[level]} ${r.score}/10 ${HC.emojiFor(r.score)}${r.how === 'exact' ? ` · ${r.steps.length} step${r.steps.length === 1 ? '' : 's'}` : ''}`;
+}
+let tick;
+const earSvg = (fill, op) => `<svg viewBox="0 0 100 100" width="84" height="84" aria-hidden="true" stroke="var(--em-harvest)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M50 96V36" fill="none"/><g fill="${fill}" fill-opacity="${op}"><path d="M50 32C43 24 43 12 50 3C57 12 57 24 50 32Z"/><path d="M50 48C40 46 33 38 32 28C42 29 49 37 50 48Z"/><path d="M50 48C60 46 67 38 68 28C58 29 51 37 50 48Z"/><path d="M50 66C40 64 33 56 32 46C42 47 49 55 50 66Z"/><path d="M50 66C60 64 67 56 68 46C58 47 51 55 50 66Z"/></g></svg>`;
+function openStats(){
+  const s = mode === 'daily' ? ds() : ps(), r = R(), today = dayIndex();
+  $('statsTitle').textContent = mode === 'daily' ? 'Daily statistics' : 'Practice statistics';
+  let hero = '', result = '', cells, extra = '', after = '';
+  if (mode === 'daily'){
+    const allDone = D.rounds.every(x => x.done), total = dailyScores().reduce((a, b) => a + b, 0);
+    hero = D.rounds.map(x => x.done ? earSvg('var(--em-harvest)', x.score === 10 ? .9 : x.score > 0 ? .45 : .08) : earSvg('none', 0)).join('');
+    const doneN = D.rounds.filter(x => x.done).length;
+    result = allDone ? `<div class="big">${total}<small>/30</small></div>` : `<p style="text-align:center">${doneN} of 3 rounds harvested${doneN ? ` · ${total} points so far` : ''}.</p>`;
+    const streak = s.last != null && s.last >= today - 1 ? s.cur : 0;
+    cells = [[s.played, 'Days played'], [s.played ? (s.total / s.played).toFixed(1) : '0', 'Average /30'], [streak, 'Day streak'], [s.max, 'Best streak']];
+    if (s.played){
+      const hist = (s.hist || []).slice(-14), most = 30;
+      extra = `<div class="label">Last ${hist.length} day${hist.length === 1 ? '' : 's'} (points out of 30) · best ${s.best}</div><div class="spark" role="img" aria-label="Daily points: ${hist.map(h => h.t).join(', ')}">${hist.map(h => `<i class="${h.d === D.day ? 'now' : ''}" style="height:${Math.max(4, h.t / most * 100)}%" title="${h.t}"></i>`).join('')}</div>`;
+    }
+    if (allDone){
+      extra += `<div class="label">Your rounds, and a shortest way for each</div><div class="rounds">` + D.rounds.map((x, i) => {
+        const sol = solOf(x), n = x.steps.length;
+        const mine = x.value == null ? 'You did not make a number.' : x.diff === 0 ? `You made it in ${n} step${n === 1 ? '' : 's'}${n === sol.steps.length ? ', a shortest way' : ''}.` : `You banked ${x.value}, ${x.diff} away.`;
+        return `<div class="rc"><h4><span>${HC.emojiFor(x.score)} Round ${i + 1} · target ${x.target}</span><span>${x.score}</span></h4><p>Numbers: <b>${x.nums.join(' ')}</b></p><p>${mine}</p><p>Shortest (${sol.steps.length} step${sol.steps.length === 1 ? '' : 's'}):</p><div class="m">${HC.stepsText(sol.steps)}</div></div>`;
+      }).join('') + `</div>`;
+      after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button><button class="btn" id="toPractice" type="button">Practice rounds</button></div><div class="shareText" id="shareText" hidden></div>`;
+    }
+    after += `<div class="next"><span class="label">Next daily in</span><b id="countdown"></b></div>`;
+    if (allDone) after += GameNav.endButtons('harvest');
+  } else {
+    hero = earSvg('var(--em-harvest)', r.done && r.how === 'exact' ? .9 : .15);
+    result = '';
+    cells = [[s.played, 'Rounds'], [s.played ? Math.round(100 * s.exact / s.played) + '%' : '0%', 'Exact'], [s.solved ? (s.steps / s.solved).toFixed(1) : '0', 'Avg steps'], [s.played ? (s.score / s.played).toFixed(1) : '0', 'Avg points']];
+    extra = `<div class="byLevel">${LEVELS.map(l => { const b = s.levels[l] || { played: 0, exact: 0 }; return `<div><span>${LNAME[l]}</span><b>${b.exact}/${b.played}</b><small>exact</small></div>`; }).join('')}</div><p style="margin:0;font-size:.8rem;color:var(--muted)">Average steps counts the rounds you got exactly. Showing a solution counts as a round played, not solved.</p>`;
+    if (r.done) after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button><button class="btn" id="nextBtn" type="button">Next round</button></div><div class="shareText" id="shareText" hidden></div>`;
+  }
+  $('hero').innerHTML = hero; $('result').innerHTML = result;
+  $('stats4').innerHTML = cells.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('extra').innerHTML = extra; $('after').innerHTML = after;
+  if ($('shareBtn')) $('shareBtn').onclick = share;
+  if ($('toPractice')) $('toPractice').onclick = () => { closeAll(); startMode('practice'); };
+  if ($('nextBtn')) $('nextBtn').onclick = nextPractice;
+  clearInterval(tick);
+  const cd = () => { const el = $('countdown'); if (!el) return; const n = new Date(), ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n, x = Math.floor(ms / 1000);
+    el.textContent = [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':');
+    if (ms < 1000 && mode === 'daily'){ closeAll(); startMode('daily'); } };
+  cd(); tick = setInterval(cd, 1000);
+  open('statsSheet');
+}
+async function share(){
+  const text = shareText();
+  try{ if (navigator.share && matchMedia('(pointer: coarse)').matches){ await navigator.share({ text }); return; } }catch(e){ if (e && e.name === 'AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+  catch(e){ const b = $('shareText'); if (!b) return; b.textContent = text; b.hidden = false; const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Select and copy the result'); }
+}
+
+// ---- sheets and toast ----
+let toastT;
+function toast(t, ms = 1600){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
+const anySheet = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
+function open(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
+function closeAll(){ document.querySelectorAll('.sheet').forEach(s => s.hidden = true); }
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
+$('helpBtn').addEventListener('click', () => open('helpSheet'));
+$('helpClose').addEventListener('click', closeAll);
+$('statsBtn').addEventListener('click', openStats);
+$('statsClose').addEventListener('click', closeAll);
+
+// ---- input ----
+$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) tapTile(+b.dataset.i); });
+$('ops').addEventListener('click', e => { const b = e.target.closest('.op'); if (b) tapOp(b.dataset.op); });
+$('undoBtn').addEventListener('click', undo);
+$('resetBtn').addEventListener('click', reset);
+$('harvestBtn').addEventListener('click', harvest);
+$('showBtn').addEventListener('click', showSolution);
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode && !busy){ closeAll(); startMode(b.dataset.m); } });
+$('sub').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (mode === 'daily') gotoRound(+b.dataset.r);
+  else if (b.dataset.l !== level){ level = b.dataset.l; startMode('practice'); }
+});
+const OPKEYS = { '+': '+', '-': '−', '−': '−', '*': '×', 'x': '×', '×': '×', '/': '÷', '÷': '÷' };
+document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || anySheet() || !R()) return;
+  const k = e.key;
+  if (/^[1-6]$/.test(k)){ const t = $('tiles').children[+k - 1]; if (t) tapTile(+k - 1); return; }
+  if (OPKEYS[k]){ e.preventDefault(); return tapOp(OPKEYS[k]); }
+  if (k === 'Enter'){ if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); return harvest(); }
+  if (k === 'Backspace' || k === 'u' || k === 'z'){ e.preventDefault(); return undo(); }
+  if (k === 'Escape'){ sel = { i: null, op: null }; msg = null; render(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'daily' && D && D.day !== dayIndex()){ closeAll(); startMode('daily'); } });
+
+// ---- boot ----
+{ // opening the page for a mode keeps the chosen level and round
+  startMode(mode);
+  if (!store.get('harvest-seen-help', false)){ store.set('harvest-seen-help', true); open('helpSheet'); }
+}
+
+// ---- game menu (tap the title) ----
+GameNav.init({ id: 'harvest', note: () => { const r = R(); return r && !r.done && r.steps.length ? 'Your steps are saved.' : ''; },
+  actions: () => {
+    const r = R(), started = r && !r.done && r.steps.length;
+    return mode === 'daily' ? [
+      started && { icon: 'restart', label: 'Reset this round', note: 'Puts the numbers back. Your round stays open.', confirm: 'Tap again to reset', run: () => { r.steps = []; sel = { i: null, op: null }; save(); render(); } },
+      r && !r.done && { icon: 'flag', label: 'Harvest what I have', note: started ? 'Banks your closest number for this round. It is final.' : 'Make a number first.', run: harvest },
+      { icon: 'mode', label: 'Practice rounds', note: "Unlimited rounds. Today's daily stays as it is.", run: () => startMode('practice') },
+    ] : [
+      r && !r.done && { icon: 'eye', label: 'Show a solution', note: 'Ends this round. It counts as played, not solved.', confirm: 'Tap again to show', run: () => { armed = 'show'; showSolution(); } },
+      { icon: 'next', label: r && r.done ? 'Next round' : 'New round', note: started ? 'Skipping a started round counts as played.' : `${LNAME[level]} level.`, confirm: started ? 'Tap again for a new round' : false, run: nextPractice },
+      { icon: 'mode', label: "Today's daily", run: () => startMode('daily') },
+    ];
+  } });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const had = !!navigator.serviceWorker.controller; // reload once when an update takes over, so the new version shows straight away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
