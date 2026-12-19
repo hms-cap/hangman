@@ -1,37 +1,52 @@
 // Checks gauge-core.js: every template's true answer (recomputed independently from the raw numbers), sensible ranges,
-// slider ranges and ticks, the daily set for 730 days, scoring boundaries and number formatting.
+// slider ranges and ticks (including tiny, decimal and huge values), the shortcut hints (within 5%), text length and number
+// formatting, the daily set for 730 days (distinct families, an even rotation), scoring boundaries and number formatting.
 // Run: node tools/test-gauge.js
 'use strict';
 const G = require('../gauge-core.js');
 let fails = 0, checks = 0;
 const ok = (cond, msg) => { checks++; if (!cond){ fails++; if (fails < 40) console.log('FAIL', msg); } };
-const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1, Math.abs(b));
+const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1e-12, Math.abs(b));
+const sum = xs => xs.reduce((x, y) => x + y, 0);
 
 // ---------- independent recomputation of each template's answer from its raw numbers q.a ----------
 const MILE_KM = 1.609344, KG_LB = 1 / 0.45359237;
+const compound = (P, rate, t) => { let v = P; for (let i = 0; i < t; i++) v *= 1 + rate / 100; return v; };
 const RECOMPUTE = {
   mul2: a => a.a * a.b,
   mul_money: a => a.qty * a.price,
   mul_big: a => a.a * a.b,
+  mul_dec: a => a.kg * a.p,
+  mul_small: a => a.x * a.N,
   div: a => a.N / a.d,
   div_split: a => a.N / a.p,
   div_fuel: a => a.km / a.L,
+  div_small: a => a.sack / a.pack,
   pct_of: a => a.N * (a.p / 100),
+  pct_small: a => a.N * (a.p / 100),
   pct_tip: a => a.bill * (a.p / 100),
   pct_off: a => a.price - a.price * (a.d / 100),
   pct_gst: a => a.base + a.base * (a.g / 100),
   unit_price: a => (a.price / a.qty) * 1000,
   unit_dozen: a => (a.price / a.c) * 12,
+  unit_pack: a => (a.price / a.w) * 100,
   time_weeks: a => a.d / 7,
   time_minutes: a => (a.q / 4) * 60,
   time_secs: a => a.s / (24 * 60 * 60),
   time_hours: a => a.m / 60,
-  speed_time: a => (a.d / a.s) * 60,
+  time_days: a => (Date.UTC(2027, a.m2, a.d2) - Date.UTC(2027, a.m1, a.d1)) / (24 * 3600 * 1000),
+  time_age: a => (a.y + a.mo / 12) * 365.25,
+  time_wage: a => (a.hh * 60 + a.mm) / 60 * a.d * a.rate,
+  time_tap: a => a.V / a.f,
+  time_pair: a => 1 / (1 / a.a + 1 / a.b),
+  time_crew: a => (a.n * a.days) / a.m,
+  speed_time: a => a.hrs ? a.d / a.s : (a.d / a.s) * 60,
   speed_dist: a => a.s * (a.t / 60),
   speed_pace: a => a.d / (a.t / 60),
   speed_hours: a => a.d / a.s,
-  area_room: a => (a.A / 10) * (a.B / 10),
-  area_tiles: a => ((a.A / 10) * (a.B / 10)) / ((a.t / 100) * (a.t / 100)),
+  speed_avg2: a => (2 * a.d) / (a.d / a.s1 + a.d / a.s2),
+  area_room: a => a.a * a.b,
+  area_tiles: a => (a.a * a.b) / ((a.t / 100) * (a.t / 100)),
   area_circle: a => Math.PI * a.rad ** 2,
   conv_miles_km: a => a.m * MILE_KM,
   conv_km_miles: a => a.km / MILE_KM,
@@ -40,26 +55,81 @@ const RECOMPUTE = {
   conv_kg_lb: a => a.kg * KG_LB,
   conv_lb_kg: a => a.lb * 0.45359237,
   conv_height: a => (a.ft * 12 + a.inch) * 2.54,
+  conv_glasses: a => (a.L * 1000) / a.ml,
+  conv_speed: a => a.dir ? a.v * 3.6 : a.v / 3.6,
   root_sqrt: a => Math.sqrt(a.N),
   root_sq: a => a.n * a.n,
   growth_simple: a => a.P * (a.rate / 100) * a.t,
-  growth_compound: a => { let v = a.P; for (let i = 0; i < a.t; i++) v *= 1 + a.rate / 100; return v; },
-  growth_infl: a => { let v = a.P; for (let i = 0; i < a.t; i++) v *= 1 + a.rate / 100; return v; },
-  growth_double: a => { let lo = 0, hi = 100; for (let k = 0; k < 200; k++){ const m = (lo + hi) / 2; ((1 + a.rate / 100) ** m < 2 ? (lo = m) : (hi = m)); } return lo; }
+  growth_compound: a => compound(a.P, a.rate, a.t),
+  growth_infl: a => compound(a.P, a.rate, a.t),
+  growth_double: a => { let lo = 0, hi = 100; for (let k = 0; k < 200; k++){ const m = (lo + hi) / 2; ((1 + a.rate / 100) ** m < 2 ? (lo = m) : (hi = m)); } return lo; },
+  ratio_recipe: a => (a.x / a.n) * a.m,
+  ratio_mix: a => a.x * (a.b / a.a),
+  ratio_share: a => a.T0 * (a.big / sum(a.parts)),
+  ratio_frac: a => a.N * (a.n / a.d),
+  ratio_mixed: a => (a.w + a.n / a.d) * a.p,
+  avg_marks: a => sum(a.marks) / a.marks.length,
+  avg_runrate: a => a.runs / a.ov,
+  avg_strike: a => (a.runs / a.balls) * 100,
+  avg_req: a => (a.target - a.got) / (20 - a.done),
+  avg_price: a => (a.q1 * a.p1 + a.q2 * a.p2) / (a.q1 + a.q2),
+  chg_rise: a => ((a.b - a.a) / a.a) * 100,
+  chg_disc2: a => a.price * (1 - a.d1 / 100) * (1 - a.d2 / 100),
+  chg_marks: a => (a.got / a.tot) * 100,
+  chg_drop: a => ((a.a - a.b) / a.a) * 100,
+  chg_gstback: a => a.total / (1 + a.g / 100),
+  bill_basket: a => sum(a.ps),
+  bill_split: a => (a.bill * (1 + a.t / 100)) / a.n,
+  bill_elec: a => (100 * a.s1 + 100 * a.s2 + (a.u - 200) * a.s3) / 100,
+  bill_emi: a => { const i = a.rate / 1200, n = a.yrs * 12; let bal = a.P; const emi = (a.P * i * (1 + i) ** n) / ((1 + i) ** n - 1); for (let k = 0; k < n; k++) bal = bal * (1 + i) - emi; if (Math.abs(bal) > 1e-4 * a.P) throw new Error('emi not settling'); return emi; },
+  bill_fuel: a => (a.km / a.kml) * a.price,
+  bill_data: a => a.price / (a.gb * a.days),
+  big_pop: a => a.x * 100000 * (a.p / 100),
+  big_secs: a => a.d * 24 * 60 * 60,
+  big_pow2: a => { let v = 1; for (let i = 0; i < a.n; i++) v *= 2; return v; },
+  big_lakhcr: a => (a.C * 10000000) / (a.L * 100000),
+  big_expect: a => (a.N * a.num) / a.den,
+  big_cal: a => (a.kcal / a.per) * a.m,
+  geo_perimeter: a => 2 * a.a + 2 * a.b,
+  geo_tank: a => a.a * a.b * a.c * 1000,
+  geo_drum: a => (Math.PI * (a.d / 2) ** 2 * a.H) / 1000,
+  geo_wheel: a => (Math.PI * a.d * a.n) / 100,
+  geo_pyth: a => Math.hypot(a.a, a.b),
 };
 // sensible range of the true answer for each template
 const RANGE = {
-  mul2: [169, 9409], mul_money: [200, 120000], mul_big: [1440, 47000], div: [15, 245], div_split: [60, 3000], div_fuel: [5, 125],
-  pct_of: [5, 4300], pct_tip: [15, 960], pct_off: [200, 40000], pct_gst: [500, 30000],
-  unit_price: [30, 1200], unit_dozen: [30, 400],
-  time_weeks: [12, 140], time_minutes: [75, 705], time_secs: [2, 300], time_hours: [2, 110],
-  speed_time: [30, 600], speed_dist: [35, 520], speed_pace: [5, 15], speed_hours: [4, 20],
-  area_room: [5, 52], area_tiles: [15, 1500], area_circle: [28, 11400],
-  conv_miles_km: [4, 410], conv_km_miles: [3, 250], conv_c_f: [39, 112], conv_f_c: [10, 44], conv_kg_lb: [11, 265], conv_lb_kg: [4, 120], conv_height: [137, 192],
-  root_sqrt: [4, 95], root_sq: [169, 9604],
-  growth_simple: [500, 100000], growth_compound: [5000, 400000], growth_infl: [60, 3200], growth_double: [5, 18],
+  mul2: [15, 9500], mul_money: [40, 120000], mul_big: [1440, 47000], mul_dec: [10, 7000], mul_small: [12, 9700],
+  div: [15, 245], div_split: [60, 3000], div_fuel: [5, 125], div_small: [10, 410],
+  pct_of: [5, 2200000], pct_small: [4, 340000], pct_tip: [15, 960], pct_off: [200, 40000], pct_gst: [500, 30000],
+  unit_price: [30, 1200], unit_dozen: [30, 400], unit_pack: [2, 1300],
+  time_weeks: [12, 140], time_minutes: [75, 705], time_secs: [1.7, 31], time_hours: [0.2, 110], time_days: [60, 350], time_age: [2900, 29000],
+  time_wage: [3000, 48000], time_tap: [10, 450], time_pair: [1.2, 8.6], time_crew: [1, 145],
+  speed_time: [0.5, 480], speed_dist: [25, 530], speed_pace: [5, 15], speed_hours: [4, 20], speed_avg2: [32, 90],
+  area_room: [5.7, 52], area_tiles: [9, 1500], area_circle: [18, 11400],
+  conv_miles_km: [4, 410], conv_km_miles: [2.7, 250], conv_c_f: [39, 112], conv_f_c: [10, 44], conv_kg_lb: [5, 265], conv_lb_kg: [3.9, 120], conv_height: [137, 192],
+  conv_glasses: [3.5, 66], conv_speed: [4.9, 152],
+  root_sqrt: [0.44, 1000], root_sq: [1.4, 9604],
+  growth_simple: [500, 2100000], growth_compound: [3800, 6600000], growth_infl: [40, 3300], growth_double: [5.9, 21],
+  ratio_recipe: [90, 6800], ratio_mix: [1.7, 110], ratio_share: [1800, 62000], ratio_frac: [40, 8400], ratio_mixed: [160, 5600],
+  avg_marks: [30, 100], avg_runrate: [3.9, 12.1], avg_strike: [60, 230], avg_req: [2.8, 25], avg_price: [30, 150],
+  chg_rise: [3.9, 39], chg_disc2: [250, 8400], chg_marks: [30, 100], chg_drop: [4.9, 43], chg_gstback: [380, 9900],
+  bill_basket: [130, 1400], bill_split: [170, 3700], bill_elec: [780, 5900], bill_emi: [2300, 97000], bill_fuel: [450, 8900], bill_data: [3.2, 6.5],
+  big_pop: [50000, 10100000], big_secs: [1000000, 34700000], big_pow2: [2048, 69000000000], big_lakhcr: [28, 65000], big_expect: [1.2, 1700], big_cal: [70, 560],
+  geo_perimeter: [23, 190], geo_tank: [280, 22700], geo_drum: [68, 760], geo_wheel: [32, 2200], geo_pyth: [2.9, 13.6],
 };
-const TOP = ['text', 'ans', 'a', 'u', 'sc', 'lo', 'hi', 'ticks', 'fam', 'tpl'];
+const TOP = ['text', 'ans', 'a', 'u', 'sc', 'h', 'lo', 'hi', 'ticks', 'fam', 'tpl'];
+const MAX_TEXT = 90, MAX_HINT = 190, HINT_TOL = 0.05;
+// parse a slider tick label back to its number: 25,000 / 1L / 2.5Cr / 3L Cr / 0.002
+const parseTick = s => { const m = /^([\d,.]+)(L Cr|Cr|L)?$/.exec(s); if (!m) return NaN; const v = parseFloat(m[1].replace(/,/g, '')); return v * ({ 'L Cr': 1e12, Cr: 1e7, L: 1e5 }[m[2]] || 1); };
+// every number shown in a text: Indian grouping, and rupee amounts with paise have exactly two decimals
+function checkNumbers(str, where){
+  for (const m of str.match(/\d+(?:,\d+)+(?:\.\d+)?/g) || []){
+    const whole = m.split('.')[0];
+    ok(/^\d{1,2}(,\d{2})*,\d{3}$/.test(whole) || /^\d,\d{3}$/.test(whole), `bad grouping "${m}" in ${where}`);
+  }
+  for (const m of str.match(/₹[\d,]+\.\d+/g) || []) ok(/\.\d\d$/.test(m), `rupee amount "${m}" should have 2 decimals in ${where}`);
+  for (const m of str.match(/\d+\.\d{4,}/g) || []) ok(/0\.\d{4,}/.test(m) || /\d{3,}\.\d{4}/.test(m), `too many decimals "${m}" in ${where}`);
+}
 
 console.log('Every template exists in a family, has a recompute and a range');
 {
@@ -67,49 +137,100 @@ console.log('Every template exists in a family, has a recompute and a range');
   ok(new Set(all).size === all.length, 'template ids are unique across families');
   for (const id of all){ ok(typeof G.TEMPLATES[id] === 'function', 'template function ' + id); ok(RECOMPUTE[id] && RANGE[id], 'test covers ' + id); }
   ok(Object.keys(G.TEMPLATES).length === all.length, 'no template outside a family');
-  ok(G.FAMILIES.length === 10, 'ten families');
+  ok(G.FAMILIES.length === 16 && G.FAM_IDS.length === 16, 'sixteen families');
+  ok(all.length >= 70 && all.length <= 90, 'about 80 templates: ' + all.length);
+  // old family ids keep working (saved stats are keyed by them)
+  for (const f of ['mul', 'div', 'pct', 'unit', 'time', 'speed', 'area', 'conv', 'root', 'growth']) ok(G.FAM_IDS.includes(f) && G.LEGACY_FAMS.includes(f), 'old family kept: ' + f);
+  for (const t of ['mul2', 'mul_money', 'mul_big', 'div', 'div_split', 'div_fuel', 'pct_of', 'pct_tip', 'pct_off', 'pct_gst', 'unit_price', 'unit_dozen', 'time_weeks', 'time_minutes', 'time_secs', 'time_hours', 'speed_time', 'speed_dist', 'speed_pace', 'speed_hours', 'area_room', 'area_tiles', 'area_circle', 'conv_miles_km', 'conv_km_miles', 'conv_c_f', 'conv_f_c', 'conv_kg_lb', 'conv_lb_kg', 'conv_height', 'root_sqrt', 'root_sq', 'growth_simple', 'growth_compound', 'growth_infl', 'growth_double']) ok(all.includes(t), 'old template kept: ' + t);
+  // practice groups cover every family exactly once
+  const gf = G.GROUPS.flatMap(g => g.fams);
+  ok(gf.length === 16 && new Set(gf).size === 16 && gf.every(f => G.FAM_IDS.includes(f)), 'groups cover each family once');
 }
 
-console.log('Each question, many seeds: exact answer, range, slider, text');
-const seen = {};
+console.log('Each template, 1,500 seeds: exact answer, range, hint, text, slider');
+const seen = {}, stat = { n: 0, frac: 0, small: 0, huge: 0, worstHint: {} };
 for (const fam of G.FAMILIES){
   for (let seed = 1; seed <= 1500; seed++){
     const q = G.makeQuestion(fam.id, seed);
     for (const k of TOP) ok(q[k] !== undefined, `${fam.id} has ${k}`);
     ok(fam.tpls.includes(q.tpl), 'template belongs to its family');
     seen[q.tpl] = (seen[q.tpl] || 0) + 1;
+    // the template itself with a seed of its own, so every template gets 1,500 goes whatever the family's pick
     const t = RECOMPUTE[q.tpl](q.a);
     ok(near(q.ans, t, 1e-9), `${q.tpl} answer ${q.ans} vs recomputed ${t} for ${JSON.stringify(q.a)}`);
-    ok(isFinite(q.ans) && q.ans > 0, q.tpl + ' answer positive and finite');
-    const [lo, hi] = RANGE[q.tpl];
-    ok(q.ans >= lo && q.ans <= hi, `${q.tpl} answer ${q.ans} outside ${lo}..${hi}: ${q.text}`);
-    ok(typeof q.text === 'string' && q.text.length > 2 && !/undefined|NaN|Infinity|\[object/.test(q.text + q.sc), 'text clean: ' + q.text + ' / ' + q.sc);
-    ok(q.sc && q.sc.length > 8, 'has a shortcut');
-    // the question's own numbers appear in its text
-    const nums = Object.values(q.a).filter(x => typeof x === 'number');
-    if (['mul2', 'mul_big', 'div', 'pct_of'].includes(q.tpl)) for (const n of nums) ok(q.text.includes(G.fmtNum(n)), `${q.text} shows ${n}`);
-    if (q.tpl === 'mul2') ok(q.text === `${q.a.a} × ${q.a.b}`, 'mul2 text');
-    if (q.tpl === 'pct_off') ok(q.text.includes('₹' + G.fmtNum(q.a.price)) && q.text.startsWith(q.a.d + '%'), 'pct_off text');
-    if (q.tpl === 'conv_c_f') ok(q.text === `${q.a.c} °C in °F`, 'c to f text');
-    // slider range: contains the answer, about 16x wide or a bit more, answer not in the dead centre, ticks sensible
-    ok(q.lo > 0 && q.hi > q.lo, 'range ordered');
-    ok(q.ans >= q.lo * 1.5 && q.ans <= q.hi / 1.5, `answer well inside range ${q.lo}..${q.hi} for ${q.ans}`);
-    const ratio = q.hi / q.lo; ok(ratio >= 14 && ratio <= 30, `range ratio ${ratio} for ${q.tpl}`);
-    const p = G.posOf(q, q.ans); ok(p > 0.15 && p < 0.85, `answer position ${p.toFixed(2)}`);
-    ok(q.ticks.length >= 3 && q.ticks.length <= 6, `${q.ticks.length} ticks for ${q.lo}..${q.hi}`);
-    ok(q.ticks.every((v, i) => i === 0 || v > q.ticks[i - 1]) && q.ticks.every(v => v > q.lo && v < q.hi), 'ticks ascending, inside range');
-    ok(near(G.valueAt(q, 0), q.lo) && near(G.valueAt(q, 1), q.hi) && near(G.valueAt(q, G.posOf(q, q.ans)), q.ans), 'slider mapping round-trips');
-    // JSON-safe so a saved game can hold it
-    ok(JSON.stringify(JSON.parse(JSON.stringify(q))) === JSON.stringify(q), 'question survives JSON');
+    checkQuestion(q);
+  }
+  for (const id of fam.tpls){
+    for (let seed = 1; seed <= 1500; seed++){
+      const g = G.TEMPLATES[id](G.rng(G.hash(seed, 99, id.length)));
+      const t = RECOMPUTE[id](g.a);
+      ok(near(g.ans, t, 1e-9), `${id} (direct) answer ${g.ans} vs recomputed ${t} for ${JSON.stringify(g.a)}`);
+      checkQuestion({ ...G.makeQuestion(fam.id, 1), tpl: id, fam: fam.id, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, sc: g.sc, h: g.h, ...(() => { const rg = G.makeRange(g.ans, G.rng(seed)); return { lo: rg.lo, hi: rg.hi, ticks: rg.ticks }; })() });
+    }
   }
 }
-for (const id of G.TPL_IDS) ok(seen[id] > 100, `template ${id} gets used (${seen[id]})`);
+function checkQuestion(q){
+  ok(isFinite(q.ans) && q.ans > 0, q.tpl + ' answer positive and finite');
+  const [lo, hi] = RANGE[q.tpl];
+  ok(q.ans >= lo && q.ans <= hi, `${q.tpl} answer ${q.ans} outside ${lo}..${hi}: ${q.text}`);
+  ok(typeof q.text === 'string' && q.text.length > 2 && !/undefined|NaN|Infinity|\[object|e\+|e-\d/.test(q.text + q.sc), 'text clean: ' + q.text + ' / ' + q.sc);
+  ok(q.text.length <= MAX_TEXT, `text too long (${q.text.length}): ${q.text}`);
+  ok(q.sc && q.sc.length > 8 && q.sc.length <= MAX_HINT, `hint length ${q.sc && q.sc.length}: ${q.sc}`);
+  // the shortcut lands within 5% of the true answer
+  const he = Math.abs(q.h - q.ans) / q.ans;
+  ok(isFinite(q.h) && he <= HINT_TOL, `${q.tpl} hint ${q.h} is ${(he * 100).toFixed(1)}% off ${q.ans}: ${q.text} | ${q.sc}`);
+  stat.worstHint[q.tpl] = Math.max(stat.worstHint[q.tpl] || 0, he);
+  checkNumbers(q.text, q.text); checkNumbers(q.sc, q.sc);
+  // the question's own numbers appear in its text
+  const nums = Object.values(q.a).filter(x => typeof x === 'number');
+  if (['mul2', 'mul_big', 'div', 'pct_of', 'pct_small'].includes(q.tpl)) for (const n of nums) ok(q.text.includes(G.fmtNum(n)), `${q.text} shows ${n}`);
+  if (q.tpl === 'mul2') ok(q.text === `${G.fmtNum(q.a.a, 1)} × ${q.a.b}`, 'mul2 text');
+  if (q.tpl === 'pct_off') ok(q.text.includes('₹' + G.fmtNum(q.a.price)) && q.text.startsWith(q.a.d + '%'), 'pct_off text');
+  if (q.tpl === 'conv_c_f') ok(q.text === `${G.fmtNum(q.a.c, 1)} °C in °F`, 'c to f text');
+  if (q.tpl === 'ratio_share') ok(q.a.parts.length >= 2 && q.a.big === Math.max(...q.a.parts), 'share parts');
+  if (q.tpl === 'time_days') ok(q.ans === Math.round(q.ans), 'whole days');
+  // units: money has the rupee sign, the rest a unit or a plain count
+  ok(!(q.u.pre && q.u.pre !== '₹'), 'unit prefix');
+  // slider range: contains the answer, about 16x wide or a bit more, answer not in the dead centre, ticks sensible
+  ok(q.lo >= 1e-4 && q.hi > q.lo && q.hi < 1e13, `range ordered and printable ${q.lo}..${q.hi}`);
+  ok(q.ans >= q.lo * 1.5 && q.ans <= q.hi / 1.5, `answer well inside range ${q.lo}..${q.hi} for ${q.ans}`);
+  const ratio = q.hi / q.lo; ok(ratio >= 14 && ratio <= 30, `range ratio ${ratio} for ${q.tpl}`);
+  const p = G.posOf(q, q.ans); ok(p > 0.15 && p < 0.85, `answer position ${p.toFixed(2)}`);
+  ok(q.ticks.length >= 3 && q.ticks.length <= 6, `${q.ticks.length} ticks for ${q.lo}..${q.hi}`);
+  ok(q.ticks.every((v, i) => i === 0 || v > q.ticks[i - 1]) && q.ticks.every(v => v > q.lo && v < q.hi), 'ticks ascending, inside range');
+  // tick labels read back to the tick (no 0.002 shown as 0), and are short enough for 320 px
+  for (const v of q.ticks){ const s = G.fmtTick(v); ok(near(parseTick(s), v, 1e-9) && s.length <= 10, `tick label "${s}" for ${v} (${q.lo}..${q.hi})`); }
+  ok(near(G.valueAt(q, 0), q.lo) && near(G.valueAt(q, 1), q.hi) && near(G.valueAt(q, G.posOf(q, q.ans)), q.ans), 'slider mapping round-trips');
+  // what the slider types into the readout: 3 significant figures, never exponent notation, parses back
+  for (const s of [0, 0.01, 0.25, 0.5, 0.75, 0.99, 1]){ const v = G.sig(G.valueAt(q, s), 3), str = String(v); ok(!/e/.test(str) && parseFloat(str) === v && v > 0, `slider value ${str}`); ok(G.fmtTyped(str).replace(/,/g, '').replace(/^0$/, '') !== '' , 'typed text'); }
+  // the answer as shown after answering, in the way the readout shows it
+  const shown = G.fmtVal(q.ans, q.u.pre === '₹');
+  ok(/^[\d,]+(\.\d+)?$/.test(shown) && shown !== '0' && parseFloat(shown.replace(/,/g, '')) > 0, `answer shown as "${shown}" for ${q.ans}`);
+  ok(Math.abs(parseFloat(shown.replace(/,/g, '')) - q.ans) / q.ans < 0.006, `answer "${shown}" is close to ${q.ans}`);
+  if (q.u.pre === '₹' && q.ans < 1e5 && !Number.isInteger(Math.round(q.ans * 100) / 100)) ok(/\.\d\d$/.test(shown), `rupees show paise as "${shown}"`);
+  // JSON-safe so a saved game can hold it
+  ok(JSON.stringify(JSON.parse(JSON.stringify(q))) === JSON.stringify(q), 'question survives JSON');
+  stat.n++; if (!Number.isInteger(q.ans)) stat.frac++; if (q.ans < 1) stat.small++; if (q.ans >= 1e7) stat.huge++;
+}
+for (const id of G.TPL_IDS) ok(seen[id] > 60, `template ${id} gets used by its family (${seen[id]})`);
+
+console.log('The numbers are varied: decimals, below 1, large');
+{
+  ok(stat.frac / stat.n > 0.4, `answers with decimals: ${(100 * stat.frac / stat.n).toFixed(1)}%`);
+  ok(stat.small > 0 && stat.huge > 0, `some answers below 1 (${stat.small}) and above a crore (${stat.huge})`);
+  // number of distinct texts per template: not a short list repeating
+  for (const id of G.TPL_IDS){ const set = new Set(); for (let s = 1; s <= 300; s++) set.add(G.TEMPLATES[id](G.rng(s)).text); ok(set.size > 20, `${id} gives ${set.size} different texts in 300 goes`); }
+  // wording varies inside the templates that have more than one phrasing
+  for (const id of ['ratio_recipe', 'ratio_mix', 'time_pair', 'avg_runrate', 'chg_disc2', 'ratio_frac', 'chg_drop', 'big_expect']){
+    const set = new Set(); for (let s = 1; s <= 300; s++) set.add(G.TEMPLATES[id](G.rng(s)).text.replace(/[\d,.₹%]+/g, '#').replace(/\d+\/\d+/g, '#')); ok(set.size >= 2, `${id} has more than one wording`);
+  }
+}
 
 console.log('Slider range does not give the answer away (the middle is not the answer)');
 {
   let sum = 0, n = 0, within10 = 0;
   for (let s = 1; s <= 3000; s++){
-    const q = G.makeQuestion(G.FAM_IDS[s % 10], s), mid = G.valueAt(q, 0.5), e = Math.abs(mid - q.ans) / q.ans;
+    const q = G.makeQuestion(G.FAM_IDS[s % G.FAM_IDS.length], s), mid = G.valueAt(q, 0.5), e = Math.abs(mid - q.ans) / q.ans;
     sum += e; n++; if (e <= 0.1) within10++;
   }
   ok(within10 / n < 0.16, `slider middle within 10% of the answer only ${(100 * within10 / n).toFixed(1)}% of the time`);
@@ -125,38 +246,57 @@ console.log('Determinism');
 
 console.log('Daily sets for 730 days');
 {
-  const sets = new Set(), firstFam = {}, famCount = {}, famAt = G.FAM_IDS.map(() => ({}));
+  const sets = new Set(), firstFam = {}, famCount = {};
+  const N = G.FAM_IDS.length, famsOf = [];
   for (let day = 0; day < 730; day++){
     const s = G.dailySet(day), again = G.dailySet(day);
     ok(JSON.stringify(s) === JSON.stringify(again), 'day ' + day + ' deterministic');
     ok(s.length === 7 && s.length === G.SET_SIZE, 'seven questions');
     ok(new Set(s.map(q => q.fam)).size === 7, 'day ' + day + ' has seven different families');
-    s.forEach(q => famCount[q.fam] = (famCount[q.fam] || 0) + 1);
+    famsOf.push(s.map(q => q.fam));
+    if (day >= 1) s.forEach(q => famCount[q.fam] = (famCount[q.fam] || 0) + 1);
     sets.add(JSON.stringify(s.map(q => q.text)));
     firstFam[s[0].fam] = (firstFam[s[0].fam] || 0) + 1;
     s.forEach(q => {
       ok(q.ans >= RANGE[q.tpl][0] && q.ans <= RANGE[q.tpl][1], 'daily answer in range ' + q.tpl + ' ' + q.ans);
       ok(near(q.ans, RECOMPUTE[q.tpl](q.a)), 'daily answer exact');
+      ok(Math.abs(q.h - q.ans) / q.ans <= HINT_TOL, 'daily hint close ' + q.tpl);
     });
     // never the same question text twice in one day
     ok(new Set(s.map(q => q.text)).size === 7, 'no repeated question in a day');
   }
   ok(sets.size === 730, 'every day is a different set (' + sets.size + ')');
-  ok(Object.keys(firstFam).length === 10, 'the opening family varies');
-  ok(G.FAM_IDS.every(f => famCount[f] > 730 * 7 / 10 * 0.8 && famCount[f] < 730 * 7 / 10 * 1.2), 'every family rotates through the dailies about evenly: ' + JSON.stringify(famCount));
+  ok(Object.keys(firstFam).length === N, 'the opening family varies');
+  // day 0 (No. 1) keeps drawing from the first ten families
+  ok(famsOf[0].every(f => G.LEGACY_FAMS.includes(f)), 'day 0 uses the original ten families');
+  // an even rotation: any 16 days in a row (from day 1) use every family exactly 7 times; the total is within 1 of the mean for any 7 days too
+  for (let start = 1; start + 15 < 730; start += 5){
+    const c = {}; for (let d = start; d < start + 16; d++) famsOf[d].forEach(f => c[f] = (c[f] || 0) + 1);
+    if (start % 16 === 1) ok(G.FAM_IDS.every(f => c[f] === 7), `16 days from ${start} cover each family 7 times: ` + JSON.stringify(c));
+    ok(G.FAM_IDS.every(f => c[f] >= 6 && c[f] <= 8), `any 16 days (from ${start}) use each family 6 to 8 times: ` + JSON.stringify(c));
+  }
+  for (let start = 1; start + 27 < 730; start += 9){
+    const c = {}; for (let d = start; d < start + 28; d++) famsOf[d].forEach(f => c[f] = (c[f] || 0) + 1);
+    ok(G.FAM_IDS.every(f => c[f] >= 10 && c[f] <= 14), `any 28 days (from ${start}) use each family 10 to 14 times (mean 12.25): ` + JSON.stringify(c));
+  }
+  ok(G.FAM_IDS.every(f => famCount[f] > 729 * 7 / N * 0.97 && famCount[f] < 729 * 7 / N * 1.03), 'every family rotates through the dailies evenly: ' + JSON.stringify(famCount));
+  // no family is missing for long: the longest gap between appearances stays short
+  for (const f of G.FAM_IDS){ let gap = 0, worst = 0; for (let d = 1; d < 730; d++){ if (famsOf[d].includes(f)) gap = 0; else worst = Math.max(worst, ++gap); } ok(worst <= 4, `${f} is never away for more than 4 days (${worst})`); }
   // days differ from neighbours question by question for most questions (not just a reshuffle)
   let same = 0, tot = 0;
   for (let day = 1; day < 730; day++){ const a = G.dailySet(day - 1), b = G.dailySet(day); a.forEach((q, i) => { tot++; if (q.text === b[i].text) same++; }); }
   ok(same / tot < 0.01, 'consecutive days rarely share a question');
+  // a day computed on its own (cold) matches one computed after the others
+  const cold = JSON.stringify(G.dailySet(500)); ok(cold === JSON.stringify(G.dailySet(500)), 'cold and warm days agree');
 }
 
 console.log('Practice sets');
 {
   for (let seed = 1; seed <= 200; seed++){
-    for (const fams of [['mul'], ['conv', 'root'], ['pct', 'time', 'speed'], G.FAM_IDS, []]){
+    for (const fams of [['mul'], ['conv', 'root'], ['pct', 'time', 'speed'], ['ratio', 'big', 'bill'], G.FAM_IDS, []]){
       const s = G.practiceSet(seed, fams), allowed = fams.length ? fams : G.FAM_IDS;
       ok(s.length === 7 && s.every(q => allowed.includes(q.fam)), 'practice set only uses chosen families');
-      if (fams.length === 10 || fams.length === 0) ok(new Set(s.map(q => q.fam)).size === 7, 'all families: seven different');
+      if (fams.length === G.FAM_IDS.length || fams.length === 0) ok(new Set(s.map(q => q.fam)).size === 7, 'all families: seven different');
       if (fams.length === 2) { const c = fams.map(f => s.filter(q => q.fam === f).length); ok(Math.max(...c) === 4 && Math.min(...c) === 3, 'two families split 4/3'); }
     }
   }
@@ -282,6 +422,17 @@ console.log('Formatting (en-IN grouping: 1,23,456)');
   ok(G.fmtVal(1e7) === '1,00,00,000', 'a crore');
   ok(G.fmtTick(500) === '500' && G.fmtTick(25000) === '25,000' && G.fmtTick(100000) === '1L' && G.fmtTick(250000) === '2.5L' && G.fmtTick(1e7) === '1Cr', 'tick labels');
   ok(G.fmtTyped('1234567.5') === '12,34,567.5' && G.fmtTyped('12.') === '12.' && G.fmtTyped('') === '' && G.fmtTyped('0.05') === '0.05' && G.fmtTyped('100000') === '1,00,000', 'typed digits');
+  // small, decimal and huge values (slider labels, readout, rupees with paise)
+  ok(G.fmtVal(0.035) === '0.035' && G.fmtVal(0.42) === '0.42' && G.fmtVal(0.0042) === '0.0042' && G.fmtVal(0.00035) === '0.00035' && G.fmtVal(0.6) === '0.6', 'small values keep their digits');
+  ok(G.fmtVal(47.6, true) === '47.60' && G.fmtVal(47.6) === '47.6' && G.fmtVal(1234.5, true) === '1,234.50' && G.fmtVal(120, true) === '120' && G.fmtVal(0.5, true) === '0.50' && G.fmtVal(250000.4, true) === '2,50,000', 'rupees show two paise digits');
+  ok(G.R(47.6) === '₹47.60' && G.R(120) === '₹120' && G.R(1234.999) === '₹1,235' && G.R(0.5) === '₹0.50' && G.R(123456.5) === '₹1,23,456.50', 'rupee text');
+  ok(G.fmtFix(5, 2) === '5.00' && G.fmtFix(1234567.891, 1) === '12,34,567.9', 'fixed decimals');
+  ok(G.fmtVal(3533400) === '35,33,400', 'big values');
+  ok(G.fmtVal(68719476736) === '68,71,94,76,736', 'big value grouping: ' + G.fmtVal(68719476736));
+  ok(G.fmtTick(0.002) === '0.002' && G.fmtTick(0.0005) === '0.0005' && G.fmtTick(0.05) === '0.05' && G.fmtTick(0.5) === '0.5' && G.fmtTick(2) === '2' && G.fmtTick(3e9) === '300Cr' && G.fmtTick(2e12) === '2L Cr', 'tick labels small and big');
+  { const t = G.makeTicks(0.02, 0.4); ok(t.join() === '0.05,0.1,0.2' || t.length >= 3, 'ticks for 0.02..0.4: ' + t); const u = G.makeTicks(0.05, 1); ok(u.length >= 3, 'ticks for 0.05..1: ' + u); const w = G.makeTicks(2e9, 4e10); ok(w.length >= 3 && w.every(v => v > 2e9 && v < 4e10), 'ticks for 2e9..4e10: ' + w); }
+  { const q = G.makeRange(0.42, G.rng(5)); ok(q.lo > 0 && q.hi / q.lo > 14 && q.ticks.length >= 3, 'range for 0.42'); const big = G.makeRange(6.87e10, G.rng(5)); ok(big.hi / big.lo > 14 && big.ticks.length >= 3, 'range for 6.87e10'); const tiny = G.makeRange(0.035, G.rng(9)); ok(tiny.lo >= 1e-4 && tiny.ticks.length >= 3, 'range for 0.035'); }
+  ok(G.fmtTyped('0.035') === '0.035' && G.fmtTyped('1234567890') === '1,23,45,67,890' && G.fmtTyped('0.') === '0.' && G.fmtTyped('0.0004') === '0.0004', 'typed small and large');
   ok(G.fmtPct(0.0312) === '3.1%' && G.fmtPct(0.25) === '25%' && G.fmtPct(0.0042) === '0.42%' && G.fmtPct(1.5) === '150%', 'percent text');
   // every number the questions show uses the same grouping: never a western 3-digit comma group beyond a lakh
   for (let day = 0; day < 200; day++) for (const q of G.dailySet(day)){

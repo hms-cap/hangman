@@ -3,9 +3,14 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.7.0',
+  version: '2.8.0',
   date: '2026-12-19',
   changes: [
+    { v: '2.8.0', date: '2026-12-19', notes: [
+      'Gauge has twice the variety: 82 kinds of question across 16 topics, including fractions and ratios, averages and cricket, percent change, bills and shopping, big numbers and geometry',
+      'Gauge numbers are richer: paise and decimals, fractions, awkward real-world values, and answers from below 1 up to crores',
+      'Every Gauge question has a mental-maths shortcut that lands within 5%, and Practice groups the topics into Numbers, Money, Measures and Time, speed & sport',
+    ] },
     { v: '2.7.0', date: '2026-12-19', notes: [
       'Chowka Bara for two players: the board turns at each turn so whoever is playing has their home at the bottom',
       'New Seating setting (Pass the phone, Phone on the table, Don\'t turn) that you can change mid-game from Settings or the ⋯ menu; it replaces Face to face',
