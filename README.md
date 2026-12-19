@@ -258,9 +258,11 @@ Reach a target number from six given numbers with + − × ÷ (whole numbers abo
 
 ### Gauge
 An estimation game: no calculating, just a good guess.
-- Seven everyday questions (distances, weights, counts and so on), 30 seconds each; the closer you are, the more points, up to 10 a question and 70 a set.
-- **Daily** (No. 1 = 18 Dec 2026), the same seven for everyone (seven of the ten question families, which change by day), with a day streak and share. Saved in `gauge-daily` and `gauge-stats`.
-- **Practice**: new sets on demand, with the question families you choose, and per-family accuracy in the stats.
+- Seven everyday questions (distances, weights, counts and so on), up to 2 minutes each. Points are **accuracy x speed**: accuracy points by relative error (within 2% = 10, 5% = 8, 10% = 6, 20% = 4, 35% = 2, else 0), times a speed factor that is 1.0 up to 15 s and falls in a straight line to 0.5 at 120 s, rounded half-up to a whole number (`speedFactor`, `points` in `gauge-core.js`). A wild guess scores 0 however fast it is. Still out of 70 a set. At 2:00 the slider value is submitted; the timer pauses while the page is hidden or a menu is open.
+- On screen: a calm "worth x1.0" chip (easing to x0.5, amber only in the last 20 s) and a small elapsed time, no countdown. After each answer: "Within 4% · 12 s · 8 points", with a short sum like "10 x 0.79 = 8" when slow.
+- **Daily** (No. 1 = 18 Dec 2026), the same seven for everyone (seven of the ten question families, which change by day), with a day streak and share (`Gauge No. 2 · 54/70 · 1:48` and seven emoji; the time is the total of the per-answer times). Stats keep the best score and the fastest total time. Saved in `gauge-daily` and `gauge-stats`; each answer is `{g, p (final points), e (error), t (seconds, one decimal), a (accuracy points)}`.
+- **Practice**: new sets on demand, with the question families you choose, and per-family accuracy in the stats. Same rules by default; the **Untimed** switch (remembered in `gauge-practice-cfg`) scores accuracy only, with no clock and no speed factor.
+- **Older saves**: a save carries `rules: 2` when made under these rules. A `gauge-daily` or `gauge-practice` save with no `rules` marker (including 10-question sets) finishes under the old rules: a 30 s timer and accuracy-only points, shown as before.
 
 ### Rill (hidden for now)
 

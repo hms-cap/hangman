@@ -537,7 +537,10 @@ const add = o => { if (!HIDDEN.has(o.k)) D.push(Object.assign({ st: 'new', sub: 
   const pts = d && Array.isArray(d.ans) ? d.ans.reduce((a, x) => a + (x && x.p || 0), 0) : 0;
   const o = { k: 'gauge', sec: 'numbers', name: 'Gauge', href: 'gauge.html?daily', sub: 'Seven estimates' };
   if (!numOn){ o.st = 'soon'; o.sub = 'From 18 Dec'; }
-  else if (d && d.done === true){ o.st = 'done'; o.sub = ''; o.stamp = `${pts}/${max}`; o.res = `${pts} of ${max}`; o.tier = RULES.gauge(pts, max); }
+  else if (d && d.done === true){ o.st = 'done'; o.sub = ''; o.stamp = `${pts}/${max}`; o.res = `${pts} of ${max}`; o.tier = RULES.gauge(pts, max);
+    // saves made under the new rules (rules >= 2) also carry the seconds taken per answer: show the total time. Older saves show points only.
+    const ts = d.rules >= 2 && Array.isArray(d.ans) && d.ans.length && d.ans.every(x => x && typeof x.t === 'number') ? Math.round(d.ans.reduce((a, x) => a + x.t, 0)) : null;
+    if (ts != null) o.res += ` · ${Math.floor(ts / 60)}:${String(ts % 60).padStart(2, '0')}`; }
   else if (d && d.started){ const i = d.i || 0; o.st = 'prog'; o.sub = `Question <b>${Math.min(n, i + 1)}</b> of ${n}`; o.frac = i / n; }
   add(o);
 })();

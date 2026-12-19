@@ -3,9 +3,14 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.4.0',
-  date: '2026-12-18',
+  version: '2.5.0',
+  date: '2026-12-19',
   changes: [
+    { v: '2.5.0', date: '2026-12-19', notes: [
+      'Gauge: no more 30-second race. Take up to 2 minutes a question; quick good estimates score best, as points start to shrink after 15 seconds',
+      'Gauge: after each answer you see how close you were and how long you took; the share line adds your total time',
+      'Gauge practice has an Untimed switch for relaxed play',
+    ] },
     { v: '2.4.0', date: '2026-12-18', notes: [
       'Rill is resting for now: it is off the home page and the game menu (your saves are kept)',
     ] },

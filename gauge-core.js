@@ -3,7 +3,10 @@
 //  - Questions are built from templates with a seeded random generator; every question carries its template id and
 //    its raw numbers (q.a), and its answer q.ans is the exact value computed from them.
 //  - The daily set (7 questions, from 7 different families picked by the day, shuffled) depends only on the day number, so it is the same for everyone.
-//  - Scoring is by relative error: <=2% 10 points, <=5% 8, <=10% 6, <=20% 4, <=35% 2, else 0.
+//  - Accuracy points come from the relative error: <=2% 10 points, <=5% 8, <=10% 6, <=20% 4, <=35% 2, else 0.
+//  - Rules 2 (current): each question allows up to 2 minutes, and points = accuracy points x speedFactor(seconds), rounded half-up to a whole
+//    number. speedFactor is 1.0 up to 15 s, then falls in a straight line to 0.5 at 120 s. A wild guess scores 0 however fast it is.
+//    Rules 1 (saves made before this): a 30 s timer and accuracy points only. A save with no `rules` marker is rules 1.
 //  - Numbers are shown with Indian digit grouping (en-IN): 1,23,456 and 12,34,56,789. Money uses the rupee sign.
 //  - Metric by default; conversions to and from imperial are a question type.
 (function(root){
@@ -381,11 +384,47 @@ function score(guess, truth){
   for (const [lim, pts] of BANDS) if (e <= lim + EPS) return pts;
   return 0;
 }
+// ---------- speed (rules 2) ----------
+const RULES_NOW = 2, TIME_LIMIT = 120, TIME_LIMIT_OLD = 30, FULL_UNTIL = 15, MIN_FACTOR = 0.5;
+const limitFor = rules => (rules >= 2 ? TIME_LIMIT : TIME_LIMIT_OLD);
+// 1.0 up to 15 s, then straight down to 0.5 at 120 s (0.75 at 67.5 s); bad input counts as fast
+function speedFactor(seconds){
+  if (typeof seconds !== 'number' || !isFinite(seconds) || seconds <= FULL_UNTIL) return 1;
+  if (seconds >= TIME_LIMIT) return MIN_FACTOR;
+  return 1 - (1 - MIN_FACTOR) * (seconds - FULL_UNTIL) / (TIME_LIMIT - FULL_UNTIL);
+}
+// whole points, halves go up: 7.5 -> 8, 6.43 -> 6 (the EPS keeps x.5 from falling to x.4999999 in floating point)
+const roundHalfUp = x => Math.floor(x + 0.5 + EPS);
+// final points for one answer: accuracy points x speed factor, whole number
+function points(guess, truth, seconds){ return roundHalfUp(score(guess, truth) * speedFactor(seconds)); }
+// everything the screen and the save need for one answer: a (accuracy points), f (factor), p (final points), t (seconds, one decimal)
+function answerPoints(guess, truth, seconds){
+  const t = Math.round(Math.min(TIME_LIMIT, Math.max(0, seconds)) * 10) / 10, a = score(guess, truth), f = speedFactor(t);
+  return { a, f, p: roundHalfUp(a * f), t };
+}
+// 108 -> "1:48"
+function fmtClock(sec){ const s = Math.round(sec), m = Math.floor(s / 60); return m + ':' + String(s - m * 60).padStart(2, '0'); }
+// "0.786" -> "0.79", "1" -> "1.0", "0.5" -> "0.5"
+function fmtFactor(f){ const s = f.toFixed(2); return s.endsWith('0') ? f.toFixed(1) : s; }
+// total time of a finished set in seconds, or null when it was not timed (old rules, untimed practice)
+function totalTime(save){
+  if (!save || !(save.rules >= 2) || save.untimed || !Array.isArray(save.ans) || !save.ans.length) return null;
+  let sum = 0;
+  for (const a of save.ans){ if (!a || typeof a.t !== 'number' || !isFinite(a.t)) return null; sum += a.t; }
+  return sum;
+}
 // the emoji for the share line: 🎯 within 5%, 🟢 within 20%, 🟡 within 35%, ⚪ otherwise (or no answer)
 function tier(guess, truth){
   if (guess == null || !isFinite(guess)) return '⚪';
   const e = relErr(guess, truth);
   return e <= 0.05 + EPS ? '🎯' : e <= 0.20 + EPS ? '🟢' : e <= 0.35 + EPS ? '🟡' : '⚪';
+}
+
+// "Gauge No. 2 · 54/70 · 1:48" then the emoji; the time is left off for old-rules and untimed sets
+function shareText(save){
+  const pts = save.ans.reduce((x, a) => x + (a && a.p || 0), 0), max = save.qs.length * PER_Q, tt = totalTime(save);
+  const head = save.kind === 'daily' ? `Gauge No. ${save.day + 1}` : 'Gauge practice';
+  return `${head} · ${pts}/${max}${tt == null ? '' : ' · ' + fmtClock(tt)}\n${save.ans.map((a, k) => tier(a.g, save.qs[k].ans)).join('')}`;
 }
 
 // ---------- days ----------
@@ -398,6 +437,7 @@ const api = {
   SET_SIZE, PER_Q, FAMILIES, FAM_IDS, TPL_IDS, TEMPLATES: T, EPOCH, PCT_HINT, BANDS, UNIT: { MI, LB },
   rng, hash, makeQuestion, dailySet, practiceSet, makeRange, makeTicks, valueAt, posOf,
   score, tier, relErr, dayIndexFor,
+  RULES_NOW, TIME_LIMIT, TIME_LIMIT_OLD, FULL_UNTIL, MIN_FACTOR, limitFor, speedFactor, roundHalfUp, points, answerPoints, fmtClock, fmtFactor, totalTime, shareText,
   fmtNum, fmtVal, fmtTick, fmtTyped, fmtPct, groupInt, easyRound, sig,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

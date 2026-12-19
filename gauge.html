@@ -51,6 +51,13 @@
 .track.low i{background:var(--miss)}
 .secs{font-family:var(--mono);font-weight:600;font-size:.9rem;min-width:2.4ch;text-align:right;font-variant-numeric:tabular-nums}
 .timer.low .secs{color:var(--miss)}
+.timer[hidden],.pace[hidden]{display:none}
+/* rules 2: a calm chip with the live speed factor, and a small elapsed time; amber only in the last 20 s */
+.pace{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.worth{font-family:var(--mono);font-size:.8rem;font-weight:600;padding:3px 11px;border-radius:99px;border:1.5px solid var(--line);background:var(--key);color:var(--ink);font-variant-numeric:tabular-nums}
+.elapsed{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pace.late .worth{border-color:var(--t-ok);color:var(--t-ok);background:color-mix(in srgb,var(--t-ok) 12%,transparent)}
+.pace.late .elapsed{color:var(--t-ok)}
 
 /* the question */
 .qcard{flex:1 1 auto;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--key);overflow:hidden}
@@ -94,6 +101,19 @@
 .verdict{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:1rem;text-align:center;flex-wrap:wrap}
 .verdict .pts{font-family:var(--mono);background:var(--em);color:var(--em-ink);border-radius:99px;padding:1px 10px;font-size:.95rem}
 .verdict .pts.z{background:var(--muted);color:var(--paper)}
+.calc{text-align:center;font-family:var(--mono);font-size:.82rem;color:var(--muted);margin-top:-4px}
+.fbtop .label small{font-size:inherit;text-transform:none;letter-spacing:0;font-weight:500}
+.switchrow{border:1.5px solid var(--line);border-radius:12px;background:var(--key);padding:8px 10px}
+.switchrow span.txt{display:flex;flex-direction:column;gap:1px;text-align:left;font-weight:600;font-size:.9rem}
+.switchrow small{font-size:.72rem;font-weight:500;color:var(--muted)}
+.sw{flex:none;position:relative;width:46px;height:28px;border-radius:99px;border:1.5px solid var(--line);background:var(--peer);cursor:pointer;padding:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--em-soft);border-color:var(--em)}
+.sw[aria-checked="true"]::after{transform:translateX(18px);background:var(--em)}
+.sw:focus-visible{outline:2px solid var(--hit);outline-offset:3px}
+.fast{text-align:center;font-size:.82rem;color:var(--muted);margin:-2px 0 0}
+.fast b{font-family:var(--mono);color:var(--ink)}
+.setupnote{margin:0;font-size:.82rem;color:var(--muted);text-align:center;line-height:1.35}
 .short{border:1.5px dashed var(--line);border-radius:10px;padding:7px 10px;font-size:.88rem;line-height:1.35;color:var(--muted);text-align:center}
 .short b{color:var(--ink);font-weight:600}
 .gline{position:relative;height:34px;margin:0 14px}
@@ -175,7 +195,7 @@
       <div class="center">
         <div class="card">
           <h2 id="introTitle">Today's Gauge</h2>
-          <p><b>7 questions</b> from everyday life, each with <b>30 seconds</b>. Don't calculate: estimate. The closer you are, the more points, up to 10 a question and 70 a set.</p>
+          <p id="introRules"></p>
           <p id="introLine"></p>
           <button class="btn primary" id="startBtn" type="button">Start</button>
         </div>
@@ -186,7 +206,9 @@
     <section class="view" id="vSetup" hidden>
       <div class="setuprow"><span class="label">Practice these</span><button class="linkbtn" id="allBtn" type="button">Select all</button></div>
       <div class="chips" id="chips" role="group" aria-label="Question families"></div>
+      <div class="setuprow switchrow"><span class="txt">Untimed<small>Accuracy only: no clock, no speed factor</small></span><button type="button" class="sw" id="untimedSw" role="switch" aria-checked="false" aria-label="Untimed"></button></div>
       <div class="center" style="flex:0 0 auto">
+        <p class="setupnote" id="setupNote"></p>
         <button class="btn primary" id="goPractice" type="button">Start 7 questions</button>
       </div>
     </section>
@@ -195,6 +217,7 @@
     <section class="view" id="vPlay" hidden>
       <div class="status"><span id="qNo">Question 1 of 7</span><span class="dots" id="dots" aria-hidden="true"></span><span><b id="pts">0</b> pts</span></div>
       <div class="timer" id="timer"><div class="track" id="track"><i id="fill"></i></div><span class="secs" id="secs" aria-hidden="true">30</span></div>
+      <div class="pace" id="pace" aria-hidden="true" hidden><span class="worth" id="worth">worth ×1.0</span><span class="elapsed" id="elapsed">0:00</span></div>
       <div class="qcard"><div class="qfam" id="qFam"></div><div class="qtext" id="qText"></div></div>
       <div id="answer">
         <div class="readout empty" id="readout" role="group" aria-label="Your answer"></div>
@@ -230,16 +253,18 @@
 <div class="sheet" id="helpSheet" hidden>
   <div class="panel help" role="dialog" aria-labelledby="helpTitle">
     <h2 id="helpTitle">How to play</h2>
-    <p>Quick estimates from everyday life, to keep your number sense sharp. Seven questions, <b>30 seconds</b> each. The timer is soft: when it runs out, whatever you have set is submitted.</p>
+    <p>Quick estimates from everyday life, to keep your number sense sharp. Seven questions, up to <b>2 minutes</b> each. Quick good estimates score best: points start to shrink after <b>15 seconds</b>. When 2 minutes run out, whatever you have set is submitted.</p>
     <ul>
       <li><b>Type</b> a number on the keypad (use the dot for decimals), or <b>drag the slider</b>. They move together.</li>
       <li>The slider is on a <b>log scale</b>: each step is a percentage, not a fixed amount. Its ends are about a quarter and four times the answer, but not exactly.</li>
       <li>After each answer you see the true value, how far off you were, and a <b>mental shortcut</b>.</li>
       <li>Money is in <b>₹</b> and units are metric. Some questions convert to or from miles, pounds, feet and °F. Big numbers use Indian grouping: 12,34,567.</li>
     </ul>
-    <p>Points come from your <b>relative error</b>, how far off you are as a share of the true value:</p>
+    <p>Accuracy points come from your <b>relative error</b>, how far off you are as a share of the true value:</p>
     <div class="bands"><div><b>10</b>≤ 2%</div><div><b>8</b>≤ 5%</div><div><b>6</b>≤ 10%</div><div><b>4</b>≤ 20%</div><div><b>2</b>≤ 35%</div><div><b>0</b>more</div></div>
-    <p><b>Daily:</b> seven questions from seven of ten kinds (multiply, divide, percent, unit price, time, speed, area, convert, roots, interest; which seven changes each day), the same for everyone, once a day, out of 70. <b>Practice:</b> pick the kinds you want, as many sets as you like, with your average error for each kind.</p>
+    <p><b>Speed:</b> your accuracy points are multiplied by a speed factor: <b>×1.0</b> if you answer within 15 seconds, easing down in a straight line to <b>×0.5</b> at 2 minutes. The total is rounded to a whole number (10 points at ×0.75 is 8). A wild guess scores 0 however fast it is. The timer pauses while the page is hidden or a menu is open.</p>
+    <p><b>Daily:</b> seven questions from seven of ten kinds (multiply, divide, percent, unit price, time, speed, area, convert, roots, interest; which seven changes each day), the same for everyone, once a day, out of 70. <b>Practice:</b> pick the kinds you want, as many sets as you like, with your average error for each kind. Turn on <b>Untimed</b> to score accuracy only, with no clock.</p>
+    <p>A set you started before this update (30 seconds a question, accuracy only) finishes under those old rules.</p>
     <p>Share line: 🎯 within 5%, 🟢 within 20%, 🟡 within 35%, ⚪ further off.</p>
     <button class="btn primary" id="helpClose" type="button">Start</button>
   </div>
@@ -250,6 +275,7 @@
     <h2 id="statsTitle">Statistics</h2>
     <div id="resultBox"></div>
     <div class="stats4" id="stats4"></div>
+    <p class="fast" id="fastLine" hidden></p>
     <div><span class="label" id="famLabel">Typical error by kind</span><div class="famrows" id="famRows" style="margin-top:6px"></div></div>
     <div id="after"></div>
     <button class="btn" id="statsClose" type="button">Close</button>
@@ -266,14 +292,22 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
 };
-const Gx = window.Gauge, N = Gx.SET_SIZE, PER_Q = Gx.PER_Q, SECS = 30;
+const Gx = window.Gauge, N = Gx.SET_SIZE, PER_Q = Gx.PER_Q;
 // A saved game keeps the length it was made with (today's first daily had 10 questions): use len() and maxPts(), not N, once a game exists.
 const len = (s = S) => s.qs.length, maxPts = (s = S) => len(s) * PER_Q;
+// Rules: a save with rules >= 2 is timed up to 2 minutes with points = accuracy x speed (or untimed practice, accuracy only). A save with no
+// `rules` marker was made before that: it keeps a 30 s timer and accuracy-only points until it is finished.
+const newRules = (s = S) => !!s && s.rules >= 2;
+const isUntimed = (s = S) => newRules(s) && !!s.untimed;
+const limitOf = (s = S) => Gx.limitFor(s && s.rules);
 const dayNow = () => Gx.dayIndexFor(new Date());
 const famName = id => Gx.FAMILIES.find(f => f.id === id).name;
 
 // Saves (localStorage):
-//   gauge-daily     today's game  { kind:'daily', day, qs, i, ans:[{g,p,e}], done, started, rem, cur:{typed,g,t} }
+//   gauge-daily     today's game  { kind:'daily', day, qs, i, ans:[{g,p,e,t,a}], done, started, rem (seconds left), cur:{typed,g,t}, rules }
+//                   rules: 2 = up to 120 s a question, p = round(a x speed factor), t = seconds taken, a = accuracy points. No `rules` = old rules
+//                   (30 s, p = a, no t). Practice saves also carry untimed (true: accuracy only, no t).
+//   gauge-practice-cfg  { untimed }  the Untimed switch on the practice screen
 //   gauge-practice  the current practice set, same shape with seed and fams instead of day
 //   gauge-stats     { daily:{played,cur,max,last,total,mx,best,bestF,fam}, practice:{played (sets),total,best,fam} }, fam: id -> {n, err (sum, each capped at 100%), pts}
 //   gauge-mode ('daily'|'practice'), gauge-fams (practice family choice), gauge-seen-help
@@ -281,12 +315,14 @@ let mode = store.get('gauge-mode', 'daily') === 'practice' ? 'practice' : 'daily
 let S = null, fbShown = false, setupOpen = false;
 let fams = (store.get('gauge-fams', null) || Gx.FAM_IDS).filter(f => Gx.FAM_IDS.includes(f));
 if (!fams.length) fams = Gx.FAM_IDS.slice();
+let cfg = store.get('gauge-practice-cfg', null) || {};
 let stats = store.get('gauge-stats', {});
 const st = m => { const s = (stats[m] ||= {}); s.played ||= 0; s.total ||= 0; s.best ||= 0; s.cur ||= 0; s.max ||= 0; s.fam ||= {}; return s; };
 
 const blankCur = () => ({ typed: '', g: null, t: false });
 function newSet(kind, extra){
-  const s = { kind, i: 0, ans: [], done: false, started: false, rem: SECS, cur: blankCur(), ...extra };
+  const s = { kind, rules: Gx.RULES_NOW, i: 0, ans: [], done: false, started: false, rem: Gx.TIME_LIMIT, cur: blankCur(), ...extra };
+  if (kind === 'practice') s.untimed = !!cfg.untimed;
   s.qs = kind === 'daily' ? Gx.dailySet(extra.day) : Gx.practiceSet(extra.seed, extra.fams);
   return s;
 }
@@ -332,9 +368,12 @@ function render(){
 
 function renderIntro(){
   $('introTitle').textContent = `Gauge No. ${S.day + 1}`;
+  $('introRules').innerHTML = newRules()
+    ? `<b>${len()} questions, up to 2 minutes each.</b> Quick good estimates score best: points start to shrink after 15 seconds. Don't calculate: estimate. Up to 10 points a question and ${maxPts()} a set.`
+    : `<b>${len()} questions</b> from everyday life, each with <b>30 seconds</b>. Don't calculate: estimate. The closer you are, the more points, up to 10 a question and ${maxPts()} a set.`;
   $('introLine').textContent = 'Same seven questions for everyone today. One try.';
 }
-$('startBtn').addEventListener('click', () => { S.started = true; S.rem = SECS; S.cur = blankCur(); save(); render(); });
+$('startBtn').addEventListener('click', () => { S.started = true; S.rem = limitOf(); S.cur = blankCur(); save(); render(); });
 
 function renderSetup(){
   const pf = st('practice').fam;
@@ -344,7 +383,10 @@ function renderSetup(){
   }).join('');
   $('goPractice').disabled = !fams.length;
   $('allBtn').textContent = fams.length === Gx.FAM_IDS.length ? 'Clear' : 'Select all';
+  $('untimedSw').setAttribute('aria-checked', !!cfg.untimed);
+  $('setupNote').textContent = cfg.untimed ? '7 questions, no clock. Points are for accuracy only.' : '7 questions, up to 2 minutes each. Quick good estimates score best: points start to shrink after 15 seconds.';
 }
+$('untimedSw').addEventListener('click', () => { cfg.untimed = !cfg.untimed; store.set('gauge-practice-cfg', cfg); renderSetup(); });
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const f = b.dataset.f;
@@ -387,7 +429,8 @@ function renderQuestion(){
     `<button type="button" class="key go" id="submitBtn" data-k="go">Lock in</button>`;
   paintInput();
   $('answer').hidden = fbShown; $('fb').hidden = !fbShown;
-  $('timer').style.visibility = fbShown ? 'hidden' : 'visible';
+  $('timer').hidden = newRules(); $('pace').hidden = !newRules();
+  $('timer').style.visibility = $('pace').style.visibility = fbShown ? 'hidden' : 'visible';
   paintTimer();
 }
 function paintInput(){
@@ -443,14 +486,25 @@ $('slider').addEventListener('keydown', e => {
 let lastTick = Date.now(), lastSave = 0;
 const sheetOpen = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
 function paintTimer(){
-  const r = Math.max(0, S ? S.rem : SECS), low = r <= 5;
-  $('fill').style.transform = `scaleX(${(r / SECS).toFixed(3)})`;
+  if (!S) return;
+  const lim = limitOf(), r = Math.min(lim, Math.max(0, S.rem));
+  if (newRules()){
+    // a calm chip with the live factor and a small elapsed time; amber only in the last 20 s
+    const el = Math.round((lim - r) * 10) / 10;   // tenths, so 4.9999 shows as 0:05
+    if (isUntimed()){ $('worth').textContent = 'Untimed'; $('elapsed').textContent = 'accuracy only'; $('pace').classList.remove('late'); return; }
+    $('worth').textContent = `worth ×${Gx.fmtFactor(Gx.speedFactor(el))}`;
+    $('elapsed').textContent = Math.floor(el / 60) + ':' + String(Math.floor(el % 60)).padStart(2, '0');
+    $('pace').classList.toggle('late', r <= 20);
+    return;
+  }
+  const low = r <= 5;   // old rules: the draining 30 s bar
+  $('fill').style.transform = `scaleX(${(r / lim).toFixed(3)})`;
   $('secs').textContent = Math.ceil(r);
   $('timer').classList.toggle('low', low); $('track').classList.toggle('low', low);
 }
 setInterval(() => {
   const now = Date.now(), dt = Math.min(1, Math.max(0, (now - lastTick) / 1000)); lastTick = now;
-  if (!S || viewName() !== 'play' || fbShown || document.hidden || sheetOpen()) return;   // paused while away, in a sheet, or between questions
+  if (!S || viewName() !== 'play' || fbShown || document.hidden || sheetOpen() || isUntimed()) return;   // paused while away, in a sheet, or between questions
   S.rem -= dt; paintTimer();
   if (now - lastSave > 1000){ lastSave = now; save(); }
   if (S.rem <= 0) submit(true);
@@ -460,12 +514,17 @@ setInterval(() => {
 function submit(timedOut){
   if (!S || S.done || fbShown || viewName() !== 'play') return;
   const q = Q(), g = S.cur.g != null && isFinite(S.cur.g) ? S.cur.g : null;
-  const p = Gx.score(g, q.ans), e = g == null ? null : Gx.relErr(g, q.ans);
-  S.ans.push({ g, p, e });
+  const e = g == null ? null : Gx.relErr(g, q.ans), lim = limitOf();
+  let entry;
+  if (!newRules()) entry = { g, p: Gx.score(g, q.ans), e };                       // old rules: accuracy only
+  else if (isUntimed()){ const a = Gx.score(g, q.ans); entry = { g, p: a, e, a }; }  // untimed practice: accuracy only, no t
+  else { const r = Gx.answerPoints(g, q.ans, timedOut ? lim : lim - Math.min(lim, Math.max(0, S.rem))); entry = { g, p: r.p, e, t: r.t, a: r.a }; }
+  const p = entry.p;
+  S.ans.push(entry);
   if (S.ans.length >= len()){ S.done = true; record(); }
   fbShown = true; save(); render();
-  const sgn = g == null ? '' : g > q.ans ? 'too high' : 'too low';
-  $('live').textContent = g == null ? `Time up, no answer. The true value is ${fmtU(q, q.ans)}. ${p} points.` : `The true value is ${fmtU(q, q.ans)}. You were off by ${Gx.fmtPct(e)}, ${sgn}. ${p} points.${timedOut ? ' Time ran out.' : ''}`;
+  const sgn = g == null ? '' : g > q.ans ? 'too high' : 'too low', tm = entry.t == null ? '' : ` in ${Math.round(entry.t)} seconds`;
+  $('live').textContent = g == null ? `${timedOut ? 'Time up, no answer' : 'No answer'}. The true value is ${fmtU(q, q.ans)}. ${p} points.` : `The true value is ${fmtU(q, q.ans)}. You were off by ${Gx.fmtPct(e)}, ${sgn}${tm}. ${p} points.${timedOut ? ' Time ran out.' : ''}`;
   if ($('nextBtn')) $('nextBtn').focus({ preventScroll: true });
 }
 const fmtU = (q, v) => `${q.u.pre || ''}${Gx.fmtVal(v)}${q.u.suf || ''}`;
@@ -481,18 +540,27 @@ function renderFeedback(){
     `<div class="lab a" style="left:${(tp * 100).toFixed(2)}%">answer</div><div class="lab b" style="left:${(gp * 100).toFixed(2)}%">you</div></div>`;
   box.innerHTML =
     `<div class="fbtop"><div class="true"><span class="label">True value</span><b>${fmtU(q, q.ans)}</b></div>` +
-    `<div><span class="label">You said</span><b>${a.g == null ? 'no answer' : fmtU(q, a.g)}</b></div></div>` +
-    gl +
-    `<div class="verdict">${a.g == null ? 'Time ran out with no answer' : a.e < 5e-5 ? 'Spot on' : `Off by ${Gx.fmtPct(a.e)}, ${dir}`}<span class="pts${a.p ? '' : ' z'}">+${a.p} pt${a.p === 1 ? '' : 's'}</span></div>` +
+    `<div><span class="label">You said${newRules() && dir && dir !== 'spot on' ? ` <small>· ${dir}</small>` : ''}</span><b>${a.g == null ? 'no answer' : fmtU(q, a.g)}</b></div></div>` +
+    gl + (newRules() ? verdict2(a) :
+    `<div class="verdict">${a.g == null ? 'Time ran out with no answer' : a.e < 5e-5 ? 'Spot on' : `Off by ${Gx.fmtPct(a.e)}, ${dir}`}<span class="pts${a.p ? '' : ' z'}">+${a.p} pt${a.p === 1 ? '' : 's'}</span></div>`) +
     `<div class="short"><b>Shortcut:</b> ${q.sc}</div>` +
     `<div class="actions"><button class="btn primary accent" id="nextBtn" type="button">${S.done ? 'See results' : 'Next question'}</button></div>`;
   $('nextBtn').addEventListener('click', next);
+}
+// "Within 4% · 12 s · 8 points", and for a slow answer a short sum under it: "10 × 0.79 ≈ 8"
+const within = e => e <= 0.35 + 1e-9 ? (e < 5e-5 ? 'Spot on' : `Within ${Math.max(1, Math.ceil(e * 100 - 1e-9))}%`) : `Off by ${Gx.fmtPct(e)}`;
+function verdict2(a){
+  const pts = `<span class="pts${a.p ? '' : ' z'}">${a.p} point${a.p === 1 ? '' : 's'}</span>`, timed = a.t != null;
+  const head = a.g == null ? (a.t != null && a.t >= limitOf() ? 'Time ran out with no answer' : 'No answer') : within(a.e);
+  let calc = '';
+  if (timed && a.a > 0){ const f = Gx.speedFactor(a.t); if (f < 1 - 1e-9){ const fs = Gx.fmtFactor(f); calc = `<div class="calc">${a.a} × ${fs} ${Math.abs(a.a * +fs - a.p) < 1e-9 ? '=' : '≈'} ${a.p}</div>`; } }
+  return `<div class="verdict">${head}${timed && a.g != null ? ` · ${Math.round(a.t)} s` : ''} · ${pts}</div>${calc}`;
 }
 function next(){
   if (!fbShown) return;
   fbShown = false;
   if (S.done){ render(); setTimeout(openStats, 250); celebrate(); return; }
-  S.i++; S.rem = SECS; S.cur = blankCur(); save(); render();
+  S.i++; S.rem = limitOf(); S.cur = blankCur(); save(); render();
 }
 
 // ---------- end of a set ----------
@@ -510,11 +578,12 @@ function record(){
   if (S.kind === 'daily'){
     if (s.last !== S.day){ s.cur = s.last === S.day - 1 ? s.cur + 1 : 1; s.last = S.day; }
     s.max = Math.max(s.max, s.cur);
+    const tt = Gx.totalTime(S);   // fastest total time of a finished daily (only sets made under the new rules have one)
+    if (tt != null) s.bestT = s.bestT == null ? tt : Math.min(s.bestT, tt);
   }
   store.set('gauge-stats', stats);
 }
-const head = () => S.kind === 'daily' ? `Gauge No. ${S.day + 1}` : 'Gauge practice';
-function shareText(){ return `${head()} · ${total()}/${maxPts()}\n${emojiLine(S)}`; }
+function shareText(){ return Gx.shareText(S); }
 function celebrate(){
   if (!window.FX || total() < maxPts() * 0.7) return;
   try{
@@ -529,7 +598,8 @@ function renderSum(){
   $('sumScore').innerHTML = `${total()}<small>/${maxPts()}</small>`;
   $('sumEmoji').textContent = emojiLine(S);
   const hit = S.ans.filter(a => a.g != null && a.e <= 0.05 + 1e-9).length;
-  $('sumNote').innerHTML = `<b>${hit}</b> of ${len()} within 5%.` + (daily ? ' Come back tomorrow for a new set.' : '');
+  const tt = Gx.totalTime(S);
+  $('sumNote').innerHTML = `<b>${hit}</b> of ${len()} within 5%.` + (tt == null ? '' : ` Total time <b>${Gx.fmtClock(tt)}</b>.`) + (daily ? ' Come back tomorrow for a new set.' : '');
   $('sumShare').onclick = share;
   $('sumReview').onclick = openStats;
   $('sumMore').innerHTML = daily ? '<button class="btn" id="toPractice" type="button">Practice</button>' : '<button class="btn accent primary" id="newSet" type="button">New set</button>';
@@ -557,6 +627,13 @@ function open(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s
 function closeAll(){ document.querySelectorAll('.sheet').forEach(s => s.hidden = true); }
 document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s) closeAll(); }));
 
+// review extras for a new-rules answer: " · 12 s · 10 × 0.79 ≈ 8" (the sum only when speed took points off)
+function reviewTime(a){
+  if (a.t == null) return '';
+  let t = ` · ${Math.round(a.t)} s`;
+  if (a.a > 0 && a.a !== a.p){ const fs = Gx.fmtFactor(Gx.speedFactor(a.t)); t += ` · ${a.a} × ${fs} ${Math.abs(a.a * +fs - a.p) < 1e-9 ? '=' : '≈'} ${a.p}`; }
+  return t;
+}
 function openStats(){
   const kind = mode, s = st(kind), done = S && S.kind === kind && S.done;
   $('statsTitle').textContent = kind === 'daily' ? 'Daily statistics' : 'Practice statistics';
@@ -566,7 +643,7 @@ function openStats(){
       S.qs.map((q, k) => {
         const a = S.ans[k];
         return `<li><span aria-hidden="true">${Gx.tier(a.g, q.ans)}</span><span class="q" title="${q.text.replace(/"/g, '&quot;')}">${q.text}</span><span class="pt">${a.p}</span>` +
-          `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}</span></li>`;
+          `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}${reviewTime(a)}</span></li>`;
       }).join('') + '</ul>';
   } else if (S && S.kind === kind && S.started && S.ans.length) box = `<p>${S.ans.length} of ${len()} answered so far, ${total()} points.</p>`;
   $('resultBox').innerHTML = box;
@@ -578,6 +655,8 @@ function openStats(){
     ? [[s.played, 'Played'], [avg, 'Average'], [best, 'Best'], [live, 'Day streak']]
     : [[s.played, 'Sets'], [avg, 'Average'], [best, 'Best'], [Object.values(s.fam).reduce((a, f) => a + f.n, 0), 'Questions']])
     .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  const fl = $('fastLine'); fl.hidden = !(kind === 'daily' && s.bestT != null);
+  if (!fl.hidden) fl.innerHTML = `Fastest set <b>${Gx.fmtClock(s.bestT)}</b>`;
   $('famLabel').textContent = 'Typical error by kind (lower is better)';
   $('famRows').innerHTML = Gx.FAMILIES.map(f => {
     const x = s.fam[f.id];

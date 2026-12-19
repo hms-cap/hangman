@@ -194,6 +194,82 @@ console.log('Scoring boundaries (relative error)');
   ok(G.tier(2701, 2000) === '⚪' && G.tier(null, 2000) === '⚪', 'else ⚪');
 }
 
+console.log('Speed factor and points (rules 2)');
+{
+  const F = G.speedFactor;
+  ok(F(0) === 1 && F(5) === 1 && F(15) === 1, 'full factor up to 15 s');
+  ok(near(F(67.5), 0.75), 'halfway (67.5 s) is 0.75');
+  ok(F(120) === 0.5 && F(121) === 0.5 && F(500) === 0.5, '0.5 at 120 s and beyond');
+  ok(F(15.0001) < 1 && F(15.0001) > 0.999, 'just past 15 s starts to shrink');
+  ok(F(NaN) === 1 && F(-3) === 1 && F(undefined) === 1, 'bad input counts as fast');
+  let prev = 1; for (let t = 0; t <= 130; t += 0.5){ const f = F(t); ok(f <= prev + 1e-12 && f >= 0.5 && f <= 1, 'monotone, within 0.5..1 at ' + t); prev = f; }
+  ok(near(F(60), 1 - 0.5 * 45 / 105) && near(F(90), 1 - 0.5 * 75 / 105), 'linear between 15 and 120');
+  const T = 2000, at = e => T * (1 + e);   // a guess e off
+  // the brief's examples
+  ok(G.points(at(0.05), T, 10) === 8, 'within 5% at 10 s is 8');
+  ok(G.points(at(0.02), T, 60) === 8, 'within 2% at 60 s is 8 (7.86)');
+  // the brief says "about 7" for 90 s; the stated formula gives 10 x 0.643 = 6.43, which rounds to 6
+  ok(G.points(at(0.02), T, 90) === 6, 'within 2% at 90 s is 6 (6.43) by the stated formula');
+  ok(G.points(at(0.02), T, 120) === 5 && G.points(at(0.02), T, 300) === 5, 'within 2% at the limit is 5');
+  ok(G.points(at(0), T, 0) === 10 && G.points(at(0), T, 15) === 10, 'full points when quick');
+  // wild guesses stay 0 however fast
+  ok(G.points(at(0.5), T, 0) === 0 && G.points(at(3), T, 1) === 0 && G.points(null, T, 1) === 0 && G.points(NaN, T, 1) === 0, 'wild or missing guess is 0');
+  // whole points, half-up, deterministic
+  ok(G.roundHalfUp(7.5) === 8 && G.roundHalfUp(6.5) === 7 && G.roundHalfUp(2.5) === 3 && G.roundHalfUp(0.5) === 1 && G.roundHalfUp(4.4999) === 4 && G.roundHalfUp(0) === 0, 'half-up rounding');
+  ok(G.points(at(0.02), T, 67.5) === 8, '10 x 0.75 = 7.5 rounds up to 8');
+  ok(G.points(at(0.05), T, 67.5) === 6, '8 x 0.75 = 6');
+  ok(G.points(at(0.35), T, 67.5) === 2 && G.points(at(0.35), T, 120) === 1, '2 x 0.75 = 1.5 -> 2; 2 x 0.5 = 1');
+  ok(G.points(at(0.0201), T, 120) === 4, '8 x 0.5 = 4');
+  for (let t = 0; t <= 125; t += 0.1) for (const e of [0, 0.03, 0.08, 0.15, 0.3]){
+    const p = G.points(at(e), T, t), a = G.score(at(e), T);
+    ok(Number.isInteger(p) && p >= 0 && p <= a && p >= Math.floor(a / 2), `whole points ${p} for a=${a} at ${t} s`);
+    ok(G.points(at(e), T, t) === G.points(at(e), T, t), 'deterministic');
+  }
+  // answerPoints: the pieces the save keeps; t has one decimal and p is recomputable from t
+  const r = G.answerPoints(at(0.02), T, 67.54);
+  ok(r.t === 67.5 && r.a === 10 && near(r.f, 0.75) && r.p === 8, 'answerPoints pieces');
+  ok(G.answerPoints(at(0.02), T, 999).t === 120 && G.answerPoints(at(0.02), T, -4).t === 0, 'answerPoints clamps t to 0..120');
+  ok(G.answerPoints(null, T, 120).p === 0 && G.answerPoints(null, T, 120).a === 0, 'no answer scores 0');
+  // a perfect, instant set is still 70; the slowest perfect set is 35
+  const set = G.dailySet(3);
+  ok(set.reduce((x, q) => x + G.points(q.ans, q.ans, 5), 0) === 70, 'perfect quick daily is 70');
+  ok(set.reduce((x, q) => x + G.points(q.ans, q.ans, 120), 0) === 35, 'perfect slow daily is 35 (7 x 5)');
+  ok(G.TIME_LIMIT === 120 && G.TIME_LIMIT_OLD === 30 && G.limitFor(2) === 120 && G.limitFor(undefined) === 30 && G.limitFor(1) === 30, 'time limits by rules');
+  ok(G.fmtClock(108) === '1:48' && G.fmtClock(0) === '0:00' && G.fmtClock(59.6) === '1:00' && G.fmtClock(840) === '14:00', 'clock text');
+  ok(G.fmtFactor(1) === '1.0' && G.fmtFactor(0.5) === '0.5' && G.fmtFactor(0.7857) === '0.79' && G.fmtFactor(0.9) === '0.9' && G.fmtFactor(0.9952) === '1.0', 'factor text');
+}
+
+console.log('Share text, total time and old-rules saves');
+{
+  const qs = G.dailySet(1);   // Daily No. 2
+  const mk = (rules, ts, extra) => ({ kind: 'daily', day: 1, rules, qs, i: 6, done: true, started: true, ans: qs.map((q, k) => {
+    const g = q.ans * (k === 0 ? 1 : k === 1 ? 1.1 : k === 2 ? 1.3 : k === 3 ? 2 : 1.04), e = Math.abs(g - q.ans) / q.ans;
+    const base = { g, e, a: G.score(g, q.ans) };
+    return ts ? { ...base, t: ts[k], p: G.points(g, q.ans, ts[k]) } : { g, e, p: G.score(g, q.ans) };
+  }), ...extra });
+  const times = [10, 20, 15, 30, 12.5, 11, 9.5];   // total 108
+  const s2 = mk(2, times);
+  ok(Math.abs(G.totalTime(s2) - 108) < 1e-9, 'total time is the sum of the per-answer times');
+  const pts2 = s2.ans.reduce((x, a) => x + a.p, 0), em = s2.ans.map((a, k) => G.tier(a.g, qs[k].ans)).join('');
+  ok(G.shareText(s2) === `Gauge No. 2 · ${pts2}/70 · 1:48\n${em}`, 'share text: ' + JSON.stringify(G.shareText(s2)));
+  ok(/^Gauge No\. 2 · \d+\/70 · 1:48\n(🎯|🟢|🟡|⚪){7}$/.test(G.shareText(s2)), 'share text shape');
+  ok(em === '🎯🟢🟡⚪🎯🎯🎯', 'emoji tiers are by accuracy only: ' + em);
+  // old rules: no marker -> no time on the share line, 30 s limit, points as accuracy only
+  const s1 = mk(undefined, null);
+  ok(G.totalTime(s1) === null && G.limitFor(s1.rules) === 30, 'old save has no time and a 30 s limit');
+  const pts1 = s1.ans.reduce((x, a) => x + a.p, 0);
+  ok(G.shareText(s1) === `Gauge No. 2 · ${pts1}/70\n${em}`, 'old share text has no time: ' + JSON.stringify(G.shareText(s1)));
+  ok(s1.ans.every((a, k) => a.p === G.score(a.g, qs[k].ans)), 'old points are accuracy only');
+  // untimed practice, and rules 2 with a missing t, give no time
+  ok(G.totalTime({ ...mk(2, null), rules: 2, untimed: true, ans: s2.ans }) === null, 'untimed has no time');
+  ok(G.totalTime({ rules: 2, ans: [{ t: 3 }, { g: 1 }] }) === null && G.totalTime(null) === null && G.totalTime({ rules: 2, ans: [] }) === null, 'missing times give no time');
+  ok(G.shareText({ ...s2, kind: 'practice' }).startsWith(`Gauge practice · ${pts2}/70 · 1:48\n`), 'practice share line');
+  const ten = { kind: 'daily', day: 0, qs: new Array(10).fill(qs[0]), ans: new Array(10).fill(0).map(() => ({ g: qs[0].ans, p: 10, e: 0 })) };
+  ok(G.shareText(ten) === 'Gauge No. 1 · 100/100\n' + '🎯'.repeat(10), 'an old 10-question save shares as before');
+  // the home tile sums ans[].p and uses max = n * 10, whatever the rules
+  ok(s2.ans.reduce((x, a) => x + (a && a.p || 0), 0) === pts2 && s2.qs.length * 10 === 70, 'tile arithmetic');
+}
+
 console.log('Formatting (en-IN grouping: 1,23,456)');
 {
   const F = G.fmtNum;
