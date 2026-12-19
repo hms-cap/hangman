@@ -3,9 +3,13 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.6.0',
+  version: '2.7.0',
   date: '2026-12-19',
   changes: [
+    { v: '2.7.0', date: '2026-12-19', notes: [
+      'Chowka Bara for two players: the board turns at each turn so whoever is playing has their home at the bottom',
+      'New Seating setting (Pass the phone, Phone on the table, Don\'t turn) that you can change mid-game from Settings or the ⋯ menu; it replaces Face to face',
+    ] },
     { v: '2.6.0', date: '2026-12-19', notes: [
       'Gauge starts afresh: the daily streak is reset to zero, and today\'s daily is a brand-new set under the 2-minute rules (your scores and best times are kept)',
     ] },

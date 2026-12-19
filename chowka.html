@@ -26,7 +26,8 @@
 .icon-btn svg{width:24px;height:24px}
 
 .players{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pl{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;border:1.5px solid transparent;min-width:0;transition:border-color .2s,background .2s}
+.pl{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;border:1.5px solid transparent;min-width:0;transition:border-color .2s,background .2s,transform .35s ease}
+.players.tbl .pl{transform:rotate(180deg)} /* Phone on the table: on player 2's turn the cards face them too */
 .pl > div{flex:1}
 .clock{flex:none;align-self:flex-start;font-family:var(--mono);font-weight:600;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .pl.on .clock{color:var(--ink)}
@@ -41,10 +42,11 @@
 #pl0{--c:var(--p0)} #pl1{--c:var(--p1)}
 
 .play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
-.play.flip{flex-direction:column-reverse}
-.play.flip .tray{transform:rotate(180deg)}
+.play.tbl{flex-direction:column-reverse}
+.play.tbl .tray{transform:rotate(180deg)}
 .stage{flex:1 1 auto;min-height:180px;display:flex;align-items:center;justify-content:center}
-#board{width:100%;height:100%;display:block;touch-action:manipulation;overflow:visible}
+#board{width:100%;height:100%;display:block;touch-action:manipulation;overflow:visible;transition:transform .6s cubic-bezier(.65,0,.35,1)}
+/* Pass the phone: the whole board turns (JS sets rotate() and --ccw, its opposite). Pawn shines turn back by --ccw so they stay top-left. */
 
 .grid-cell{fill:var(--sheet)} .home0{fill:color-mix(in srgb,var(--p0) 12%,var(--sheet))} .home1{fill:color-mix(in srgb,var(--p1) 12%,var(--sheet))}
 .grid-line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
@@ -60,7 +62,8 @@
 .pawn{transition:transform .17s ease-out;pointer-events:none}
 .pawn .body{stroke:var(--ink);stroke-width:2.5}
 .pawn.pl0 .body{fill:var(--p0)} .pawn.pl1 .body{fill:var(--p1)}
-.pawn .shine{fill:#fff;opacity:.35}
+.pawn .shine{fill:#fff;opacity:.35;transform:rotate(var(--ccw,0deg));transition:transform .6s cubic-bezier(.65,0,.35,1)}
+.noanim #board,.noanim .pawn .shine{transition:none!important} /* a saved game opens already turned, not turning */
 .pawn .ring{fill:none;stroke:var(--ink);stroke-width:2.5;opacity:0}
 .pawn .ring{transform-box:fill-box;transform-origin:center}
 .pawn.can .ring{animation:pulse 1.1s ease-in-out infinite}
@@ -126,7 +129,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </header>
-  <div class="players">
+  <div class="players" id="players">
     <div class="pl" id="pl0"><span class="dot"></span><div><b id="name0">Blue</b><small id="info0"></small></div><span class="clock" id="clk0">0:00</span><i class="tbar" id="tb0"></i></div>
     <div class="pl" id="pl1"><span class="dot"></span><div><b id="name1">Red</b><small id="info1"></small></div><span class="clock" id="clk1">0:00</span><i class="tbar" id="tb1"></i></div>
   </div>
@@ -152,10 +155,15 @@
     <span class="label">Play</span>
     <div class="seg two" id="segMode"></div>
     <div id="levelBox"><span class="label">Computer level</span><div class="seg three" id="segLevel" style="margin-top:6px"></div></div>
-    <p class="note" id="modeNote">Changing these starts a new game.</p>
+    <p class="note" id="modeNote">Changing Play or Computer level starts a new game.</p>
     <div class="names">
       <label><span class="label" id="n0Label">Player 1 (bottom)</span><input id="n0" maxlength="14" autocomplete="off"></label>
       <label id="n1Box"><span class="label">Player 2 (top)</span><input id="n1" maxlength="14" autocomplete="off"></label>
+    </div>
+    <div id="seatBox">
+      <span class="label">Seating</span>
+      <div class="seg three" id="segSeat" style="margin-top:6px"></div>
+      <p class="note" id="seatNote" style="margin-top:6px"></p>
     </div>
     <span class="label">Turn time limit</span>
     <div class="seg" id="segLimit"></div>
@@ -166,7 +174,6 @@
       <label class="switch"><span>Pairs move together<small>Two of your pawns on one square move as a pair on an even throw, each going half of it</small></span><input type="checkbox" id="optPairMoves"></label>
       <label class="switch"><span>Three 4s or 8s lose the turn<small>Throwing chowka or bara three times in a row ends your turn</small></span><input type="checkbox" id="optThree"></label>
       <label class="switch"><span>Show the route<small>Dotted line for whoever's turn it is</small></span><input type="checkbox" id="optRoute"></label>
-      <label class="switch"><span>Face to face<small>Phone flat between you: the shells turn to face the top player on their turn</small></span><input type="checkbox" id="optFace"></label>
     </div>
     <details class="rules" id="rulesBox">
       <summary>How to play</summary>
@@ -203,12 +210,18 @@
 <script src="game-nav.js"></script>
 <script>
 'use strict';
+const SEATS = ['pass', 'table', 'fixed'];
+const SEAT_NAMES = { pass: 'Pass the phone', table: 'Phone on the table', fixed: 'Don\'t turn' };
+const SEAT_NOTES = { pass: 'The board turns so the player on the move has their home at the bottom. Hand the phone over.', table: 'Phone flat between you: the board stays put, and the shells, message and name cards turn to face the player on the move.', fixed: 'Nothing turns.' };
 const K = window.Chowka, $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
 };
-const set = Object.assign({ names: ['Blue', 'Red'], route: true, face: false, limit: 0 }, K.DEFAULTS, store.get('chowka-settings', {}));
+const set = Object.assign({ names: ['Blue', 'Red'], route: true, limit: 0 }, K.DEFAULTS, store.get('chowka-settings', {}));
+// Seating replaces the old Face to face switch: face:true meant Phone on the table, face:false meant plain play, which is now Pass the phone
+if (!SEATS.includes(set.seat)){ set.seat = set.face === true ? 'table' : 'pass'; }
+if ('face' in set){ delete set.face; store.set('chowka-settings', set); }
 if (![0, 15, 30, 60].includes(set.limit)) set.limit = 0;
 const stats = Object.assign({ games: 0, wins: [0, 0] }, store.get('chowka-stats', {}));
 if (!['two', 'cpu'].includes(set.mode)) set.mode = 'two'; if (!K.LEVELS[set.level]) set.level = 'medium';
@@ -222,6 +235,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
 const CELL = 100, ctr = ([r, c]) => [c * CELL + 50, r * CELL + 50];
 
+let hold = null, boardAngle = 0; // hold: keeps the previous player's orientation until the hand-over pause is done
 let S, sel = 0, busy = false, shells = [true, false, true, false], view = null, confirmNew = 0, pairMode = false;
 
 // ---------- cowry shells ----------
@@ -331,6 +345,17 @@ function drawGhosts(){
 }
 
 // ---------- ui ----------
+const seatTurn = () => hold != null ? hold : S.turn;
+const boardTurned = () => !S.cpu && set.seat === 'pass' && seatTurn() === 1;
+const trayTurned = () => !S.cpu && set.seat === 'table' && seatTurn() === 1 && S.phase !== 'over';
+// Orientation for whoever's turn it is. Pass the phone: turn the board (always the same way round, half a turn each time) and put their card first.
+function seating(){
+  const rot = boardTurned(), tbl = trayTurned();
+  if (((boardAngle / 180) & 1) !== +rot) boardAngle += 180;
+  board.style.transform = `rotate(${boardAngle}deg)`; board.style.setProperty('--ccw', -boardAngle + 'deg');
+  $('pl0').style.order = rot || tbl ? 1 : 0; // the player on the move has their card first (left)
+  $('play').classList.toggle('tbl', tbl); $('players').classList.toggle('tbl', tbl);
+}
 function say(text, p){ $('msg').textContent = text; $('msg').className = 'msg' + (p == null ? '' : ' p' + p); }
 function render(){
   const V = view || S;
@@ -342,7 +367,7 @@ function render(){
     $('info' + p).className = open ? 'open' : '';
     $('pl' + p).classList.toggle('on', S.phase !== 'over' && S.turn === p);
   }
-  $('play').classList.toggle('flip', set.face && !S.cpu && S.turn === 1 && S.phase !== 'over');
+  seating();
   const canThrow = S.phase === 'throw' && !busy && !cpuTurn();
   $('shakeBtn').hidden = !canThrow && !shaking;
   $('mat').className = 'mat p' + S.turn + (canThrow ? ' ready' : '');
@@ -389,15 +414,16 @@ async function doThrow(auto, mix){
   const g0 = gen; await tossAnim(res);
   if (g0 !== gen) return; // the game was restarted while the shells were in the air
   const out = K.applyThrow(S, res), v = out.v;
+  if (out.lost || out.stuck) hold = p; // the turn passes: stay facing this player until the pause is over
   const label = v === 8 ? 'Bara! 8' : v === 4 ? 'Chowka! 4' : `${v}`;
   busy = false;
-  if (out.lost){ say(`${label}: three in a row, turn lost. ${name(S.turn)} to throw`, p); }
+  if (out.lost){ say(`${label}: three in a row, turn lost. ${name(S.turn)} to throw`, p); await handoff(); }
   else if (out.again){ say(`${label}. ${cpuTurn() ? 'Computer throws again' : 'Throw again'}`, p); }
   else if (out.stuck){ say(`Threw ${v}, but no pawn can move. ${name(S.turn)}'s turn`, p); await handoff(); }
   else { sel = S.pool.findIndex(x => K.canUse(S, x)); if (sel < 0) sel = 0; pairMode = false; render(); prompt(); }
   save(); render(); kick();
 }
-async function handoff(){ const g0 = gen; busy = true; render(); await sleep(1100); if (g0 !== gen) return; busy = false; prompt(); render(); kick(); }
+async function handoff(){ const g0 = gen; busy = true; render(); await sleep(1100); if (g0 !== gen) return; hold = null; busy = false; prompt(); render(); kick(); }
 
 // ---------- computer ----------
 // The computer takes its turn one step at a time with short pauses, so you can follow what it does.
@@ -447,12 +473,13 @@ async function move(i, k, pair){
   const g0 = gen; view = before; view.pool = S.pool;
   for (const step of res.steps){ if (g0 !== gen) return; view.pawns[p][i] = step; if (res.pair) view.pawns[p][res.partner] = step; drawPawns(view); buzz(4); await sleep(res.pair ? 190 : 150); }
   if (g0 !== gen) return; // the game was restarted mid-move
-  view = null;
+  view = null; if (S.turn !== p && !res.won) hold = p;
   if (res.captured.length){ buzz([20, 30, 40]); }
   render();
   await sleep(res.captured.length ? 380 : 60);
   if (g0 !== gen) return;
   busy = false;
+  hold = null;
   if (res.won) return win(p);
   const them = name(1 - p), bits = [];
   if (res.captured.length){
@@ -463,7 +490,7 @@ async function move(i, k, pair){
   if (res.forfeited.length) bits.push(`No pawn can move ${res.forfeited.join(' or ')}.`);
   save();
   if (S.turn !== p){ // turn passes: say what happened, pause, then hand over
-    if (bits.length){ say(bits.concat(`${name(S.turn)}'s turn`).join(' '), p); await handoff(); } else { prompt(); render(); }
+    if (bits.length){ say(bits.concat(`${name(S.turn)}'s turn`).join(' '), p); await handoff(); } else { hold = null; prompt(); render(); }
   } else if (S.phase === 'throw'){ say(bits.concat(cpuTurn() ? 'Computer throws again' : 'Throw again').join(' '), p); render(); }
   else if (bits.length){ say(bits.join(' '), p); render(); setTimeout(() => { if (!busy && S.turn === p && S.phase === 'move' && !cpuTurn()) prompt(); }, 1400); }
   else { prompt(); render(); }
@@ -503,12 +530,12 @@ function win(p, resigned){
 // Resign (against the computer): counts as a loss and you stay to see the result, like Chess
 function resignNow(){
   if (!S || !S.cpu || S.phase === 'over') return;
-  gen++; busy = false; view = null; clearTimeout(cpuTimer);
+  gen++; hold = null; busy = false; view = null; clearTimeout(cpuTimer);
   S.winner = 1; S.phase = 'over';
   win(1, true);
 }
 function newGame(starter){
-  gen++;
+  gen++; hold = null;
   S = K.newGame(rulesFromSet()); S.turn = starter == null ? 0 : starter; S.cpu = set.mode === 'cpu' ? set.level : null; S.time = [0, 0];
   sel = 0; busy = false; view = null; pairMode = false; lay = rest(); drawShells(); clearTimeout(cpuTimer); clockSig = '';
   $('endSheet').hidden = true; $('menuSheet').hidden = true;
@@ -521,13 +548,13 @@ function openMenu(){
   $('segMode').innerHTML = [['two', 'Two players'], ['cpu', 'Vs computer']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === mode}">${t}</button>`).join('');
   $('segLevel').innerHTML = Object.entries(LEVEL_NAMES).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === level}">${t}</button>`).join('');
   $('levelBox').hidden = mode !== 'cpu';
-  $('n1Box').hidden = mode === 'cpu'; $('n0Label').textContent = mode === 'cpu' ? 'Your name' : 'Player 1 (bottom)';
-  $('optFace').closest('.switch').hidden = mode === 'cpu';
+  $('n1Box').hidden = mode === 'cpu'; 
+  drawSeat(mode);
   $('n0').value = name(0); $('n1').value = (set.names[1] || '').trim() || 'Red';
   $('segLimit').innerHTML = [[0, 'Off'], [15, '15 s'], [30, '30 s'], [60, '60 s']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === set.limit}">${t}</button>`).join('');
   $('optPairMoves').checked = S.opts.pairMoves !== false;
   $('optKill').checked = set.killToEnter; $('optPairs').checked = set.pairs; $('optThree').checked = set.threeOut;
-  $('optRoute').checked = set.route; $('optFace').checked = set.face;
+  $('optRoute').checked = set.route;
   $('stGames').textContent = stats.games;
   $('stW0').innerHTML = `${name(0)} <b>${stats.wins[0]}</b>`; $('stW1').innerHTML = `${(set.names[1] || '').trim() || 'Red'} <b>${stats.wins[1]}</b>`;
   { const t = stats.throws, el = $('stThrows');
@@ -538,6 +565,16 @@ function openMenu(){
   confirmNew = 0; $('newBtn').textContent = 'New game';
   $('endSheet').hidden = true; $('menuSheet').hidden = false;
 }
+function drawSeat(mode){
+  mode = mode || (S.cpu ? 'cpu' : 'two');
+  const cpu = mode === 'cpu', pass = set.seat === 'pass';
+  $('segSeat').hidden = cpu;
+  $('segSeat').innerHTML = SEATS.map(k => `<button type="button" data-k="${k}" aria-pressed="${k === set.seat}">${SEAT_NAMES[k]}</button>`).join('');
+  $('seatNote').textContent = cpu ? 'Against the computer the board and shells never turn, so seating only applies to two players.' : SEAT_NOTES[set.seat] + ' Changing this keeps your game.';
+  $('n0Label').textContent = cpu ? 'Your name' : pass ? 'Player 1' : 'Player 1 (bottom)';
+  $('n1Box').querySelector('.label').textContent = pass ? 'Player 2' : 'Player 2 (top)';
+}
+function setSeat(k){ if (!SEATS.includes(k) || k === set.seat) return; set.seat = k; saveSet(); render(); }
 const saveSet = () => store.set('chowka-settings', set);
 function closeMenu(){ $('menuSheet').hidden = true; if (S.phase === 'over') newGame(S.winner == null ? 0 : 1 - S.winner); else { prompt(); render(); kick(); } }
 $('segMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === (S.cpu ? 'cpu' : 'two')) return; set.mode = b.dataset.k; saveSet(); newGame(0); openMenu(); });
@@ -553,9 +590,9 @@ $('newBtn').addEventListener('click', () => {
 for (const p of [0, 1]) $('n' + p).addEventListener('input', e => { set.names[p] = e.target.value; saveSet(); render(); });
 const rule = (id, k) => $(id).addEventListener('change', e => { set[k] = e.target.checked; S.opts[k] = e.target.checked; saveSet(); save(); render(); });
 rule('optKill', 'killToEnter'); rule('optPairs', 'pairs'); rule('optThree', 'threeOut'); rule('optPairMoves', 'pairMoves');
+$('segSeat').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ setSeat(b.dataset.k); drawSeat(); const nb = $('segSeat').querySelector('[aria-pressed="true"]'); nb && nb.focus(); } });
 $('segLimit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; set.limit = +b.dataset.k; saveSet(); clockSig = ''; openMenu(); });
 $('optRoute').addEventListener('change', e => { set.route = e.target.checked; saveSet(); render(); });
-$('optFace').addEventListener('change', e => { set.face = e.target.checked; saveSet(); render(); });
 $('againBtn').addEventListener('click', () => newGame(S.winner == null ? 0 : 1 - S.winner));
 $('endMenu').addEventListener('click', openMenu);
 $('endLook').addEventListener('click', () => { $('endSheet').hidden = true; }); // the finished board stays on screen
@@ -669,7 +706,7 @@ sb.addEventListener('pointerdown', e => { sb.setPointerCapture && sb.setPointerC
 sb.addEventListener('pointermove', e => {
   if (!shaking) return;
   shaking.h = stir(shaking.h, (e.clientX * 977 + e.clientY * 131 + e.timeStamp * 1000) | 0);
-  if (shaking.px != null){ finger.dx += (e.clientX - shaking.px) * (set.face && S.turn === 1 && !S.cpu ? -1 : 1); finger.dy += (e.clientY - shaking.py) * (set.face && S.turn === 1 && !S.cpu ? -1 : 1); }
+  if (shaking.px != null){ finger.dx += (e.clientX - shaking.px) * (trayTurned() ? -1 : 1); finger.dy += (e.clientY - shaking.py) * (trayTurned() ? -1 : 1); }
   shaking.px = e.clientX; shaking.py = e.clientY;
 });
 sb.addEventListener('pointerup', endShake); sb.addEventListener('pointercancel', endShake); sb.addEventListener('lostpointercapture', endShake);
@@ -720,6 +757,7 @@ setInterval(clockTick, 200);
 document.addEventListener('visibilitychange', () => { clockLast = performance.now(); });
 
 // ---------- start ----------
+document.documentElement.classList.add('noanim');
 buildBoard(); drawShells();
 const saved = store.get('chowka-game', null);
 if (saved && saved.pawns && saved.phase && saved.phase !== 'over'){
@@ -729,6 +767,7 @@ if (saved && saved.pawns && saved.phase && saved.phase !== 'over'){
   set.mode = S.cpu ? 'cpu' : 'two'; if (S.cpu) set.level = S.cpu;
   prompt(); render(); kick();
 } else newGame(0);
+board.getBoundingClientRect(); document.documentElement.classList.remove('noanim');
 
 // ---- game menu (tap the title) ----
 const startedGame = () => S && S.phase !== 'over' && (S.pawns.some(a => a.some(x => x)) || S.pool.length || (S.time && S.time[0] + S.time[1] > 15000));
@@ -741,6 +780,7 @@ GameNav.init({ id: 'chowka', note: () => startedGame() ? 'Your game is saved.' :
       run: () => { S.phase = 'over'; clearTimeout(cpuTimer); store.set('chowka-game', null); } },
     !startedGame() && S && S.phase !== 'over' && { icon: 'new', label: 'New game', run: () => newGame(0) },
     S && S.phase === 'over' && { icon: 'restart', label: 'Play again', note: S.cpu ? `A new game against the computer (${LEVEL_NAMES[S.cpu]}).` : 'A new game with the same players.', run: () => newGame(S.winner == null ? 0 : 1 - S.winner) },
+    !S.cpu && { icon: 'mode', label: 'Seating: ' + SEAT_NAMES[set.seat], note: 'Tap to switch to ' + SEAT_NAMES[SEATS[(SEATS.indexOf(set.seat) + 1) % 3]] + '. Your game carries on.', run: () => setSeat(SEATS[(SEATS.indexOf(set.seat) + 1) % 3]) },
     { icon: 'mode', label: 'Settings…', note: 'Players, level, rules and your record.', run: openMenu },
   ] });
 
