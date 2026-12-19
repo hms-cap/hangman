@@ -636,6 +636,500 @@ T.geo_pyth = r => {
     sc: `${fmtNum(a, 1)}² + ${fmtNum(b, 1)}² = ${f2(S)}; ${k}² = ${k * k}, so √${f2(S)} ≈ ${f2(h)} m` };
 };
 
+// ---------- rule-of-thumb hints ----------
+// Each template above computes its question and exact answer; the hint for it comes from H[id](a), which gets the raw numbers q.a and
+// returns { rule: the named trick, sc: the working with this question's numbers, h: the number the working lands on }.
+// (The `sc` and `h` the generators above carry are the older, plainer hints; wrapHints below replaces them.)
+const H = {};
+const F = fmtNum, hint = (rule, sc, h) => ({ rule, sc, h });
+// how far x is from its friendly stand-in `base`, in whole 5% steps: 47.6 against 50 is -5
+const gap5 = (x, base) => Math.round((x / base - 1) * 20) * 5;
+const upDown = g => g > 0 ? 'add' : 'take off', overUnder = g => g > 0 ? 'over' : 'under';
+// round-then-nudge for a product: base is the friendly number, x the real one; returns the factor to multiply by and its words
+const nudgeWords = (x, base, fmt = F) => { const g = gap5(x, base); return g ? `${fmt(x)} is a bit ${overUnder(g)} ${fmt(base)}, so ${upDown(g)} ${Math.abs(g)}%` : `${fmt(x)} is close to ${fmt(base)}, so leave it`; };
+// the friendly version of a price: ₹47.60 -> ₹50, ₹649 -> ₹650
+const friendly = x => x < 25 ? Math.round(x) : x < 100 ? nearest(x, 5) : sig(x, 2);
+// N ÷ d by a friendly divisor, nudged for the gap (a divisor 5% too big makes the answer 5% too small)
+function divNudge(N, d, rule, fmt = F){
+  if (d < 15){ const k = sig(1 / d, 2), h = N * k; return hint('Divide by multiplying: ÷7 ≈ ×0.14', `÷ ${F(d, 1)} ≈ × ${F(k, 3)} (1 ÷ ${F(d, 1)}): ${fmt(N)} × ${F(k, 3)} ≈ ${fmt(sig(h, 3))}`, h); }
+  const rd = nearest(d, d >= 40 ? 10 : 5), g = gap5(d, rd), q = N / rd, h = q * (1 - g / 100);
+  const why = g ? `${F(d, 1)} is a bit ${overUnder(g)} ${F(rd)}, so ${g > 0 ? 'take off' : 'add'} ${Math.abs(g)}%` : `${F(d, 1)} is close to ${F(rd)}`;
+  if (rd === d) return hint(rule, `${fmt(N)} ÷ ${F(rd)} ≈ ${fmt(sig(q, 3))}`, q);
+  return hint(rule, `${fmt(N)} ÷ ${F(rd)} ≈ ${fmt(sig(q, 3))}; ${why} → ${fmt(sig(h, 3))}`, h);
+}
+
+// a × b with b = 10t + u: ×14 = ×10 + ×4 (the better move when b is far from a ten)
+const splitHint = (a, b, A, rule = 'Split the multiplier: ×14 = ×10 + ×4') => {
+  const t = Math.floor(b / 10) * 10, u = b - t, a2 = Number.isInteger(a) && a >= 100 ? sig(a, 2) : a, h = a2 * b;
+  return hint(rule, `${a2 === a ? '' : A + ' ≈ ' + F(a2) + '; '}${F(a2)} × ${b} = ${F(a2)} × ${t} + ${F(a2)} × ${u} = ${F(sig(a2 * t, 3), 1)} + ${F(sig(a2 * u, 3), 1)} → ${F(sig(h, 3), 1)}`, h);
+};
+// --- multiplication ---
+H.mul2 = ({ a, b }) => {
+  const A = F(a, 1), int = Number.isInteger(a);
+  if (a === 25 || b === 25){ const x = a === 25 ? b : a; return hint('×25 = ×100 ÷ 4', `${x} × 100 = ${F(x * 100)}; ÷ 4 = ${F(x * 25)}`, x * 25); }
+  if (b % 10 === 5){ const k = (b - 5) / 10; return hint('Tens plus half a ten', `${A} × ${b} = ${A} × ${k * 10} + ${A} × 5 = ${F(a * k * 10, 2)} + ${F(a * 5, 2)} = ${F(a * b, 2)}`, a * b); }
+  if (int && a !== b && Math.abs(a - b) <= 6){ const m = (a + b) / 2, h = m * m; if (Math.abs(h - a * b) / (a * b) <= 0.05) return hint('Meet in the middle', `${a} and ${b} sit either side of ${F(m, 1)}: ${F(m, 1)}² = ${F(m * m, 2)} (a touch more than the answer)`, h); }
+  const ra = nearest(a, 5), rb = nearest(b, 5), h2 = ra * rb;
+  if (int && ra !== a && rb !== b && (ra > a) !== (rb > b) && Math.abs(h2 - a * b) / (a * b) <= 0.05) return hint('Round one up, one down', `${a} → ${ra} and ${b} → ${rb}: ${ra} × ${rb} = ${F(h2)}; one slip up, one down, so they mostly cancel`, h2);
+  const c = nearest(b, 10), g = gap5(b, c), h = a * c * (1 + g / 100);
+  if (Math.abs(b - c) / c > 0.15) return splitHint(a, b, A);
+  return hint('Round one, nudge the product', `${A} × ${c} = ${F(sig(a * c, 3), 2)}; ${nudgeWords(b, c)} → ${F(sig(h, 3), 2)}`, h);
+};
+H.mul_money = ({ qty, price }) => {
+  if (qty === 25) return hint('×25 = ×100 ÷ 4', `${R(price)} × 100 = ${R(price * 100)}; ÷ 4 = ${R(price * 25)}`, price * 25);
+  const ep = price < 30 ? Math.round(price) : sig(price, 1), g = gap5(price, ep), h = qty * ep * (1 + g / 100);
+  return hint('Round the price, then nudge', `${qty} × ${R(ep)} = ${R(qty * ep)}; ${nudgeWords(price, ep, R)} → ${R(sig(h, 3))}`, h);
+};
+
+H.mul_big = ({ a, b }) => {
+  if (b === 25) return hint('×25 = ×100 ÷ 4', `${a} × 100 = ${F(a * 100)}; ÷ 4 = ${F(a * 25)}`, a * 25);
+  const a2 = sig(a, 2), c = nearest(b, 10), g = gap5(b, c), h = a2 * c * (1 + g / 100);
+  if (Math.abs(b - c) / c > 0.15) return splitHint(a, b, F(a));
+  return hint('Round both, then nudge', `${a} × ${b} ≈ ${a2} × ${c} = ${F(a2 * c)}; ${nudgeWords(b, c)} → ${F(sig(h, 3))}`, h);
+};
+H.mul_dec = ({ kg, p }) => {
+  const p2 = sig(p, 2);
+  if (Number.isInteger(kg * 4)){ const q = sig(p / 4, 2), n = kg * 4; return hint('Work in quarter-kilos', `${R(p)} ÷ 4 ≈ ${R(q)} for ¼ kg; ${F(kg, 2)} kg is ${n} quarters: ${n} × ${R(q)} ≈ ${R(sig(n * q, 3))}`, n * q); }
+  const w = Math.floor(kg), t = Math.round((kg - w) * 10), h = (w + t / 10) * p2;
+  if (w === 0) return hint('Tenths of a kilo: ÷ 10, then × tenths', `${F(kg, 1)} kg is ${t} tenths; ${R(p2)} ÷ 10 = ${R(p2 / 10)}; × ${t} ≈ ${R(sig(h, 3))}`, h);
+  return hint('Whole kilos + tenths', `${w} × ${R(p2)} = ${R(w * p2)}; 0.${t} × ${R(p2)} = ${R(p2 * t / 10)}; total ≈ ${R(sig(h, 3))}`, h);
+};
+H.mul_small = ({ x, N }) => {
+  const N2 = sig(N, 2), th = Math.round(x * 1000), h = th * N2 / 1000;
+  return hint('Thousandths, then ÷ 1,000', `${F(x, 3)} = ${th} ÷ 1,000; ${th} × ${F(N2)} = ${F(th * N2)}; ÷ 1,000 ≈ ${F(sig(h, 3), 2)}`, h);
+};
+
+// --- division ---
+H.div = ({ N, d }) => {
+  if (d === 25) return hint('÷25 = ×4 ÷ 100', `${F(N)} × 4 = ${F(N * 4)}; ÷ 100 = ${F(N * 4 / 100, 2)}`, N * 4 / 100);
+  if (d >= 48 && d <= 52) return hint('÷50 = ×2 ÷ 100', `${F(N)} × 2 = ${F(N * 2)}; ÷ 100 = ${F(N * 2 / 100, 1)}, then ${d > 50 ? 'a bit less' : d < 50 ? 'a bit more' : 'done'} for ${d}`, N * 2 / 100);
+  if (d >= 91) return hint('Near 100: ÷100, add the gap', `${F(N)} ÷ 100 = ${F(N / 100, 2)}; ${d} is ${100 - d}% under 100, so add ${100 - d}% → ${F(N / 100 * (1 + (100 - d) / 100), 1)}`, N / 100 * (1 + (100 - d) / 100));
+  return divNudge(N, d, 'Round the divisor, then nudge');
+};
+H.div_split = ({ N, p }) => {
+  if (p === 25) return hint('÷25 = ×4 ÷ 100', `${R(N)} × 4 = ${R(N * 4)}; ÷ 100 = ${R(N * 4 / 100)}`, N * 4 / 100);
+  return divNudge(N, p, 'Round the head-count, then nudge', R);
+};
+H.div_fuel = ({ km, L }) => {
+  if (L >= 9.5 && L <= 10.5) return hint('Divide by 10: move the point', `${F(km)} ÷ 10 = ${F(km / 10, 1)}; ${F(L, 1)} L is ${Math.abs(gap5(L, 10))}% ${L > 10 ? 'over' : 'under'} 10, so the answer shifts ${L > 10 ? 'down' : 'up'} a little`, km / 10);
+  return divNudge(km, L, 'Round the litres, then nudge');
+};
+H.div_small = ({ sack, pack }) => {
+  const per = sig(1 / pack, 2), h = per * sack;
+  if (pack === 0.25) return hint('Dividing by ¼ is ×4', `${F(sack, 1)} kg ÷ 0.25 = ${F(sack, 1)} × 4 = ${F(sack * 4, 1)} packs`, sack * 4);
+  return hint('Packs per kilo first', `1 kg ≈ ${F(per)} packs of ${pack} kg (1 ÷ ${pack}); ${F(sack, 1)} × ${F(per)} ≈ ${F(sig(h, 3))}`, h);
+};
+
+// --- percentages ---
+const PCT_RULE = { 10: 'Move the point', 20: 'Double 10%', 40: 'Four lots of 10%', 2.5: 'Quarter of 10%', 4: 'Four lots of 1%', 5: '10%, then half', 6: 'Six lots of 1%', 7.5: '10% less a quarter', 8: 'Eight lots of 1%', 9: '10% minus 1%', 11: '10% plus 1%', 12: '10% plus 2%', 12.5: 'One eighth', 14: '10% plus 4%', 15: '10%, then half again', 16: '10% plus 6%', 18: '20% minus 2%', 22: '20% plus 2%', 25: 'A quarter', 30: 'Three lots of 10%', 35: 'Three-and-a-half lots of 10%', 45: 'Half, minus 5%' };
+function pctParts(p, N, fm = F){
+  const t = N / 10;   // 10% of N
+  switch (p){
+    case 2.5: return [t / 4, `10% is ${fm(t, 1)}; a quarter of that`];
+    case 4: return [N * 0.04, `1% is ${fm(N / 100, 2)}; × 4`];
+    case 5: return [t / 2, `10% is ${fm(t, 1)}; half of it`];
+    case 6: return [N * 0.06, `1% is ${fm(N / 100, 2)}; × 6`];
+    case 7.5: return [t * 0.75, `10% is ${fm(t, 1)}; 10% less a quarter of it`];
+    case 8: return [N * 0.08, `1% is ${fm(N / 100, 2)}; × 8`];
+    case 9: return [t - N / 100, `10% is ${fm(t, 1)}, minus 1% (${fm(N / 100, 2)})`];
+    case 11: return [t + N / 100, `10% is ${fm(t, 1)}, plus 1% (${fm(N / 100, 2)})`];
+    case 12: return [t + N / 50, `10% is ${fm(t, 1)}, plus 2% (${fm(N / 50, 2)})`];
+    case 12.5: return [N / 8, `half, half, half: ${fm(N / 2, 1)}, ${fm(N / 4, 1)}, ${fm(N / 8, 1)}`];
+    case 14: return [t + N * 0.04, `10% is ${fm(t, 1)}, plus 4 × 1% (${fm(N * 0.04, 2)})`];
+    case 15: return [t * 1.5, `10% is ${fm(t, 1)}; half of it is ${fm(t / 2, 1)}`];
+    case 16: return [t + N * 0.06, `10% is ${fm(t, 1)}, plus 6 × 1% (${fm(N * 0.06, 2)})`];
+    case 18: return [2 * t - N / 50, `20% is ${fm(2 * t, 1)}, minus 2% (${fm(N / 50, 2)})`];
+    case 22: return [2 * t + N / 50, `20% is ${fm(2 * t, 1)}, plus 2% (${fm(N / 50, 2)})`];
+    case 25: return [N / 4, `half of half`];
+    case 10: return [t, `shift the point`];
+    case 20: return [2 * t, `10% is ${fm(t, 1)}; double it`];
+    case 40: return [4 * t, `10% is ${fm(t, 1)}; × 4`];
+    case 30: return [3 * t, `10% is ${fm(t, 1)}; × 3`];
+    case 35: return [3.5 * t, `10% is ${fm(t, 1)}; × 3, plus half of it`];
+    case 45: return [N / 2 - t / 2, `half is ${fm(N / 2, 1)}, minus 5% (${fm(t / 2, 1)})`];
+    default: return [N * p / 100, `1% is ${fm(N / 100, 2)}`];
+  }
+}
+H.pct_of = ({ p, N }) => {
+  // swap trick when the percent is a clean whole number that makes the sum easier: 8% of 25 = 25% of 8 (only when N is small)
+  const N2 = sig(N, 2), [part, how] = pctParts(p, N2);
+  return hint(PCT_RULE[p], `${F(N)} ≈ ${F(N2)}: ${how} → ${F(sig(part, 3), 2)}`, part);
+};
+H.pct_small = ({ p, N }) => {
+  const N2 = sig(N, 2), h = N2 * p / 100;
+  return hint('1% is ÷ 100', `1% of ${F(N2)} is ${F(N2 / 100, 2)}; ${p}% is ${p} of those ≈ ${F(sig(h, 3), 2)}`, h);
+};
+H.pct_tip = ({ p, bill }) => {
+  const b2 = sig(bill, 2), [part, how] = pctParts(p, b2, R);
+  if (p === 10) return hint('Move the point', `${R(bill)} ≈ ${R(b2)}; shift the decimal one place → ${R(b2 / 10)}`, b2 / 10);
+  if (p === 20) return hint('Double 10%', `${R(bill)} ≈ ${R(b2)}; 10% is ${R(b2 / 10)}; double it → ${R(b2 / 5)}`, b2 / 5);
+  return hint(PCT_RULE[p], `${R(bill)} ≈ ${R(b2)}: ${how} → ${R(sig(part, 3))}`, part);
+};
+
+H.pct_off = ({ d, price }) => {
+  const p2 = sig(price, 2), [off, how] = pctParts(d, p2, R), pay = p2 - off;
+  const rule = d === 25 ? 'Pay three-quarters' : d === 20 ? 'Pay four-fifths' : d === 10 ? 'Pay nine-tenths' : PCT_RULE[d] + ', then subtract';
+  const text = d === 25 ? `${R(price)} ≈ ${R(p2)}; ¾ of it: ${R(p2)} − ${R(off)} (a quarter) = ${R(pay)}` : d === 20 ? `${R(price)} ≈ ${R(p2)}; ÷ 5 = ${R(p2 / 5)}, × 4 = ${R(pay)}` : d === 10 ? `${R(price)} ≈ ${R(p2)}; ${R(p2)} − ${R(off)} (move the point) = ${R(pay)}` : `${R(price)} ≈ ${R(p2)}: ${how} → ${R(off)}; ${R(p2)} − ${R(off)} = ${R(pay)}`;
+  return hint(rule, text, pay);
+};
+H.pct_gst = ({ g, base }) => {
+  const b2 = sig(base, 2);
+  let rule, tax, how;
+  if (g === 18){ rule = 'GST 18%: a fifth, less a tenth of it'; tax = b2 / 5 * 0.9; how = `a fifth is ${R(b2 / 5)}, less a tenth of that (${R(b2 / 50)})`; }
+  else if (g === 28){ rule = 'GST 28%: a quarter plus a tenth of it'; tax = b2 / 4 * 1.1; how = `a quarter is ${R(b2 / 4)}, plus a tenth of that (${R(b2 / 40)})`; }
+  else if (g === 12){ rule = 'GST 12%: 10% plus a fifth of it'; tax = b2 / 10 * 1.2; how = `10% is ${R(b2 / 10)}, plus a fifth of that (${R(b2 / 50)})`; }
+  else { rule = 'GST 5%: half of 10%'; tax = b2 / 20; how = `10% is ${R(b2 / 10)}; half of it`; }
+  return hint(rule, `${R(base)} ≈ ${R(b2)}; ${how} = ${R(sig(tax, 3))}; total ≈ ${R(sig(b2 + tax, 3))}`, b2 + tax);
+};
+
+// --- unit price ---
+H.unit_price = ({ price, qty, per }) => {
+  const small = per === 'kg' ? 'g' : 'ml', k = 1000 / qty, kf = sig(k, 2), fm = { 250: ['Quarter-kilo: ×4', `${qty} ${small} is ¼ of a ${per}: double, double`], 500: ['Half-kilo: double', `${qty} ${small} is half a ${per}: double it`], 125: ['Eighth-kilo: double three times', `${qty} ${small} is ⅛ of a ${per}: double 3 times (× 8)`], 200: ['Fifth-kilo: ×5', `${qty} ${small} is ⅕ of a ${per}: × 10 ÷ 2`] }[qty];
+  if (fm) return hint(fm[0], `${fm[1]}: ${R(price)} × ${F(k)} = ${R(price * k)}`, price * k);
+  const h = price * kf;
+  return hint('Scale up to the whole unit', `1,000 ÷ ${qty} ≈ ${F(kf)}: ${R(price)} × ${F(kf)} ≈ ${R(sig(h, 3))} per ${per}`, h);
+};
+H.unit_dozen = ({ price, c }) => {
+  const p2 = friendly(price), f = 12 / c;
+  const R1 = (rule, how, h) => hint(rule, `${R(price)} ≈ ${R(p2)}; ${how} = ${R(sig(h, 3))}`, h);
+  switch (c){
+    case 6: return R1('Half a dozen: double', `${R(p2)} × 2`, p2 * 2);
+    case 8: return R1('Add half (12 ÷ 8)', `${R(p2)} + half (${R(p2 / 2)})`, p2 * 1.5);
+    case 9: return R1('Add a third (12 ÷ 9)', `${R(p2)} + a third (${R(p2 / 3)})`, p2 * 4 / 3);
+    case 10: return R1('Add a fifth (12 ÷ 10)', `${R(p2)} + a fifth (${R(p2 / 5)})`, p2 * 1.2);
+    case 15: return R1('Four-fifths (12 ÷ 15)', `${R(p2)} ÷ 5 = ${R(p2 / 5)}; × 4`, p2 * 0.8);
+    case 18: return R1('Two-thirds (12 ÷ 18)', `${R(p2)} ÷ 3 = ${R(p2 / 3)}; × 2`, p2 * 2 / 3);
+    case 20: return R1('Three-fifths (12 ÷ 20)', `${R(p2)} ÷ 5 = ${R(p2 / 5)}; × 3`, p2 * 0.6);
+    case 30: return R1('Two-fifths (12 ÷ 30)', `${R(p2)} ÷ 5 = ${R(p2 / 5)}; × 2`, p2 * 0.4);
+    case 25: return R1('Half, less 4% (12 ÷ 25)', `half is ${R(p2 / 2)}, less 4%`, p2 * 0.48);
+    default: { const e = sig(price / c, 2); return hint('One each, then ×12 = ×10 + ×2', `${R(price)} ÷ ${c} ≈ ${R(e)} each; 10 × ${R(e)} + 2 × ${R(e)} = ${R(sig(e * 12, 3))}`, e * 12); }
+  }
+};
+H.unit_pack = ({ price, w }) => {
+  const per = w === 50 ? 2 : 100 / w, k = sig(100 / w, 2), h = price * k;
+  if (w === 125 || w === 120) return hint('Near 100: nudge', `${w} g is a bit over 100: ${R(price)} less ${Math.round((w - 100) / w * 100)}% ≈ ${R(sig(price * 100 / w, 3))}`, price * 100 / w);
+  return hint('Per 100: scale by 100 ÷ pack', `100 ÷ ${w} ≈ ${F(k)}: ${R(price)} × ${F(k)} ≈ ${R(sig(h, 3))}`, h);
+};
+
+
+// --- time ---
+H.time_weeks = ({ d }) => d >= 300
+  ? hint('A year is 52 weeks', `${sig(d, 2) === d ? F(d) : F(d) + ' ≈ ' + F(sig(d, 2))} days is ${(sig(d, 2) / 365).toFixed(1)} yr; × 52 ≈ ${F(sig(sig(d, 2) / 365 * 52, 2), 1)} weeks`, sig(d, 2) / 365 * 52)
+  : hint('Divide by 7: × 0.14', `1 ÷ 7 ≈ 0.14 (a hair low): ${F(d)} × 0.14 ≈ ${F(sig(d * 0.14, 3), 1)} weeks`, d * 0.14);
+H.time_minutes = ({ q }) => hint('Quarter-hours are 15 minutes', `${q} quarter-hours: ${q} × 10 = ${q * 10}, plus half of that (${q * 5}) = ${q * 15}`, q * 15);
+H.time_secs = ({ s }) => {
+  const s2 = sig(s, 2), h = s2 / 90000 * 1.04;
+  return hint('A day is 90,000 s, less 4%', `${F(s)} ≈ ${F(s2)}; ÷ 90,000 = ${F(s2 / 90000, 2)}; add 4% (the day is shorter) ≈ ${F(sig(h, 3), 1)} days`, h);
+};
+H.time_hours = ({ m }) => {
+  if (m < 60){ const t = m / 10, h = sig(t / 6, 2); return hint('Ten minutes is a sixth of an hour', `${m} min = ${F(t, 1)} tens; ${F(t, 1)} ÷ 6 ≈ ${F(h, 2)} h`, h); }
+  const m2 = sig(m, 2), h = m2 / 60;
+  return hint('Divide by 6, shift the point', `${F(m)} ≈ ${F(m2)}; ÷ 6 = ${F(sig(m2 / 6, 3), 1)}; shift the point once ≈ ${F(sig(h, 3), 2)} h`, h);
+};
+H.time_days = ({ m1, d1, m2, d2 }) => {
+  const mo = m2 - m1, h = mo * 30 + (d2 - d1) + Math.round(mo / 2);
+  return hint('30 a month, plus a day per two months', `${mo} months = ${mo} × 30 = ${mo * 30}, + ${Math.round(mo / 2)} for the long months, ${d2 - d1 >= 0 ? '+' : '−'} ${Math.abs(d2 - d1)} days ≈ ${h}`, h);
+};
+H.time_age = ({ y, mo }) => {
+  const h = y * 365 + y / 4 + mo * 30;
+  return hint('365 a year, plus a quarter-day each', `${y} × 365 = ${F(y * 365)}; + ${y} ÷ 4 ≈ ${Math.round(y / 4)} leap days; + ${mo} × 30 = ${mo * 30} → ${F(Math.round(h))}`, h);
+};
+H.time_wage = ({ hh, mm, d, rate }) => {
+  const hrs = Math.round((hh + mm / 60) * 4) / 4, r2 = rate < 100 ? nearest(rate, 5) : nearest(rate, 10), h = hrs * d * r2;
+  return hint('Total hours first, then × the rate', `${hh} h ${mm} min ≈ ${F(hrs)} h; × ${d} days = ${F(hrs * d)} h; × ${R(r2)}${r2 === rate ? '' : ' (≈ ' + R(rate) + ')'} ≈ ${R(sig(h, 3))}`, h);
+};
+H.time_tap = ({ f, V }) => divNudge(V, f, 'Round the rate, then nudge');
+H.time_pair = ({ a, b }) => {
+  const h = a * b / (a + b);
+  return hint('Together: product ÷ sum', `${a} × ${b} = ${a * b}; ${a} + ${b} = ${a + b}; ${a * b} ÷ ${a + b} ≈ ${F(sig(h, 3), 2)} h (always under the faster one's ${Math.min(a, b)} h)`, h);
+};
+H.time_crew = ({ n, days, m }) => {
+  const tot = n * days, h = sig(tot / m, 2);
+  return hint('People × days stays fixed', `${n} × ${days} = ${tot} worker-days; ÷ ${m} workers ≈ ${F(h, 1)} days`, h);
+};
+
+// --- speed and distance ---
+H.speed_time = ({ d, s, hrs }) => {
+  if (hrs){ const x = divNudge(d, s, 'Round the speed, then nudge'); return hint(x.rule, x.sc + ' h', x.h); }
+  if (s >= 48 && s <= 72){
+    const g = gap5(s, 60), h = d * (1 - g / 100), why = g ? `${s} is ${Math.abs(g)}% ${g > 0 ? 'faster, so take off' : 'slower, so add'} ${Math.abs(g)}%` : `${s} is about 60, so no change`;
+    return hint('At 60 km/h, 1 km takes 1 minute', `${d} km at 60 km/h = ${d} min; ${why} ≈ ${F(Math.round(h))} min`, h);
+  }
+  const k = sig(60 / s, 2), h = d * k;
+  return hint('Minutes per km = 60 ÷ speed', `60 ÷ ${s} ≈ ${F(k)} min per km; ${d} × ${F(k)} ≈ ${F(Math.round(h))} min`, h);
+};
+H.speed_dist = ({ s, t }) => {
+  const tenths = Math.round(t / 6), hrs = tenths / 10, h = s * hrs;
+  return hint('6 minutes is a tenth of an hour', `${hm(t)} ≈ ${tenths} × 6 min = ${F(hrs, 1)} h; ${s} × ${F(hrs, 1)} ≈ ${F(Math.round(h))} km`, h);
+};
+H.speed_pace = ({ d, t }) => {
+  const pace = nearest(t / d, 0.5), h = 60 / pace;
+  return hint('Pace to speed: 60 ÷ min per km', `${t} ÷ ${F(d, 1)} ≈ ${F(pace, 1)} min per km; 60 ÷ ${F(pace, 1)} ≈ ${F(sig(h, 3), 1)} km/h`, h);
+};
+H.speed_hours = ({ d, s }) => {
+  const x = divNudge(d, s, 'Round the speed, then nudge'); return hint(x.rule, x.sc.replace(/→ ([\d.,]+)$/, '→ $1 h'), x.h);
+};
+H.speed_avg2 = ({ d, s1, s2 }) => {
+  const A = (s1 + s2) / 2, dev = (s1 - s2) ** 2 / 4 / A, h = A - sig(dev, 2);
+  return hint('Average dips by (half-gap)² ÷ average', `Plain average ${F(A, 1)}; half the gap is ${F(Math.abs(s1 - s2) / 2, 1)}; its square ÷ ${F(A, 1)} ≈ ${F(sig(dev, 2), 1)}; ${F(A, 1)} − ${F(sig(dev, 2), 1)} ≈ ${F(sig(h, 3), 1)} km/h`, h);
+};
+
+
+// --- area ---
+H.area_room = ({ a, b }) => {
+  const b1 = Math.round(b * 2) / 2, g = gap5(b, b1), h = a * b1 * (1 + g / 100);
+  return hint('Round to half a metre, then nudge', `${F(a)} × ${F(b1, 1)} = ${F(sig(a * b1, 3), 1)}; ${nudgeWords(b, b1)} → ${F(sig(h, 3), 1)} m²`, h);
+};
+H.area_tiles = ({ a, b, t }) => {
+  const per = sig(1 / (t / 100) ** 2, 2), area = sig(a * b, 2), h = per * area;
+  return hint('Tiles per square metre first', `${F(100 / t, 2)} tiles along a metre, squared ≈ ${F(per)} a m²; floor ≈ ${F(area, 1)} m²; ${F(per)} × ${F(area, 1)} ≈ ${F(sig(h, 3), 0)}`, h);
+};
+H.area_circle = ({ rad }) => {
+  const sq = rad * rad;
+  if (rad % 7 === 0){ const h = sq * 22 / 7; return hint('π ≈ 22/7 (radius a multiple of 7)', `${rad} = 7 × ${rad / 7}, so ${rad}² × 22 ÷ 7 = ${F(sq / 7)} × 22 = ${F(h)} m²`, h); }
+  const h = sq * 3 * 1.05;
+  return hint('π ≈ 3, then nudge up 5%', `${F(rad, 1)}² = ${F(sig(sq, 3), 1)}; × 3 = ${F(sig(sq * 3, 3), 0)}; add 5% → ${F(sig(h, 3), 0)} m²`, h);
+};
+
+// --- conversions ---
+H.conv_miles_km = ({ m }) => m % 5 === 0
+  ? hint('Fibonacci: 5 miles ≈ 8 km', `${m} miles is ${m / 5} lots of 5: ${m / 5} × 8 = ${F(m / 5 * 8)} km`, m / 5 * 8)
+  : hint('Miles × 8 ÷ 5 (that is × 1.6)', `${F(m, 1)} × 8 = ${F(m * 8, 1)}; ÷ 5 = ${F(m * 1.6, 1)} km`, m * 1.6);
+H.conv_km_miles = ({ km }) => km % 8 === 0
+  ? hint('Fibonacci: 8 km ≈ 5 miles', `${km} km is ${km / 8} lots of 8: ${km / 8} × 5 = ${F(km / 8 * 5)} miles`, km / 8 * 5)
+  : hint('Six-tenths, plus a little', `${F(km, 1)} × 0.6 = ${F(km * 0.6, 1)}; add 5% of that (${F(km * 0.03, 1)}) ≈ ${F(km * 0.63, 1)} miles`, km * 0.63);
+H.conv_c_f = ({ c }) => {
+  const dbl = 2 * c + 30;
+  if (c >= 30){ const n = Math.round((c - 10) / 5); return hint('Double and add 30 (then nudge)', `${F(c, 1)} × 2 = ${F(2 * c, 1)}; + 30 = ${F(dbl, 1)}; nudge down 1 per 5° above 10: − ${n} ≈ ${F(dbl - n, 1)} °F`, dbl - n); }
+  return hint('Double and add 30', `${F(c, 1)} × 2 = ${F(2 * c, 1)}; + 30 = ${F(dbl, 1)} °F (a little ${c > 10 ? 'high' : 'low'})`, dbl);
+};
+H.conv_f_c = ({ f }) => {
+  const x = (f - 30) / 2;
+  if (f >= 85){ const n = Math.round(x / 10); return hint('Subtract 30, halve (then nudge)', `${F(f, 1)} − 30 = ${F(f - 30, 1)}; half = ${F(x, 1)}; add a tenth (${n}) ≈ ${F(x + n, 1)} °C`, x + n); }
+  return hint('Subtract 30, halve', `${F(f, 1)} − 30 = ${F(f - 30, 1)}; half ≈ ${F(x, 1)} °C (a touch low)`, x);
+};
+H.conv_kg_lb = ({ kg }) => {
+  const h = sig(2.2 * kg, 2);
+  return hint('Double plus 10%', `${F(kg, 1)} × 2 = ${F(2 * kg, 1)}; + 10% (${F(0.2 * kg, 1)}) ≈ ${F(h, 1)} lb`, h);
+};
+H.conv_lb_kg = ({ lb }) => {
+  const h = sig(0.45 * lb, 2);
+  return hint('Half, minus a tenth', `Half of ${F(lb, 1)} = ${F(lb / 2, 1)}; − 10% of that (${F(lb / 20, 1)}) ≈ ${F(h, 1)} kg`, h);
+};
+H.conv_height = ({ ft, inch }) => {
+  const h = ft * 30 + inch * 2.5;
+  return hint('Foot ≈ 30 cm, inch ≈ 2.5 cm', `${ft} × 30 = ${ft * 30}; ${inch} × 2.5 = ${F(inch * 2.5, 1)}; total ≈ ${F(h, 1)} cm`, h);
+};
+H.conv_glasses = ({ L, ml }) => {
+  const per = sig(1000 / ml, 2), L2 = sig(L, 2), h = per * L2;
+  return hint('Glasses per litre first', `1 L = 1,000 ml; 1,000 ÷ ${ml} ≈ ${F(per)} glasses a litre; × ${F(L2, 2)} ≈ ${F(sig(h, 2), 1)}`, h);
+};
+H.conv_speed = ({ v, dir }) => dir
+  ? hint('Times 4, less a tenth', `${F(v, 1)} × 4 = ${F(v * 4, 1)}; − 10% (${F(v * 0.4, 1)}) ≈ ${F(sig(v * 3.6, 2), 1)} km/h`, sig(v * 3.6, 2))
+  : hint('Divide by 4, add a tenth', `${F(v, 1)} ÷ 4 = ${F(v / 4, 2)}; + 10% (${F(v / 40, 2)}) ≈ ${F(sig(v / 4 * 1.1, 2), 1)} m/s`, sig(v / 4 * 1.1, 2));
+
+// --- squares and roots ---
+H.root_sqrt = ({ N }) => {
+  const s = Math.sqrt(N), dp = N < 10, k = dp ? Math.round(s * 10) / 10 : s >= 100 ? sig(s, 2) : Math.round(s), x = (N - k * k) / (2 * k), h = k + x;
+  return hint('Nearest square, then gap ÷ (2 × root)', `${F(k, 1)}² = ${F(k * k, 2)}; gap ${N < k * k ? '−' : ''}${F(Math.abs(N - k * k), 2)} ÷ ${F(2 * k, 1)} = ${x < 0 ? '−' : ''}${F(Math.abs(x), 2)}; √${F(N, 2)} ≈ ${F(h, dp ? 3 : 1)}`, h);
+};
+H.root_sq = ({ n }) => {
+  const dec = !Number.isInteger(n);
+  if (!dec && n % 10 === 5){ const t = (n - 5) / 10; return hint('Ends in 5: t × (t+1), then 25', `${n}²: ${t} × ${t + 1} = ${t * (t + 1)}, then tack on 25 = ${F(n * n)}`, n * n); }
+  const c = dec ? Math.round(n) : nearest(n, 10), d = Math.round((n - c) * 10) / 10, ad = Math.abs(d), sg = d > 0 ? '+' : '−';
+  if (ad >= (dec ? 0.35 : 4)) return hint('Square near a ten: c² ± 2cd + d²', `(${c} ${sg} ${F(ad, 1)})² = ${F(c * c)} ${sg} ${F(2 * c * ad, 1)} + ${F(ad * ad, 2)} = ${F(n * n, 2)}`, n * n);
+  const h = c * c + 2 * c * d;
+  return hint('Square near a ten: c² ± 2cd', `${F(n, 1)} = ${c} ${sg} ${F(ad, 1)}: ${F(c * c)} ${sg} ${F(2 * c * ad, 1)} = ${F(h, 1)}; d² (${F(ad * ad, 2)}) is tiny, so ≈ ${F(h, dec ? 2 : 0)}`, h);
+};
+
+// --- interest and growth ---
+H.growth_simple = ({ P, rate, t }) => {
+  const P2 = sig(P, 2), tot = rate * t, h = P2 * tot / 100;
+  if (rate === 10) return hint('10% is moving the point', `10% of ${R(P2)}${P2 === P ? '' : ' (≈ ' + R(P) + ')'} = ${R(P2 / 10)} a year; × ${t} years = ${R(sig(h, 3))}`, h);
+  return hint('Rate × years = total percent', `${rate} × ${t} = ${F(tot, 1)}% in all; ${F(tot, 1)}% of ${R(P2)}${P2 === P ? '' : ' (≈ ' + R(P) + ')'} ≈ ${R(sig(h, 3))}`, h);
+};
+// 72 ÷ rate years per doubling: count whole doublings from the nearest one, then correct for the years left over (or short)
+function stepsOf72(P, rate, t){
+  const per = 72 / rate, k = Math.round(t / per), rem = t - k * per, f = 1 + Math.abs(rem) * rate / 100, h = P * 2 ** k * (rem >= 0 ? f : 1 / f);
+  const lead = `Doubles every ${F(per, 1)} yrs: ${k} doubling${k === 1 ? '' : 's'} = × ${2 ** k}`;
+  const tail = Math.abs(rem) < 0.05 ? '' : rem > 0 ? `; ${F(rem, 1)} yrs more adds ≈ ${F(rem * rate, 0)}%` : `; ${F(-rem, 1)} yrs too many, so ÷ ${F(f, 2)}`;
+  return { h, text: `${lead}${tail} → ${R(sig(h, 2))}` };
+}
+H.growth_compound = ({ P, rate, t }) => {
+  const x = rate / 100;
+  if (t * rate >= 36 && Math.round(t * rate / 72) >= 1){ const o = stepsOf72(P, rate, t); return hint('Rule of 72 in steps', o.text, o.h); }
+  const extra = t * (t - 1) / 2 * x * x, h = P * (1 + t * x + extra);
+  return hint('Simple interest + a little extra', `Simple: ${t} × ${rate}% = ${F(t * rate)}%; compounding adds ≈ ${F(extra * 100, 1)}% (rate² × ${F(t * (t - 1) / 2)}) → × ${F(1 + t * x + extra, 2)} = ${R(sig(h, 3))}`, h);
+};
+H.growth_infl = ({ P, rate, t }) => {
+  if (Math.round(t * rate / 72) >= 1){ const o = stepsOf72(P, rate, t); return hint('Prices double every 72 ÷ rate years', o.text, o.h); }
+  const h = P * (1 + t * rate / 100 * 1.05);
+  return hint('Rate × years, a bit extra', `${t} yrs × ${rate}% = ${t * rate}%; add a twentieth of that for compounding → ${R(sig(h, 2))}`, h);
+};
+H.growth_double = ({ rate }) => rate <= 6
+  ? hint('Rule of 70 for small rates', `70 ÷ ${rate} = ${F(70 / rate, 1)} years`, 70 / rate)
+  : hint('Rule of 72', `72 ÷ ${rate} = ${F(72 / rate, 1)} years`, 72 / rate);
+
+
+// --- fractions and ratios ---
+H.ratio_recipe = ({ x, n, m }) => {
+  const per = sig(x / n, 2), h = per * m;
+  return hint('Find one portion, then multiply', `${x} ÷ ${n} ≈ ${F(per, 1)} each; × ${m} ≈ ${F(sig(h, 3), 0)}`, h);
+};
+H.ratio_mix = ({ a, b, x }) => {
+  const k = sig(b / a, 2), h = x * k;
+  return hint('Scale the ratio', `${b} ÷ ${a} ≈ ${F(k)} parts for each part; ${F(x, 1)} × ${F(k)} ≈ ${F(sig(h, 3), 1)} L`, h);
+};
+H.ratio_share = ({ T0, parts, big }) => {
+  const sum = parts.reduce((x, y) => x + y, 0), per = sig(T0 / sum, 2), h = per * big;
+  return hint('Value of one part', `${parts.join(' + ')} = ${sum} parts; ${R(T0)} ÷ ${sum} ≈ ${R(per)} a part; × ${big} ≈ ${R(sig(h, 3))}`, h);
+};
+H.ratio_frac = ({ n, d, N }) => {
+  const N2 = sig(N, 2);
+  if (n === d - 1) return hint('Take one part away', `${F(N)} ≈ ${F(N2)}; 1/${d} is ${F(sig(N2 / d, 3))}; whole minus that ≈ ${F(sig(N2 - N2 / d, 3))}`, N2 - N2 / d);
+  return hint('One part first, then × the top', `${F(N)} ≈ ${F(N2)}; 1/${d} is ${F(sig(N2 / d, 3))}; × ${n} ≈ ${F(sig(N2 * n / d, 3))}`, N2 * n / d);
+};
+H.ratio_mixed = ({ w, n, d, p }) => {
+  const p2 = sig(p, 2), h = (w + n / d) * p2;
+  return hint('Whole part + fraction part', `${R(p)} ≈ ${R(p2)}; ${w} × ${R(p2)} = ${R(w * p2)}, plus ${n}/${d} of it ≈ ${R(sig(p2 * n / d, 2))}; total ≈ ${R(sig(h, 3))}`, h);
+};
+
+// --- averages and rates ---
+H.avg_marks = ({ marks }) => {
+  const n = marks.length, mean = sum(marks) / n, bs = [60, 70, 80].reduce((b, c) => Math.abs(mean - c) < Math.abs(mean - b) ? c : b);
+  const offs = marks.map(m => m - bs), so = offs.reduce((x, y) => x + y, 0), sg = v => (v >= 0 ? '+' : '−') + F(Math.abs(v), 1);
+  return hint('Average the gaps from a base', `Base ${bs}: gaps ${offs.map(o => (o >= 0 ? '+' : '−') + Math.abs(o)).join(' ')} = ${sg(so)}; ÷ ${n} = ${sg(so / n)} → ${F(bs + so / n, 1)}`, bs + so / n);
+};
+const sum = xs => xs.reduce((x, y) => x + y, 0);
+H.avg_runrate = ({ runs, ov }) => { const x = divNudge(runs, ov, 'Round the overs, then nudge'); return hint(x.rule, x.sc, x.h); };
+H.avg_strike = ({ runs, balls }) => {
+  const k = sig(100 / balls, 2), h = runs * k;
+  return hint('Strike rate = runs per 100 balls', `100 ÷ ${balls} ≈ ${F(k)}; ${runs} × ${F(k)} ≈ ${F(Math.round(h))}`, h);
+};
+H.avg_req = ({ target, got, done }) => {
+  const need = target - got, n5 = nearest(need, 5), left = 20 - done, h = n5 / left;
+  return hint('Runs needed ÷ overs left', `${target} − ${got} = ${need} ≈ ${n5}; 20 − ${done} = ${left} overs; ${n5} ÷ ${left} ≈ ${F(h, 1)}`, h);
+};
+H.avg_price = ({ q1, p1, q2, p2 }) => {
+  const w = Math.round(q2 / (q1 + q2) * 10) / 10, h = p1 + (p2 - p1) * w;
+  return hint('Start low, move by the dearer share', `${F(q2)} of ${F(q1 + q2)} kg is ${F(q2 / (q1 + q2), 2)}${F(q2 / (q1 + q2), 2) === F(w, 1) ? '' : ' ≈ ' + F(w, 1)} of the total; ${p1} + ${p2 - p1} × ${F(w, 1)} ≈ ${R(sig(h, 3))}`, h);
+};
+
+// --- percent change ---
+H.chg_rise = ({ a, b }) => {
+  const diff = b - a, a2 = sig(a, 2), h = diff / a2 * 100;
+  return hint('Change ÷ the old figure', `${R(b)} − ${R(a)} = ${R(diff)}; ÷ ${R(a2)} (≈ old) ≈ ${F(sig(h / 100, 2), 3)} → ${F(sig(h, 3), 1)}%`, h);
+};
+H.chg_disc2 = ({ price, d1, d2 }) => {
+  const p2 = sig(price, 2), tot = d1 + d2 - d1 * d2 / 100, h = p2 * (1 - tot / 100);
+  return hint('Discounts multiply, they do not add', `${R(price)} ≈ ${R(p2)}; ${d1} + ${d2} − ${F(d1 * d2 / 100, 1)} = ${F(tot, 1)}% off in all (not ${d1 + d2}%) → ${R(sig(h, 3))}`, h);
+};
+H.chg_marks = ({ got, tot }) => {
+  const k = sig(100 / tot, 2), h = got * k;
+  return hint('Scale the total up to 100', `100 ÷ ${tot} ≈ ${F(k)}; ${got} × ${F(k)} ≈ ${F(sig(h, 3), 1)}%`, h);
+};
+H.chg_drop = ({ a, b }) => {
+  const drop = a - b, a2 = sig(a, 2), h = drop / a2 * 100;
+  return hint('Fall ÷ where it started', `${F(a)} − ${F(b)} = ${F(drop)}; ÷ ${F(a2)} ≈ ${F(sig(h / 100, 3), 3)} → ${F(sig(h, 3), 1)}%`, h);
+};
+H.chg_gstback = ({ total, g }) => {
+  const t2 = sig(total, 2), f = { 5: 0.95, 12: 0.9, 18: 0.85, 28: 0.78 }[g], h = t2 * f, how = { 5: 'take off 5%', 12: 'take off 10%', 18: 'take off 15%', 28: 'take off 22%' }[g];
+  return hint(`Remove ${g}%: ÷ ${F(1 + g / 100, 2)} ≈ × ${F(f, 2)}`, `${R(total)} ≈ ${R(t2)}; × ${F(f, 2)} (${how}) ≈ ${R(sig(h, 3))}`, h);
+};
+
+
+// --- bills and shopping ---
+H.bill_basket = ({ ps }) => {
+  const rs = ps.map(p => nearest(p, 5)), h = sum(rs);
+  return hint('Round each to ₹5, errors cancel', `${rs.map(x => '₹' + x).join(' + ')} = ${R(h)}`, h);
+};
+H.bill_split = ({ bill, t, n }) => {
+  const b2 = sig(bill, 2), svc = b2 * t / 100, tot = b2 + svc, h = sig(tot / n, 3);
+  const how = t === 10 ? 'move the point' : t === 5 ? '10%, then half' : '10% plus a quarter of it';
+  return hint('Round, add service, then split', `${R(bill)} ≈ ${R(b2)}; ${t}% = ${R(svc)} (${how}); ${R(sig(tot, 3))} ÷ ${n} ≈ ${R(h)}`, h);
+};
+H.bill_elec = ({ s1, s2, s3, u }) => {
+  const u2 = nearest(u, 10), h = (100 * s1 + 100 * s2 + (u2 - 200) * s3) / 100;
+  return hint('Price it slab by slab', `100 × ${R(s1 / 100)} = ${R(s1)}; 100 × ${R(s2 / 100)} = ${R(s2)}; ${u2 - 200} × ${R(s3 / 100)} ≈ ${R((u2 - 200) * s3 / 100)} → ≈ ${R(sig(h, 3))}`, h);
+};
+H.bill_emi = ({ P, rate, yrs }) => {
+  const n = yrs * 12, base = P / n, intr = P / 2 * rate / 100 / 12, h = base + intr;
+  return hint('EMI ≈ principal ÷ months + interest on half', `${R(P)} ÷ ${n} = ${R(sig(base, 3))}; half the loan ${R(P / 2)} × ${rate}% ÷ 12 = ${R(sig(intr, 3))}; total ≈ ${R(sig(h, 3))}`, h);
+};
+H.bill_fuel = ({ km, kml, price }) => {
+  const L = sig(km / kml, 2), g = gap5(price, 100), h = L * 100 * (1 + g / 100);
+  return hint('Litres first, × ₹100, then nudge', `${km} ÷ ${F(kml, 1)} ≈ ${F(L)} L; × ₹100 = ${R(L * 100)}; ${nudgeWords(price, 100, R)} → ${R(sig(h, 3))}`, h);
+};
+H.bill_data = ({ price, gb, days }) => {
+  const tot = gb * days, x = divNudge(price, tot, 'Total data first, then divide', R);
+  return hint(x.rule, `${F(gb, 1)} × ${days} = ${F(tot, 1)} GB; ${x.sc}`, x.h);
+};
+
+// --- big numbers and chance ---
+H.big_pop = ({ x, p }) => {
+  const x2 = sig(x, 2), r = x2 * p / 100, h = r * 1e5;
+  return hint('Stay in lakhs, then × 1,00,000', `${F(x, 1)} ≈ ${F(x2)} lakh; ${p}% of it = ${F(sig(r, 3), 2)} lakh = ${F(sig(h, 3))}`, h);
+};
+H.big_secs = ({ d }) => {
+  const d2 = sig(d, 2), h = d2 * 86000;
+  return hint('A day ≈ 1 lakh seconds, less 14%', `${d2 === d ? d : d + ' ≈ ' + d2} days × 1,00,000 = ${F(d2 * 1e5)}; − 14% ≈ ${F(sig(h, 3))} s`, h);
+};
+H.big_pow2 = ({ n }) => {
+  const k = Math.floor(n / 10), j = n % 10, base = 2 ** j * 1000 ** k, h = k >= 2 ? base * (1 + 0.02 * k) : base;
+  return hint('2^10 ≈ 1,000', `2^${n} = ${j ? `2^${10 * k} × 2^${j}` : `(2^10)^${k}`} ≈ 1,000^${k}${j ? ' × ' + 2 ** j : ''} = ${F(base)}${k >= 2 ? `; ${k} tens of twos is ${F(2.4 * k, 1)}% more, so add ${2 * k}% ≈ ${F(sig(h, 3))}` : ' (the true value is 2.4% more)'}`, h);
+};
+H.big_lakhcr = ({ C, L }) => {
+  const x = divNudge(C * 100, L, 'Crore = 100 lakh', F);
+  return hint('Crore = 100 lakh', `${C} Cr = ${F(C * 100)} lakh; ${x.sc.replace(/→ ([\d,.]+)$/, (m, v) => '→ ' + R(parseFloat(v.replace(/,/g, ''))))}`, x.h);
+};
+H.big_expect = ({ N, num, den }) => {
+  const N2 = sig(N, 2);
+  if (den === 1000){ const h = N2 * num / 1000; return hint('1% first, then scale', `${F(N)} ≈ ${F(N2)}; 1% is ${F(N2 / 100, 1)}; × ${num / 10} ≈ ${F(sig(h, 3), 1)}`, h); }
+  if (den === 6){ const h = N2 / 6; return hint('A sixth ≈ 17%', `${F(N)} ≈ ${F(N2)}; ${F(N2)} × 0.17 ≈ ${F(sig(N2 * 0.17, 3))}`, N2 * 0.17); }
+  if (den === 12){ const h = N2 / 10 * (1 - 1 / 6); return hint('A twelfth: ÷ 10, less a sixth', `${F(N)} ≈ ${F(N2)}; ÷ 10 = ${F(N2 / 10, 1)}; less a sixth of it ≈ ${F(sig(h, 3), 1)}`, h); }
+  if (den === 20) return hint('A twentieth is 5%', `${F(N)} ≈ ${F(N2)}; 10% is ${F(N2 / 10, 1)}; half of it ≈ ${F(sig(N2 / 20, 3), 1)}`, N2 / 20);
+  if (den === 50) return hint('A fiftieth is 2%', `${F(N)} ≈ ${F(N2)}; 1% is ${F(N2 / 100, 1)}; double it ≈ ${F(sig(N2 / 50, 3), 1)}`, N2 / 50);
+  const h = N2 / 40 * 1.1;
+  return hint('÷ 36 ≈ ÷ 40, plus 10%', `${F(N)} ≈ ${F(N2)}; ÷ 40 = ${F(N2 / 40, 1)}; + 10% ≈ ${F(sig(h, 3), 1)}`, h);
+};
+H.big_cal = ({ kcal, per, m }) => {
+  if (per === 100){ const m2 = sig(m, 2), h = kcal * m2 / 100; return hint('Per 100: count the hundreds', `${m2 === m ? m : m + ' ≈ ' + m2} g is ${F(m2 / 100, 2)} lots of 100; × ${kcal} ≈ ${F(sig(h, 3), 0)} kcal`, h); }
+  const r = sig(kcal / per, 2), h = r * m;
+  return hint('Rate per unit first, then × amount', `${kcal} ÷ ${per} ≈ ${F(r)} kcal each; × ${m} ≈ ${F(sig(h, 3), 0)}`, h);
+};
+
+// --- geometry ---
+H.geo_perimeter = ({ a, b }) => {
+  const s = Math.round(a + b);
+  return hint('Add two sides, then double', `${F(a, 1)} + ${F(b, 1)} = ${F(a + b, 1)} ≈ ${s}; doubled = ${2 * s} m`, 2 * s);
+};
+H.geo_tank = ({ a, b, c }) => {
+  const ab = sig(a * b, 2), v = sig(ab * c, 3);
+  return hint('1 m³ = 1,000 L', `${F(a, 1)} × ${F(b, 1)} ≈ ${F(ab)} m²; × ${F(c, 1)} ≈ ${F(v)} m³ = ${F(v * 1000)} L`, v * 1000);
+};
+H.geo_drum = ({ d, H: Ht }) => {
+  const d2 = sig(d * d, 2), base = d2 * 0.75 * 1.05, h = base * sig(Ht, 2) / 1000;
+  return hint('Circle ≈ ¾ of its square, + 5%', `${d}² ≈ ${F(d2)}; ¾ = ${F(d2 * 0.75)}, +5% ≈ ${F(sig(base, 3))} cm²; × ${F(sig(Ht, 2))} ÷ 1,000 ≈ ${F(sig(h, 3), 1)} L`, h);
+};
+H.geo_wheel = ({ d, n }) => {
+  const n2 = sig(n, 2);
+  if (d % 7 === 0){ const h = d * 22 / 7 * n2 / 100; return hint('π ≈ 22/7 (diameter a multiple of 7)', `${d} × 22 ÷ 7 = ${F(d * 22 / 7)} cm a turn; × ${F(n2)} = ${F(d * 22 / 7 * n2)} cm ≈ ${F(sig(h, 3), 1)} m`, h); }
+  const h = d * 3.15 * n2 / 100;
+  return hint('π ≈ 3, then nudge up 5%', `${d} × 3 = ${3 * d}, +5% ≈ ${F(d * 3.15, 1)} cm a turn; × ${F(n2)} ≈ ${F(sig(h * 100, 3))} cm ≈ ${F(sig(h, 3), 1)} m`, h);
+};
+H.geo_pyth = ({ a, b }) => {
+  const hi = Math.max(a, b), lo = Math.min(a, b), q = lo / hi, S = a * a + b * b;
+  if (q >= 0.7 && q <= 0.8) return hint('3-4-5 shape: 1¼ × the long side', `${F(lo, 1)} : ${F(hi, 1)} is near 3 : 4, so ≈ ${F(hi, 1)} × 1.25 = ${F(hi * 1.25, 1)} m`, hi * 1.25);
+  if (q >= 0.92) return hint('Near-equal sides: × 1.4', `Both about ${F((a + b) / 2, 1)}; × 1.41 (square's diagonal) ≈ ${F((a + b) / 2 * 1.41, 1)} m`, (a + b) / 2 * 1.41);
+  if (q >= 0.36 && q <= 0.46) return hint('5-12-13 shape: 1.08 × the long side', `${F(lo, 1)} : ${F(hi, 1)} is near 5 : 12, so ≈ ${F(hi, 1)} × 1.08 = ${F(hi * 1.08, 1)} m`, hi * 1.08);
+  if (q < 0.3){ const h = hi + lo * lo / (2 * hi); return hint('Long side + short² ÷ (2 × long)', `${F(lo, 1)}² = ${F(lo * lo, 1)}; ÷ ${F(2 * hi, 1)} = ${F(lo * lo / (2 * hi), 2)}; ${F(hi, 1)} + that ≈ ${F(h, 1)} m`, h); }
+  const k = Math.round(Math.sqrt(S)), h = k + (S - k * k) / (2 * k);
+  return hint('Square, add, then the nearest root', `${F(a, 1)}² + ${F(b, 1)}² ≈ ${F(S, 1)}; ${k}² = ${k * k}; gap ÷ ${2 * k} ≈ ${(S - k * k) < 0 ? '−' : ''}${F(Math.abs(S - k * k) / (2 * k), 2)} → ${F(h, 1)} m`, h);
+};
+
+//HINTS-END
+for (const id of Object.keys(H)){ const gen = T[id]; T[id] = r => { const g = gen(r); const x = H[id](g.a); return { ...g, ...x, sc: x.sc.replace(/(₹?[\d,.]+) ≈ \1(?![\d,.])(; |: )/, '') }; }; }
+
 // ---------- families ----------
 const FAMILIES = [
   { id: 'mul', name: 'Multiply', tpls: ['mul2', 'mul_money', 'mul_big', 'mul_dec', 'mul_small'] },
@@ -696,7 +1190,7 @@ const posOf = (q, v) => Math.min(1, Math.max(0, Math.log(v / q.lo) / Math.log(q.
 function makeQuestion(famId, seed){
   const fam = famOf(famId), r = rng(seed), tpl = r.pick(fam.tpls), g = T[tpl](r);
   const rg = makeRange(g.ans, r);
-  return { fam: famId, tpl, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, sc: g.sc, h: g.h, lo: rg.lo, hi: rg.hi, ticks: rg.ticks };
+  return { fam: famId, tpl, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, rule: g.rule, sc: g.sc, h: g.h, lo: rg.lo, hi: rg.hi, ticks: rg.ticks };
 }
 const SET_SIZE = 7, PER_Q = 10;   // questions in a set; most points for one question (a set is out of SET_SIZE * PER_Q)
 // Daily: seven questions from seven different families, in a day-dependent order. Same for everyone.

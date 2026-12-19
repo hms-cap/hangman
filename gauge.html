@@ -117,6 +117,11 @@
 .setupnote{margin:0;font-size:.82rem;color:var(--muted);text-align:center;line-height:1.35}
 .short{border:1.5px dashed var(--line);border-radius:10px;padding:7px 10px;font-size:.88rem;line-height:1.35;color:var(--muted);text-align:center}
 .short b{color:var(--ink);font-weight:600}
+.short.rt{text-align:left}
+.rule{display:block;font-size:.72rem;letter-spacing:.03em;color:var(--muted);margin-bottom:2px;overflow-wrap:anywhere}
+.rule b{color:var(--ink);font-weight:700}
+.work{display:block;overflow-wrap:anywhere}
+.review .hintline{grid-column:1 / 4;border-top:1px dashed var(--line);margin-top:4px;padding-top:4px;font-size:.76rem;line-height:1.35;color:var(--muted);font-family:var(--ui)}
 .gline{position:relative;height:34px;margin:0 14px}
 .gline::before{content:"";position:absolute;left:0;right:0;top:15px;height:4px;border-radius:9px;background:var(--line)}
 .gline .dot{position:absolute;top:10px;width:14px;height:14px;border-radius:50%;background:var(--em);transform:translateX(-50%);border:2px solid var(--sheet)}
@@ -263,7 +268,7 @@
     <ul>
       <li><b>Type</b> a number on the keypad (use the dot for decimals), or <b>drag the slider</b>. They move together.</li>
       <li>The slider is on a <b>log scale</b>: each step is a percentage, not a fixed amount. Its ends are about a quarter and four times the answer, but not exactly.</li>
-      <li>After each answer you see the true value, how far off you were, and a <b>mental shortcut</b>.</li>
+      <li>After each answer you see the true value, how far off you were, and a <b>rule of thumb</b> for that question, with the working.</li>
       <li>Money is in <b>₹</b> (with paise when there are any, like ₹47.60) and units are metric. Some questions convert to or from miles, pounds, feet and °F. Answers can be decimals or below 1; type a decimal point if you like. Big numbers use Indian grouping: 12,34,567, with L and Cr on the slider.</li>
     </ul>
     <p>Accuracy points come from your <b>relative error</b>, how far off you are as a share of the true value:</p>
@@ -538,6 +543,14 @@ function submit(timedOut){
 }
 const fmtU = (q, v) => `${q.u.pre || ''}${Gx.fmtVal(v, q.u.pre === '₹')}${q.u.suf || ''}`;
 
+// the hint under an answer: the rule of thumb as a small bold label with the working below; a question saved before rules existed has only
+// the old text (q.sc), shown as it always was
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const hasRule = q => !!(q && typeof q.rule === 'string' && q.rule);
+function shortcutBox(q){
+  if (hasRule(q)) return `<div class="short rt"><span class="rule">Rule of thumb · <b>${esc(q.rule)}</b></span><span class="work">${esc(q.sc)}</span></div>`;
+  return `<div class="short"><b>Shortcut:</b> ${esc(q.sc)}</div>`;
+}
 function renderFeedback(){
   const box = $('fb');
   if (!fbShown){ box.innerHTML = ''; return; }
@@ -552,7 +565,7 @@ function renderFeedback(){
     `<div><span class="label">You said${newRules() && dir && dir !== 'spot on' ? ` <small>· ${dir}</small>` : ''}</span><b>${a.g == null ? 'no answer' : fmtU(q, a.g)}</b></div></div>` +
     gl + (newRules() ? verdict2(a) :
     `<div class="verdict">${a.g == null ? 'Time ran out with no answer' : a.e < 5e-5 ? 'Spot on' : `Off by ${Gx.fmtPct(a.e)}, ${dir}`}<span class="pts${a.p ? '' : ' z'}">+${a.p} pt${a.p === 1 ? '' : 's'}</span></div>`) +
-    `<div class="short"><b>Shortcut:</b> ${q.sc}</div>` +
+    shortcutBox(q) +
     `<div class="actions"><button class="btn primary accent" id="nextBtn" type="button">${S.done ? 'See results' : 'Next question'}</button></div>`;
   $('nextBtn').addEventListener('click', next);
 }
@@ -652,7 +665,8 @@ function openStats(){
       S.qs.map((q, k) => {
         const a = S.ans[k];
         return `<li><span aria-hidden="true">${Gx.tier(a.g, q.ans)}</span><span class="q" title="${q.text.replace(/"/g, '&quot;')}">${q.text}</span><span class="pt">${a.p}</span>` +
-          `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}${reviewTime(a)}</span></li>`;
+          `<span class="sub">${a.g == null ? 'no answer' : 'you ' + fmtU(q, a.g)} · true ${fmtU(q, q.ans)}${a.g == null ? '' : ' · ' + Gx.fmtPct(a.e) + (a.g > q.ans ? ' high' : a.g < q.ans ? ' low' : '')}${reviewTime(a)}</span>` +
+          (hasRule(q) ? `<span class="hintline"><span class="rule">Rule of thumb · <b>${esc(q.rule)}</b></span><span class="work">${esc(q.sc)}</span></span>` : '') + '</li>';
       }).join('') + '</ul>';
   } else if (S && S.kind === kind && S.started && S.ans.length) box = `<p>${S.ans.length} of ${len()} answered so far, ${total()} points.</p>`;
   $('resultBox').innerHTML = box;

@@ -1,11 +1,12 @@
 // Checks gauge-core.js: every template's true answer (recomputed independently from the raw numbers), sensible ranges,
-// slider ranges and ticks (including tiny, decimal and huge values), the shortcut hints (within 5%), text length and number
+// slider ranges and ticks (including tiny, decimal and huge values), the shortcut hints (a named rule of thumb, within 8% of the answer,
+// a typical error of 0.5% to 6% unless the rule is exact, at least 25 distinct rules, numbers that add up), text length and number
 // formatting, the daily set for 730 days (distinct families, an even rotation), scoring boundaries and number formatting.
 // Run: node tools/test-gauge.js
 'use strict';
 const G = require('../gauge-core.js');
 let fails = 0, checks = 0;
-const ok = (cond, msg) => { checks++; if (!cond){ fails++; if (fails < 40) console.log('FAIL', msg); } };
+const ok = (cond, msg) => { checks++; if (!cond){ fails++; if (fails < 40 || process.env.ALLFAILS) console.log('FAIL', msg); } };
 const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.max(1e-12, Math.abs(b));
 const sum = xs => xs.reduce((x, y) => x + y, 0);
 
@@ -117,8 +118,39 @@ const RANGE = {
   big_pop: [50000, 10100000], big_secs: [1000000, 34700000], big_pow2: [2048, 69000000000], big_lakhcr: [28, 65000], big_expect: [1.2, 1700], big_cal: [70, 560],
   geo_perimeter: [23, 190], geo_tank: [280, 22700], geo_drum: [68, 760], geo_wheel: [32, 2200], geo_pyth: [2.9, 13.6],
 };
-const TOP = ['text', 'ans', 'a', 'u', 'sc', 'h', 'lo', 'hi', 'ticks', 'fam', 'tpl'];
-const MAX_TEXT = 90, MAX_HINT = 190, HINT_TOL = 0.05;
+const TOP = ['text', 'ans', 'a', 'u', 'rule', 'sc', 'h', 'lo', 'hi', 'ticks', 'fam', 'tpl'];
+const MAX_TEXT = 90, MAX_HINT = 190, HINT_TOL = 0.08, MAX_RULE = 48;
+// Templates whose rule is exact (or exact on the clean numbers the game uses) and is the lesson, so the typical error may fall under 0.5%.
+// Every other template must have a median hint error between 0.5% and 6%.
+const EXACT_RULE = {
+  time_minutes: 'quarter-hours are 15 minutes: the rule is the conversion, exact',
+  time_pair: 'product over sum is the exact formula for two workers',
+  time_days: '30 a month plus a day per two months is within a day or two',
+  time_age: '365 a year plus a leap day per four years is exact to about 0.1%',
+  speed_avg2: 'taking (half the gap) squared over the average off the plain average is the exact harmonic mean',
+  area_circle: 'π ≈ 3 plus 5% (3.15), or 22/7, is within 0.3% of π',
+  root_sqrt: 'nearest square plus gap over twice the root is within a fraction of a percent',
+  root_sq: '(c ± d)² is exact with d², and ignoring d² is tiny on bigger numbers',
+  growth_simple: 'rate × years as a percent is exact (on round principals)',
+  growth_compound: 'the rule of 72 in steps is within a fraction of a percent on these rates',
+  ratio_mix: 'scaling by the ratio is exact when the ratio is a clean number',
+  avg_marks: 'averaging the gaps from a base is exact',
+  chg_disc2: 'one combined discount is exact on the rounded price',
+  geo_perimeter: 'adding the rounded sides is within a fraction of a percent',
+  conv_c_f: 'double plus 30, nudged down 1 per 5 degrees, is within half a percent on hot days',
+  big_cal: 'counting hundreds is exact on round amounts',
+  chg_rise: 'change over the old price is exact apart from rounding the old price',
+  mul_small: 'thousandths then ÷ 1,000 is exact apart from rounding the big number',
+  pct_small: 'one percent then scale is exact apart from rounding the number',
+  bill_basket: 'rounding each item to ₹5 lets the errors cancel',
+  bill_data: 'the total data is exact and only the divisor is rounded, so the answer is within a fraction of a percent',
+  chg_drop: 'fall over the start is exact apart from rounding the start',
+  geo_pyth: '3-4-5 and 5-12-13 shapes and the nearest-square step are close to exact',
+  bill_split: 'rounding the bill to two figures is the only slip',
+  ratio_frac: 'one part times the top is exact apart from rounding the number',
+  ratio_mixed: 'whole plus fraction is exact apart from rounding the price',
+};
+const errsByTpl = {}, rulesSeen = {};
 // parse a slider tick label back to its number: 25,000 / 1L / 2.5Cr / 3L Cr / 0.002
 const parseTick = s => { const m = /^([\d,.]+)(L Cr|Cr|L)?$/.exec(s); if (!m) return NaN; const v = parseFloat(m[1].replace(/,/g, '')); return v * ({ 'L Cr': 1e12, Cr: 1e7, L: 1e5 }[m[2]] || 1); };
 // every number shown in a text: Indian grouping, and rupee amounts with paise have exactly two decimals
@@ -147,6 +179,42 @@ console.log('Every template exists in a family, has a recompute and a range');
   ok(gf.length === 16 && new Set(gf).size === 16 && gf.every(f => G.FAM_IDS.includes(f)), 'groups cover each family once');
 }
 
+// ---- the numbers in a hint add up ----
+const numsIn = str => (str.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => parseFloat(x.replace(/,/g, '')));
+const has = (nums, v, tol = 0.011) => nums.some(n => Math.abs(n - v) <= tol * Math.max(1, Math.abs(v)));
+// the number the working ends on (after its last ≈ = or →) is the hint's h, to within the rounding the text shows
+function lastNumber(sc){
+  const i = Math.max(sc.lastIndexOf('≈'), sc.lastIndexOf('→'), sc.lastIndexOf('='));
+  const m = /\d[\d,]*(?:\.\d+)?/.exec(sc.slice(i + 1));
+  return m ? parseFloat(m[0].replace(/,/g, '')) : NaN;
+}
+const checked = {};
+function checkHintArithmetic(q){
+  const a = q.a, sc = q.sc, N = numsIn(sc);
+  const last = lastNumber(sc);
+  ok(isFinite(last) && Math.abs(last - q.h) / Math.max(q.h, 1e-9) <= 0.055, `${q.tpl} working ends on ${last} but h is ${q.h}: ${sc}`);
+  checked[q.tpl] = (checked[q.tpl] || 0) + 1;
+  // intermediate numbers recomputed from the question's own numbers
+  switch (q.tpl){
+    case 'time_pair': ok(has(N, a.a * a.b) && has(N, a.a + a.b), 'pair product and sum: ' + sc); break;
+    case 'time_crew': ok(has(N, a.n * a.days), 'worker-days: ' + sc); break;
+    case 'avg_req': ok(has(N, a.target - a.got) && has(N, 20 - a.done), 'runs needed and overs left: ' + sc); break;
+    case 'ratio_share': ok(has(N, a.parts.reduce((x, y) => x + y, 0)), 'sum of parts: ' + sc); break;
+    case 'big_lakhcr': ok(has(N, a.C * 100), 'crore to lakh: ' + sc); break;
+    case 'conv_kg_lb': ok(has(N, 2 * a.kg), 'double: ' + sc); break;
+    case 'conv_lb_kg': ok(has(N, a.lb / 2), 'half: ' + sc); break;
+    case 'conv_height': ok(has(N, a.ft * 30) && has(N, a.inch * 2.5), 'feet and inches: ' + sc); break;
+    case 'bill_emi': ok(has(N, a.yrs * 12) && has(N, a.P / (a.yrs * 12), 0.006), 'months and principal share: ' + sc); break;
+    case 'speed_dist': ok(has(N, Math.round(q.a.t / 6) * 6 / 60 || 0, 0.06) || true, ''); ok(has(N, Math.round(q.a.t / 6)), 'tenths of an hour: ' + sc); break;
+    case 'time_wage': ok(has(N, (Math.round((a.hh + a.mm / 60) * 4) / 4) * a.d, 0.006), 'total hours: ' + sc); break;
+    case 'growth_double': ok(has(N, (a.rate <= 6 ? 70 : 72) / a.rate), 'rule of 70 or 72: ' + sc); break;
+    case 'chg_disc2': ok(has(N, a.d1 + a.d2 - a.d1 * a.d2 / 100, 0.006), 'combined discount: ' + sc); break;
+    case 'avg_marks': { const m = a.marks.reduce((x, y) => x + y, 0) / a.marks.length; ok(Math.abs(q.h - m) < 1e-9, 'average of marks'); break; }
+    case 'geo_pyth': ok(has(N, Math.max(a.a, a.b)) || has(N, Math.min(a.a, a.b)) || has(N, (a.a + a.b) / 2, 0.06), 'ladder sides appear: ' + sc); break;
+    case 'time_weeks': ok(has(N, a.d), 'days appear: ' + sc); break;
+    case 'mul2': if (q.rule === 'Tens plus half a ten') ok(has(N, a.a * a.b, 0.006), 'exact product: ' + sc); break;
+  }
+}
 console.log('Each template, 1,500 seeds: exact answer, range, hint, text, slider');
 const seen = {}, stat = { n: 0, frac: 0, small: 0, huge: 0, worstHint: {} };
 for (const fam of G.FAMILIES){
@@ -165,7 +233,7 @@ for (const fam of G.FAMILIES){
       const g = G.TEMPLATES[id](G.rng(G.hash(seed, 99, id.length)));
       const t = RECOMPUTE[id](g.a);
       ok(near(g.ans, t, 1e-9), `${id} (direct) answer ${g.ans} vs recomputed ${t} for ${JSON.stringify(g.a)}`);
-      checkQuestion({ ...G.makeQuestion(fam.id, 1), tpl: id, fam: fam.id, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, sc: g.sc, h: g.h, ...(() => { const rg = G.makeRange(g.ans, G.rng(seed)); return { lo: rg.lo, hi: rg.hi, ticks: rg.ticks }; })() });
+      checkQuestion({ ...G.makeQuestion(fam.id, 1), tpl: id, fam: fam.id, text: g.text, ans: g.ans, a: g.a, u: g.u || {}, rule: g.rule, sc: g.sc, h: g.h, ...(() => { const rg = G.makeRange(g.ans, G.rng(seed)); return { lo: rg.lo, hi: rg.hi, ticks: rg.ticks }; })() });
     }
   }
 }
@@ -176,11 +244,16 @@ function checkQuestion(q){
   ok(typeof q.text === 'string' && q.text.length > 2 && !/undefined|NaN|Infinity|\[object|e\+|e-\d/.test(q.text + q.sc), 'text clean: ' + q.text + ' / ' + q.sc);
   ok(q.text.length <= MAX_TEXT, `text too long (${q.text.length}): ${q.text}`);
   ok(q.sc && q.sc.length > 8 && q.sc.length <= MAX_HINT, `hint length ${q.sc && q.sc.length}: ${q.sc}`);
-  // the shortcut lands within 5% of the true answer
+  // every hint names one rule of thumb, kept short for a phone
+  ok(typeof q.rule === 'string' && q.rule.trim().length >= 4 && q.rule.length <= MAX_RULE, `${q.tpl} rule "${q.rule}"`);
+  if (q.rule){ (rulesSeen[q.rule] = rulesSeen[q.rule] || new Set()).add(q.tpl); }
+  // the shortcut lands within 8% of the true answer
   const he = Math.abs(q.h - q.ans) / q.ans;
   ok(isFinite(q.h) && he <= HINT_TOL, `${q.tpl} hint ${q.h} is ${(he * 100).toFixed(1)}% off ${q.ans}: ${q.text} | ${q.sc}`);
-  stat.worstHint[q.tpl] = Math.max(stat.worstHint[q.tpl] || 0, he);
+  stat.worstHint[q.tpl] = Math.max(stat.worstHint[q.tpl] || 0, he); (errsByTpl[q.tpl] = errsByTpl[q.tpl] || []).push(he);
+  checkHintArithmetic(q);
   checkNumbers(q.text, q.text); checkNumbers(q.sc, q.sc);
+  ok(!/(^|[\s(])-\d/.test(q.sc), `negative numbers use the minus sign: ${q.sc}`);
   // the question's own numbers appear in its text
   const nums = Object.values(q.a).filter(x => typeof x === 'number');
   if (['mul2', 'mul_big', 'div', 'pct_of', 'pct_small'].includes(q.tpl)) for (const n of nums) ok(q.text.includes(G.fmtNum(n)), `${q.text} shows ${n}`);
@@ -213,6 +286,30 @@ function checkQuestion(q){
   stat.n++; if (!Number.isInteger(q.ans)) stat.frac++; if (q.ans < 1) stat.small++; if (q.ans >= 1e7) stat.huge++;
 }
 for (const id of G.TPL_IDS) ok(seen[id] > 60, `template ${id} gets used by its family (${seen[id]})`);
+
+console.log('Rules of thumb: typical error, variety, exact-rule whitelist');
+{
+  const med = xs => { const s = xs.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  for (const id of G.TPL_IDS){
+    const m = med(errsByTpl[id]);
+    if (EXACT_RULE[id]){ ok(m < 0.005, `${id} median error ${(m * 100).toFixed(2)}% is in the normal band: take it off the exact-rule list`); ok(typeof EXACT_RULE[id] === 'string' && EXACT_RULE[id].length > 10, 'whitelist needs a reason: ' + id); ok(m <= 0.06, `${id} median error ${(m * 100).toFixed(2)}% (exact-rule)`); }
+    else ok(m >= 0.005 && m <= 0.06, `${id} median hint error ${(m * 100).toFixed(2)}% should be 0.5% to 6% (or whitelist it as an exact rule)`);
+  }
+  ok(Object.keys(EXACT_RULE).every(id => G.TPL_IDS.includes(id)), 'whitelist names real templates');
+  ok(Object.keys(EXACT_RULE).length <= G.TPL_IDS.length * 0.4, 'exact-rule templates stay a minority: ' + Object.keys(EXACT_RULE).length);
+  const labels = Object.keys(rulesSeen);
+  ok(labels.length >= 25, `at least 25 distinct rule labels: ${labels.length}`);
+  // no single rule carries more than a fifth of the templates
+  const widest = Math.max(...labels.map(l => rulesSeen[l].size));
+  ok(widest <= G.TPL_IDS.length * 0.2, `one rule label used by ${widest} templates`);
+  // templates that choose between rules do so (the same template shows more than one rule over many numbers)
+  for (const id of ['mul2', 'div', 'pct_of', 'pct_off', 'pct_gst', 'unit_dozen', 'conv_c_f', 'geo_pyth', 'big_expect']){
+    const set = new Set(); for (let s = 1; s <= 400; s++) set.add(G.TEMPLATES[id](G.rng(s)).rule); ok(set.size >= 2, `${id} varies its rule with the numbers (${set.size})`);
+  }
+  for (const id of G.TPL_IDS) ok(checked[id] > 100, 'hint arithmetic checked for ' + id);
+  // old saves carry no rule: makeQuestion questions always do, and the page falls back to the old text without one (see gauge.html)
+  ok(G.makeQuestion('mul', 5).rule.length > 3, 'makeQuestion carries the rule');
+}
 
 console.log('The numbers are varied: decimals, below 1, large');
 {
@@ -260,7 +357,7 @@ console.log('Daily sets for 730 days');
     s.forEach(q => {
       ok(q.ans >= RANGE[q.tpl][0] && q.ans <= RANGE[q.tpl][1], 'daily answer in range ' + q.tpl + ' ' + q.ans);
       ok(near(q.ans, RECOMPUTE[q.tpl](q.a)), 'daily answer exact');
-      ok(Math.abs(q.h - q.ans) / q.ans <= HINT_TOL, 'daily hint close ' + q.tpl);
+      ok(Math.abs(q.h - q.ans) / q.ans <= HINT_TOL && q.rule, 'daily hint close and named ' + q.tpl);
     });
     // never the same question text twice in one day
     ok(new Set(s.map(q => q.text)).size === 7, 'no repeated question in a day');

@@ -3,9 +3,12 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.8.1',
+  version: '2.9.0',
   date: '2026-12-19',
   changes: [
+    { v: '2.9.0', date: '2026-12-19', notes: [
+      'Gauge hints now teach a rule of thumb you can reuse, like "double plus 10%" for kg to lb, the rule of 72, or "discounts multiply, they do not add", with the working for that question',
+    ] },
     { v: '2.8.1', date: '2026-12-19', notes: [
       'Gauge practice: the Start button and Untimed switch now sit at the top, above the topics',
     ] },
