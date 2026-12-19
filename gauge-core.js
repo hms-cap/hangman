@@ -362,9 +362,12 @@ function makeQuestion(famId, seed){
 }
 const SET_SIZE = 7, PER_Q = 10;   // questions in a set; most points for one question (a set is out of SET_SIZE * PER_Q)
 // Daily: seven questions from seven different families (which seven depends on the day), in a day-dependent order. Same for everyone.
+// From Daily No. 2 (day 1) the dailies come from a fresh series (2.6.0 reset); day 0 keeps its original set.
+const SERIES_FROM = 1;
 function dailySet(day){
-  const order = rng(hash(day, 7001)).shuffle(FAM_IDS).slice(0, SET_SIZE);
-  return order.map((f, i) => makeQuestion(f, hash(day, i, 31337)));
+  const fresh = day >= SERIES_FROM;
+  const order = rng(fresh ? hash(day, 7001, 2) : hash(day, 7001)).shuffle(FAM_IDS).slice(0, SET_SIZE);
+  return order.map((f, i) => makeQuestion(f, fresh ? hash(day, i, 31337, 2) : hash(day, i, 31337)));
 }
 // Practice: seven questions from the chosen families (cycling through them in a shuffled order).
 function practiceSet(seed, fams){

@@ -3,9 +3,12 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.5.0',
+  version: '2.6.0',
   date: '2026-12-19',
   changes: [
+    { v: '2.6.0', date: '2026-12-19', notes: [
+      'Gauge starts afresh: the daily streak is reset to zero, and today\'s daily is a brand-new set under the 2-minute rules (your scores and best times are kept)',
+    ] },
     { v: '2.5.0', date: '2026-12-19', notes: [
       'Gauge: no more 30-second race. Take up to 2 minutes a question; quick good estimates score best, as points start to shrink after 15 seconds',
       'Gauge: after each answer you see how close you were and how long you took; the share line adds your total time',
