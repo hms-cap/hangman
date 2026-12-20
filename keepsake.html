@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en" data-pwa="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paper Games">
+<meta name="theme-color" content="#102a43">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Keepsake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=IBM+Plex+Mono:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="paper.css">
+<script src="profiles.js"></script>
+<script src="playtime.js"></script>
+<script src="celebrate.js"></script>
+<style>
+/* Keepsake's own colour: an amethyst violet, between Clover's soft purple, Chess Trainer's plum and Rill's indigo */
+:root{ --em:#9147c9; --em-ink:#ffffff; --em-soft:rgba(145,71,201,.12); --t-hit:#2e8b57; --t-rec:#c98a12; --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Gelasio","Noto Serif",serif }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --em:#c79bf2; --em-ink:#2a1340; --em-soft:rgba(199,155,242,.16); --t-hit:#62c08a; --t-rec:#e0b04a }}
+:root[data-theme="dark"]{ --em:#c79bf2; --em-ink:#2a1340; --em-soft:rgba(199,155,242,.16); --t-hit:#62c08a; --t-rec:#e0b04a }
+
+.app{gap:8px}
+.icons{display:flex;gap:2px;justify-self:end}
+.icon{border:0;background:transparent;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink)}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bar{grid-template-columns:auto minmax(0,1fr) auto}
+.bar h1{font-size:1.85rem}
+@media (max-width:440px){.back .txt{display:none}}
+
+.stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+.view[hidden]{display:none!important}
+.center{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0;overflow-y:auto}
+
+/* the preview aid, only when ?dayshift is in the address */
+.dev{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font:600 .7rem/1.3 var(--mono);color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:4px 8px}
+.dev a,.dev button{color:var(--em);font:inherit;font-weight:700;text-decoration:none;background:none;border:0;padding:2px 0;cursor:pointer}
+.dev .sp{flex:1}
+
+/* cards, buttons */
+.card{border:1.5px solid var(--line);border-radius:14px;background:var(--key);padding:14px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.card h2{font-family:var(--hand);font-weight:400;font-size:1.8rem;margin:0;line-height:1.05;text-wrap:balance}
+.card p{margin:0;color:var(--muted);line-height:1.4;font-size:.92rem}
+.card p b{color:var(--ink)}
+.card .label{color:var(--em)}
+.btn{font-family:var(--ui);font-weight:700;font-size:1rem}
+.stack{display:flex;flex-direction:column;gap:8px;width:100%}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn,.stack .btn{flex:1 1 auto;font-family:var(--ui);font-size:1rem;font-weight:700;padding:10px 12px}
+#dActions .btn{padding:8px 10px;font-size:.92rem}
+#vDone .card{gap:8px}
+.btn.accent{background:var(--em);border-color:var(--em);color:var(--em-ink)}
+.btn.accent:disabled{opacity:.38}
+.note{margin:0;font-size:.82rem;color:var(--muted);text-align:center;line-height:1.35}
+.pill{display:inline-block;font:700 .72rem/1 var(--ui);letter-spacing:.04em;padding:5px 10px;border-radius:99px;background:var(--em-soft);color:var(--em)}
+
+/* status row and bars */
+.status{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;color:var(--muted);min-height:20px}
+.status b{color:var(--ink);font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+.track{flex:1;height:8px;border-radius:99px;background:var(--peer);border:1px solid var(--line);overflow:hidden}
+.track i{display:block;height:100%;width:100%;background:var(--em);border-radius:99px;transform-origin:left center}
+.track.low i{background:var(--miss)}
+.secs{font-family:var(--mono);font-weight:600;font-size:.95rem;min-width:2.6ch;text-align:right;font-variant-numeric:tabular-nums}
+.timer{flex:none;display:flex;align-items:center;gap:8px}
+
+/* the quick write */
+#writeBox{flex:1 1 auto;min-height:96px;width:100%;resize:none;font:500 1.05rem/1.45 var(--ui);color:var(--ink);background:var(--key);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;-webkit-user-select:text;user-select:text}
+#writeBox:focus{outline:none;border-color:var(--em);box-shadow:0 0 0 3px var(--em-soft)}
+#writeBox::placeholder{color:var(--muted);opacity:.7}
+
+/* the grid of tiles */
+.grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(var(--rows,5),minmax(64px,1fr));gap:6px;overflow-y:auto;padding:2px}
+.t{position:relative;min-width:0;min-height:64px;border:1.5px solid var(--key-edge);border-bottom-width:3px;border-radius:14px;background:var(--key);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px;cursor:pointer;overflow:hidden;line-height:1.1;transition:transform .06s}
+.t:active{transform:scale(.96)}
+.t .tw{font-family:var(--serif);font-weight:700;font-size:1.02rem;letter-spacing:-.005em;max-width:100%;overflow-wrap:normal}
+.t .tw.long{font-size:.84rem;letter-spacing:-.02em}
+.t .tl{font-size:.56rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);max-width:100%;white-space:nowrap}
+.t .tn{font-family:var(--mono);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.t .tn.d3{font-size:1.38rem}.t .tn.d4{font-size:1.18rem}.t .tn.d5{font-size:1rem}
+.t .tp{font-size:2.2rem;line-height:1.05;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.t .cap{font-size:.54rem;font-weight:600;color:inherit;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.t .mk{position:absolute;top:3px;right:4px;font-size:.7rem;font-weight:800;line-height:1}
+.t[aria-pressed="true"]{background:var(--em-soft);border-color:var(--em);box-shadow:inset 0 0 0 1.5px var(--em)}
+.t[aria-pressed="true"] .mk{color:var(--em)}
+.t.pre{background:color-mix(in srgb,var(--t-rec) 14%,var(--key));border-color:var(--t-rec);box-shadow:inset 0 0 0 1.5px var(--t-rec)}
+.t.pre .mk{color:var(--t-rec)}
+/* reveal */
+.t.ok{background:color-mix(in srgb,var(--t-hit) 15%,var(--key));border-color:var(--t-hit);box-shadow:0 0 0 2px color-mix(in srgb,var(--t-hit) 38%,transparent),0 0 14px color-mix(in srgb,var(--t-hit) 55%,transparent)}
+.t.ok .mk{color:var(--t-hit)}
+.t.rec{background:color-mix(in srgb,var(--t-rec) 16%,var(--key));border-color:var(--t-rec);box-shadow:0 0 0 2px color-mix(in srgb,var(--t-rec) 38%,transparent),0 0 14px color-mix(in srgb,var(--t-rec) 55%,transparent)}
+.t.rec .mk{color:var(--t-rec)}
+.t.miss{border-style:dashed;border-color:var(--t-rec);border-bottom-width:1.5px;background:transparent;color:var(--ink)}
+.t.miss .mk{color:var(--t-rec);font-size:.52rem;letter-spacing:.04em;text-transform:uppercase;top:2px}
+.t.bad{border-color:var(--miss);background:color-mix(in srgb,var(--miss) 9%,var(--key));color:var(--ink)}
+.t.bad .mk{color:var(--miss)}
+.t.bad .cap{color:var(--miss);opacity:1}
+.t.dim{opacity:.5;border-bottom-width:1.5px}
+.t.rv{cursor:default}.t.rv:active{transform:none}
+
+/* learning */
+.lhead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;color:var(--muted)}
+.lhead b{font-family:var(--mono);color:var(--ink);font-weight:600}
+.pdots{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.pdots i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line);display:block}
+.pdots i.done{background:var(--em);border-color:var(--em)}.pdots i.cur{border-color:var(--em);background:var(--em-soft)}
+.lcard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;border:1.5px solid var(--line);border-radius:20px;background:var(--key);cursor:pointer;width:100%;overflow:hidden}
+.lcard .lk{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--em)}
+.lcard .lw{font-family:var(--serif);font-weight:700;font-size:clamp(2.4rem,15vw,3.7rem);line-height:1.05;max-width:100%;overflow-wrap:anywhere}
+.lcard .ll{font-size:clamp(1rem,5vw,1.35rem);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lcard .ln{font-family:var(--mono);font-weight:600;font-size:clamp(2.7rem,16vw,4.2rem);line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lcard .lp{font-size:clamp(5rem,32vw,7.5rem);line-height:1.1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.lcard .lq{font-family:var(--serif);font-weight:600;font-size:1.3rem;color:var(--muted)}
+.skiphint{flex:none;text-align:center;font-size:.76rem;color:var(--muted);margin:0}
+.allgrid{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(46px,auto);gap:6px;align-content:start;padding:2px}
+.chip{min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--line);border-radius:12px;background:var(--key);padding:6px 8px;text-align:center}
+.chip .tw{font-family:var(--serif);font-weight:700;font-size:1.12rem}
+.chip .tn{font-family:var(--mono);font-weight:600;font-size:1.12rem;letter-spacing:-.03em}
+.chip .tl{font-size:.6rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.chip .tp{font-size:1.7rem;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.chip .tq{font-family:var(--serif);font-weight:600;font-size:.95rem;color:var(--muted)}
+.chip.num{flex-direction:column;gap:0}
+.story{flex:none;border:1.5px dashed var(--em);border-radius:12px;background:var(--em-soft);padding:8px 12px;font-size:.92rem;line-height:1.35;text-align:center}
+.story b{color:var(--em)}
+
+/* the break */
+.bigclock{font-family:var(--mono);font-weight:600;font-size:3.2rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--em)}
+.odd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,230px);aspect-ratio:1}
+.odd button{border:0;border-radius:14px;cursor:pointer;min-height:56px}
+.fact{font-size:.84rem;color:var(--muted);line-height:1.4;max-width:30ch;text-wrap:balance}
+
+/* practice setup */
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.opt{border:1.5px solid var(--line);background:var(--key);border-radius:12px;padding:10px 6px;cursor:pointer;color:var(--muted);font-weight:700;font-size:.95rem;display:flex;flex-direction:column;gap:1px;align-items:center}
+.opt small{font-size:.68rem;font-weight:500;color:var(--muted)}
+.opt[aria-pressed="true"]{background:var(--em-soft);border-color:var(--em);color:var(--ink);box-shadow:inset 0 0 0 1px var(--em)}
+.optlabel{align-self:flex-start}
+
+/* done */
+.bigscore{font-family:var(--mono);font-weight:700;font-size:3.2rem;line-height:1;color:var(--em);font-variant-numeric:tabular-nums}
+.bigscore small{font-size:1.2rem;color:var(--muted);font-weight:500}
+.emoji{font-size:1.25rem;letter-spacing:.02em;line-height:1.25;white-space:nowrap}
+.kinds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:.8rem;color:var(--muted)}
+.kinds b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+.next b{font-family:var(--mono);font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums}
+.streak{display:flex;gap:18px;justify-content:center;width:100%}
+.streak div{display:flex;flex-direction:column;align-items:center;gap:1px}
+.streak b{font-family:var(--mono);font-size:1.5rem;font-weight:600}
+.streak span{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-weight:600;font-size:.9rem;padding:9px 14px;border-radius:10px;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* sheets */
+.help ul{margin:0;padding-left:1.1em;color:var(--muted);line-height:1.5}
+.help b{color:var(--ink)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px;text-align:center}
+.stats3 b{display:block;font-family:var(--mono);font-size:1.4rem;font-weight:500;font-variant-numeric:tabular-nums}
+.stats3 span{font-size:.72rem;color:var(--muted);line-height:1.2}
+.shareText{font-family:var(--mono);white-space:pre;user-select:text;-webkit-user-select:text;background:var(--peer);border-radius:8px;padding:10px;font-size:.9rem}
+.famrows{display:flex;flex-direction:column;gap:6px}
+.famrow{display:grid;grid-template-columns:5.2em 1fr 5em;gap:8px;align-items:center;font-size:.82rem}
+.famrow span{color:var(--ink);font-weight:600}
+.famrow .meter{height:8px;border-radius:99px;background:var(--peer);border:1px solid var(--line);overflow:hidden}
+.famrow .meter i{display:block;height:100%;background:var(--em);border-radius:99px}
+.famrow b{font-family:var(--mono);font-weight:600;text-align:right;font-size:.8rem}
+.famrow.none b{color:var(--muted)}
+.keylegend{display:flex;gap:12px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+@media (max-height:620px){.lcard .lp{font-size:5rem}.bigclock{font-size:2.6rem}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg><span class="txt">Games</span></a>
+    <h1>Keepsake</h1>
+    <div class="icons">
+      <button class="icon" id="helpBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.8"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="icon" id="statsBtn" type="button" aria-label="Statistics"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="mode strip" id="mode">
+    <button type="button" data-m="daily" aria-pressed="true">Daily<small id="dayNo"></small></button>
+    <button type="button" data-m="practice" aria-pressed="false">Practice</button>
+  </div>
+
+  <div class="dev" id="dev" hidden></div>
+
+  <main class="stage" id="stage">
+    <!-- daily: before the recall -->
+    <section class="view" id="vRecallIntro" hidden>
+      <div class="center"><div class="card">
+        <span class="label" id="riNote"></span>
+        <h2>What do you remember?</h2>
+        <p id="riText"></p>
+        <div class="stack">
+          <button class="btn primary accent" id="riWrite" type="button">Write what I remember</button>
+          <button class="btn" id="riSkip" type="button">Skip to the grid</button>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- the quick write -->
+    <section class="view" id="vWrite" hidden>
+      <div class="timer"><div class="track" id="wTrack"><i id="wFill"></i></div><span class="secs" id="wSecs" aria-hidden="true">30</span></div>
+      <textarea id="writeBox" aria-label="Write down what you remember" placeholder="One per line, or separated by commas or spaces. Numbers by their digits, pictures by name or emoji." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></textarea>
+      <p class="note">Each one you get scores double: best possible 20 with the quick write, 10 without.</p>
+      <div class="actions"><button class="btn primary accent" id="wDone" type="button">Done</button></div>
+    </section>
+
+    <!-- the grid: pick, then the reveal -->
+    <section class="view" id="vGrid" hidden>
+      <div class="status"><span id="gLeft"></span><span id="gRight"></span></div>
+      <div class="grid" id="grid" role="group" aria-label="Pick the items you learned"></div>
+      <div class="actions" id="gActions"></div>
+    </section>
+
+    <!-- learning -->
+    <section class="view" id="vLearnIntro" hidden>
+      <div class="center"><div class="card">
+        <span class="label" id="liLabel"></span>
+        <h2 id="liTitle">Learn today's 10</h2>
+        <p id="liText"></p>
+        <button class="btn primary accent" id="liStart" type="button" style="width:100%">Start</button>
+      </div></div>
+    </section>
+    <section class="view" id="vLearn" hidden>
+      <div class="lhead"><span id="lNo"></span><span class="pdots" id="lDots" aria-hidden="true"></span></div>
+      <div class="timer"><div class="track"><i id="lFill"></i></div></div>
+      <button class="lcard" id="lCard" type="button" aria-label="Next item"></button>
+      <p class="skiphint">Tap the card to go on</p>
+    </section>
+    <section class="view" id="vLearnAll" hidden>
+      <div class="lhead"><span id="aTitle"></span></div>
+      <div class="allgrid" id="allGrid"></div>
+      <div class="story" id="storyBox" hidden></div>
+      <div class="actions" id="aActions1"><button class="btn" id="aStory" type="button">Make a story</button><button class="btn" id="aReplay" type="button">Replay</button></div>
+      <div class="actions"><button class="btn primary accent" id="aGot" type="button">Got them</button></div>
+    </section>
+
+    <!-- done for today -->
+    <section class="view" id="vDone" hidden>
+      <div class="center"><div class="card">
+        <span class="label" id="dLabel"></span>
+        <h2>See you tomorrow</h2>
+        <div id="dResult" style="display:contents"></div>
+        <div class="streak" id="dStreak"></div>
+        <p id="dNote"></p>
+        <div class="actions" style="width:100%" id="dActions"></div>
+        <div class="next"><span class="label">Next daily in</span><b id="countdown2"></b></div>
+        <div id="dEnd" style="width:100%"></div>
+      </div></div>
+    </section>
+
+    <!-- practice: setup and break -->
+    <section class="view" id="vSetup" hidden>
+      <div class="center"><div class="card">
+        <h2>Practice</h2>
+        <p>Learn a set, take a break, then pick them out of the grid. Any time, as often as you like.</p>
+        <span class="label optlabel">How many items</span>
+        <div class="opts" id="optN" role="group" aria-label="How many items"></div>
+        <span class="label optlabel">Break before recall</span>
+        <div class="opts" id="optB" role="group" aria-label="Break length"></div>
+        <button class="btn primary accent" id="goPractice" type="button" style="width:100%">Start</button>
+      </div></div>
+    </section>
+    <section class="view" id="vBreak" hidden>
+      <div class="center" style="align-items:center;text-align:center">
+        <span class="label">Break</span>
+        <div class="bigclock" id="bClock">2:00</div>
+        <p class="note" id="bNote">Tap the odd colour out while you wait.</p>
+        <div class="odd" id="odd"></div>
+        <p class="note">Found <b id="oddN">0</b></p>
+        <p class="fact" id="fact"></p>
+        <button class="btn small" id="bSkip" type="button">Skip the break</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="sr" id="live" aria-live="polite" role="status"></div>
+
+<div class="sheet" id="helpSheet" hidden>
+  <div class="panel help" role="dialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to play</h2>
+    <p>A two-minute memory game. Each day you <b>recall</b> what you learned last time, then <b>learn</b> ten new things: about four words, three numbers and three pictures.</p>
+    <ul>
+      <li><b>Recall.</b> Optionally write down what you remember (30 seconds, one per line or separated by commas or spaces). Each item you write scores <b>double</b>. Then pick exactly 10 of the 20 tiles: the 10 real items and 10 lookalikes (carrot or parrot, 4817 or 4871, 🍎 or 🍏). Best possible 20 with the quick write, 10 without.</li>
+      <li><b>Learn.</b> Today's items show one at a time, then all together. Replay once if you like, and try <b>Make a story</b> to link a few of them.</li>
+      <li><b>Missed a day?</b> You still recall your last learning day's items, but your streak starts again. The streak counts days on which you did both the recall and the learn.</li>
+      <li><b>Day 1</b> has nothing to recall yet, so it is learning only.</li>
+      <li><b>Practice</b> is learn, a short break, then recall, with 6, 10 or 14 items.</li>
+    </ul>
+    <p>Share line: 🟩 right, 🟨 recalled in the quick write, ⬜ missed.</p>
+    <button class="btn primary" id="helpClose" type="button">Got it</button>
+  </div>
+</div>
+
+<div class="sheet" id="statsSheet" hidden>
+  <div class="panel" role="dialog" aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Statistics</h2>
+    <div id="resultBox"></div>
+    <div class="stats3" id="stats3"></div>
+    <div><span class="label" id="famLabel">Right, by kind</span><div class="famrows" id="famRows" style="margin-top:6px"></div></div>
+    <div id="after"></div>
+    <button class="btn" id="statsClose" type="button">Close</button>
+  </div>
+</div>
+
+<script src="keepsake-data.js"></script>
+<script src="keepsake-core.js"></script>
+<script src="game-icons.js"></script>
+<script src="game-nav.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const K = window.Keepsake;
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+};
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ---------- the preview aid: ?dayshift=N moves today by N days (ignored unless present) ----------
+const DS = K.parseDayshift(location.search);
+const dayNow = () => K.dayIndexFor(new Date(), DS.n);
+
+// Saves (localStorage; profiles.js keeps each player's apart):
+//   keepsake-daily       today's game { v, day, rc, ln, done, counted, reset }
+//        rc (null on day 1 or when nothing is due): { from, ago, note, items, tiles, stage:'intro'|'write'|'grid'|'reveal', text, wEnds, wrote, recalled:[item index],
+//             picks:[tile index], res, recorded, finished }
+//        ln: { items, tiles, stage:'intro'|'seq'|'all', step, replayed, story, done }
+//   keepsake-last-learn  { day, items, tiles } from the last day you learned; the next recall comes from it, whatever the generator says later
+//   keepsake-stats       { daily, practice } each K.blankStats(): played, cur, max, last, rn, rcorrect, rscore, rmax, best, kinds
+//   keepsake-practice    the round in progress { v, n, brk, seed, phase:'learn'|'break'|'recall', ln, rc, breakEnds }
+//   keepsake-practice-cfg { n, brk }, keepsake-mode, keepsake-seen-help
+let mode = store.get('keepsake-mode', 'daily') === 'practice' ? 'practice' : 'daily';
+let D = null, P = null, setupOpen = false, stepT = 0, lastTick = Date.now();
+let stats = store.get('keepsake-stats', {});
+const st = m => { let s = stats[m]; if (!s || !s.kinds) s = stats[m] = K.blankStats(); return s; };
+let cfg = Object.assign({ n: 10, brk: 120 }, store.get('keepsake-practice-cfg', {}));
+if (![6, 10, 14].includes(cfg.n)) cfg.n = 10;
+if (![30, 120, 300].includes(cfg.brk)) cfg.brk = 120;
+
+const saveD = () => { if (D) store.set('keepsake-daily', D); };
+const saveP = () => { if (P) store.set('keepsake-practice', P); else store.del('keepsake-practice'); };
+const save = () => mode === 'daily' ? saveD() : saveP();
+const LN = () => mode === 'daily' ? D.ln : P.ln;
+const RC = () => mode === 'daily' ? D.rc : P.rc;
+const nOf = () => LN().items.length;
+
+function newDaily(day){
+  const last = store.get('keepsake-last-learn', null), plan = K.recallPlan(last, day), set = K.dailySet(day);
+  return { v: 1, day,
+    rc: plan ? { from: plan.from, ago: plan.ago, note: plan.note, items: last.items, tiles: last.tiles, stage: 'intro', text: '', wEnds: null, wrote: false, recalled: [], picks: [], res: null, recorded: false, finished: false } : null,
+    ln: { items: set.items, tiles: set.tiles, stage: 'intro', step: 0, replayed: false, story: false, done: false },
+    done: false, counted: false, reset: false };
+}
+function load(m){
+  mode = m; store.set('keepsake-mode', m);
+  if (m === 'daily'){
+    const day = dayNow(), d = store.get('keepsake-daily', null);
+    D = d && d.day === day && d.ln && Array.isArray(d.ln.items) && d.ln.items.length ? d : newDaily(day);
+    saveD(); setupOpen = false;
+  } else {
+    const p = store.get('keepsake-practice', null);
+    P = p && p.ln && Array.isArray(p.ln.items) && p.rc && Array.isArray(p.rc.tiles) ? p : null;
+    setupOpen = !P;
+  }
+  stepT = 0; render();
+}
+
+// ---------- which screen ----------
+const learnView = L => L.stage === 'intro' ? 'learnIntro' : L.stage === 'seq' ? 'learn' : 'learnAll';
+function viewName(){
+  if (mode === 'practice'){
+    if (!P || setupOpen) return 'setup';
+    if (P.phase === 'learn') return learnView(P.ln);
+    if (P.phase === 'break') return 'break';
+    return 'grid';
+  }
+  if (D.rc && !D.rc.finished) return D.rc.stage === 'intro' ? 'recallIntro' : D.rc.stage === 'write' ? 'write' : 'grid';
+  if (!D.ln.done) return learnView(D.ln);
+  return 'done';
+}
+const VIEWS = { recallIntro: 'vRecallIntro', write: 'vWrite', grid: 'vGrid', learnIntro: 'vLearnIntro', learn: 'vLearn', learnAll: 'vLearnAll', done: 'vDone', setup: 'vSetup', break: 'vBreak' };
+let prevView = '';
+function render(){
+  [...$('mode').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  $('dayNo').textContent = K.dayLabel(dayNow());
+  const v = viewName();
+  for (const [name, id] of Object.entries(VIEWS)) $(id).hidden = v !== name;
+  ({ recallIntro: renderRecallIntro, write: renderWrite, grid: renderGrid, learnIntro: renderLearnIntro, learn: renderLearn, learnAll: renderLearnAll, done: renderDone, setup: renderSetup, break: renderBreak })[v]();
+  renderDev(); paintDots();
+  lastTick = Date.now();
+  if (v !== prevView){ prevView = v; const live = { learn: 'Learning', write: 'Quick write', grid: 'Recall', break: 'Break' }[v]; if (live) $('live').textContent = live; }
+}
+// a dot on a strip segment where a game is waiting: today's daily not done, a practice round in progress
+function paintDots(){
+  const mark = (key, on) => {
+    const b = $('mode').querySelector(`[data-m="${key}"]`); if (!b) return;
+    let d = b.querySelector('.st.dot');
+    if (!d){ if (!on) return; d = document.createElement('i'); d.className = 'st dot'; d.setAttribute('aria-hidden', 'true'); b.appendChild(d); }
+    d.hidden = !on;
+  };
+  const d = store.get('keepsake-daily', null), day = dayNow();
+  mark('daily', !(d && d.day === day && d.done));
+  const p = store.get('keepsake-practice', null);
+  mark('practice', !!(p && p.ln && p.rc && !(p.phase === 'recall' && p.rc.stage === 'reveal')));
+}
+
+// ---------- the preview panel ----------
+function renderDev(){
+  const el = $('dev'); el.hidden = !DS.present; if (!DS.present) return;
+  el.innerHTML = `<span>Preview: today is ${K.dayLabel(dayNow())} (shift ${DS.n >= 0 ? '+' : ''}${DS.n})</span><span class="sp"></span>` +
+    `<a id="devPrev" href="${location.pathname}?daily&dayshift=${DS.n - 1}">‹ Prev day</a><a id="devNext" href="${location.pathname}?daily&dayshift=${DS.n + 1}">Next day ›</a><button id="devReset" type="button">Reset</button>`;
+  $('devReset').onclick = () => { if (!confirm('Clear all Keepsake data for this player?')) return; ['daily', 'last-learn', 'stats', 'practice', 'practice-cfg', 'mode'].forEach(k => store.del('keepsake-' + k)); location.reload(); };
+}
+
+// ---------- recall: the quick write ----------
+function renderRecallIntro(){
+  const R = D.rc;
+  $('riNote').textContent = R.note;
+  $('riText').innerHTML = R.ago <= 1
+    ? `Yesterday you learned <b>${R.items.length} things</b>: words, numbers and pictures. Write down what you remember, then find them in the grid. Each one you write scores double: <b>best possible 20 with the quick write, 10 without</b>.`
+    : `Your last learning day was <b>${R.ago} days ago</b>, and you still have its <b>${R.items.length} things</b> to recall. Write down what you remember, then find them in the grid. Each one you write scores double: <b>best possible 20 with the quick write, 10 without</b>. Your streak starts again today.`;
+}
+$('riWrite').addEventListener('click', () => { const R = D.rc; R.stage = 'write'; R.wEnds = Date.now() + K.WRITE_SECS * 1000; R.text = ''; saveD(); render(); $('writeBox').focus(); });
+$('riSkip').addEventListener('click', () => { const R = D.rc; R.stage = 'grid'; R.wrote = false; R.recalled = []; saveD(); render(); });
+function renderWrite(){
+  const R = D.rc;
+  if ($('writeBox').value !== R.text) $('writeBox').value = R.text || '';
+  paintWrite();
+}
+function paintWrite(){
+  const R = D.rc, left = Math.max(0, (R.wEnds || 0) - Date.now()) / 1000;
+  $('wFill').style.transform = `scaleX(${Math.min(1, left / K.WRITE_SECS).toFixed(3)})`;
+  $('wSecs').textContent = Math.ceil(left);
+  $('wTrack').classList.toggle('low', left <= 8);
+}
+$('writeBox').addEventListener('input', () => { if (D && D.rc && D.rc.stage === 'write'){ D.rc.text = $('writeBox').value; saveD(); } });
+$('wDone').addEventListener('click', submitWrite);
+function submitWrite(){
+  const R = D && D.rc; if (!R || R.stage !== 'write') return;
+  R.text = $('writeBox').value;
+  R.recalled = K.matchWrite(R.text, R.items); R.wrote = true; R.stage = 'grid'; R.wEnds = null;
+  R.picks = R.recalled.map(i => R.tiles.findIndex(t => t.real && t.of === i)).filter(i => i >= 0);
+  saveD(); render();
+  const c = R.recalled.length;
+  toast(c ? `You recalled ${c}. ${c === 1 ? 'It is' : 'They are'} marked ✎ and score double.` : 'Nothing matched this time. Pick from the grid.', 2400);
+  $('live').textContent = c ? `You recalled ${c} by writing.` : 'No items matched your writing.';
+}
+
+// ---------- recall: the grid ----------
+const isLocked = (R, ti) => R.stage === 'grid' && R.tiles[ti].real && R.recalled.includes(R.tiles[ti].of);
+function tileInner(t){
+  if (t.k === 'w') return `<span class="tw${t.v.length >= 7 ? ' long' : ''}">${esc(t.v)}</span>`;
+  if (t.k === 'n') return (t.label ? `<span class="tl">${esc(t.label)}</span>` : '') + `<span class="tn d${t.v.length}">${t.v}</span>`;
+  return `<span class="tp">${t.v}</span>`;
+}
+const tileLabel = t => t.k === 'p' ? 'Picture: ' + t.name : t.k === 'n' ? 'Number: ' + K.itemText(t) : 'Word: ' + t.v;
+const realText = t => t.k === 'p' ? t.v : t.k === 'n' ? t.v : t.v;
+function renderGrid(){
+  const R = RC(), n = R.items.length, rev = R.stage === 'reveal', G = $('grid');
+  G.style.setProperty('--rows', Math.ceil(R.tiles.length / 4));
+  const res = R.res, pk = new Set(R.picks);
+  G.innerHTML = R.tiles.map((t, i) => {
+    if (!rev){
+      const on = pk.has(i), pre = isLocked(R, i);
+      return `<button type="button" class="t${pre ? ' pre' : ''}" data-i="${i}" aria-pressed="${on}"${pre ? ' aria-disabled="true"' : ''} aria-label="${esc(tileLabel(t))}${pre ? ' (recalled in your writing)' : ''}">${tileInner(t)}${pre ? '<span class="mk" aria-hidden="true">✎</span>' : on ? '<span class="mk" aria-hidden="true">✓</span>' : ''}</button>`;
+    }
+    let cls = 't rv', mk = '', cap = '', lab = tileLabel(t);
+    if (t.real){
+      const s = res.status[t.of];
+      if (s === 'recalled'){ cls += ' rec'; mk = '✎'; lab += ' (right, recalled in your writing)'; }
+      else if (s === 'correct'){ cls += ' ok'; mk = '✓'; lab += ' (right)'; }
+      else { cls += ' miss'; mk = 'missed'; lab += ' (you missed it)'; }
+    } else if (pk.has(i)){
+      cls += ' bad'; mk = '✗'; cap = `<span class="cap">real: ${esc(realText(R.items[t.of]))}</span>`; lab += ` (not it; the real one was ${K.itemText(R.items[t.of])})`;
+    } else { cls += ' dim'; lab += ' (a lookalike)'; }
+    return `<div class="${cls}" role="img" aria-label="${esc(lab)}">${tileInner(t)}${cap}${mk ? `<span class="mk" aria-hidden="true">${mk}</span>` : ''}</div>`;
+  }).join('');
+  // status and buttons
+  if (!rev){
+    const used = R.recalled.length > 0;
+    $('gLeft').innerHTML = `<b>${R.picks.length}</b> of ${n} picked`;
+    $('gRight').innerHTML = `Best possible <b>${n + R.recalled.length}</b>`;
+    $('gActions').innerHTML = `<button class="btn primary accent" id="gCheck" type="button"${R.picks.length === n ? '' : ' disabled'}>Check</button>`;
+    $('gCheck').addEventListener('click', check);
+  } else {
+    $('gLeft').innerHTML = `<b>${res.correct}</b> of ${n} right`;
+    $('gRight').innerHTML = `Score <b>${res.score}/${res.max}</b>`;
+    $('gActions').innerHTML = mode === 'daily'
+      ? '<button class="btn primary accent" id="gNext" type="button">Now learn today\'s 10</button>'
+      : '<button class="btn primary accent" id="gNext" type="button">New round</button>';
+    $('gNext').addEventListener('click', afterReveal);
+    $('gNext').focus({ preventScroll: true });
+  }
+}
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.t[data-i]'); if (!b) return;
+  const R = RC(); if (!R || R.stage !== 'grid') return;
+  const i = +b.dataset.i;
+  if (isLocked(R, i)){ toast('You wrote that one, so it stays picked.'); return; }
+  const k = R.picks.indexOf(i);
+  if (k >= 0) R.picks.splice(k, 1);
+  else if (R.picks.length >= R.items.length){ toast(`You have picked ${R.items.length}. Tap one to put it back.`); return; }
+  else R.picks.push(i);
+  save(); renderGrid();
+  const nb = $('grid').querySelector(`[data-i="${i}"]`); if (nb && e.detail === 0) nb.focus({ preventScroll: true });
+});
+function check(){
+  const R = RC(); if (!R || R.stage !== 'grid' || R.picks.length !== R.items.length) return;
+  R.res = K.scoreRecall(R.items, R.tiles, R.picks, R.recalled); R.stage = 'reveal';
+  if (!R.recorded){
+    R.recorded = true;
+    const s = st(mode); K.recordRecall(s, R.res); if (mode === 'practice') s.played++;
+    store.set('keepsake-stats', stats);
+  }
+  save(); render(); celebrate(R.res);
+  $('live').textContent = `${R.res.correct} of ${R.items.length} right. Score ${R.res.score} out of ${R.res.max}.`;
+}
+function afterReveal(){
+  if (mode === 'daily'){ D.rc.finished = true; saveD(); render(); return; }
+  P = null; saveP(); setupOpen = true; render();
+}
+function celebrate(res){
+  if (!window.FX || res.correct < res.n * 0.8) return;
+  try{
+    const c = FX.css('--em', '#9147c9');
+    FX.burst({ x: innerWidth / 2, y: innerHeight * .4, shapes: ['star', 'spark'], colors: [c, '#f0c24a'], count: 36, size: 18, speed: 900, gravity: 420 });
+    FX.stamp(res.correct === res.n ? 'Sharp memory!' : 'Well kept!', { color: c, top: 22 });
+  }catch(e){}
+}
+
+// ---------- learning ----------
+function renderLearnIntro(){
+  const first = !D.rc, set = D.ln.items, c = { w: 0, n: 0, p: 0 }; set.forEach(i => c[i.k]++);
+  $('liLabel').textContent = `Daily ${K.dayLabel(D.day)}`;
+  $('liTitle').textContent = first ? 'Learn today\'s 10' : 'Now learn today\'s 10';
+  $('liText').innerHTML = `<b>${c.w} word${c.w === 1 ? '' : 's'}, ${c.n} number${c.n === 1 ? '' : 's'} and ${c.p} picture${c.p === 1 ? '' : 's'}</b>, about ${K.LEARN_SECS} seconds each, then all together.` +
+    (first ? ' It is your first day, so there is nothing to recall yet. Tomorrow you will be asked for these.' : ' Tomorrow you will be asked for these.');
+}
+$('liStart').addEventListener('click', () => startSeq());
+function startSeq(){ const L = LN(); L.stage = 'seq'; L.step = 0; stepT = 0; save(); render(); }
+function cardHTML(it){
+  if (it.k === 'w') return `<div class="lk">Word</div><div class="lw">${esc(it.v)}</div>`;
+  if (it.k === 'n') return `<div class="lk">Number</div>${it.label ? `<div class="ll">${esc(it.label)}</div>` : ''}<div class="ln">${it.v}</div>`;
+  return `<div class="lk">Picture</div><div class="lp">${it.v}</div><div class="lq">${esc(it.name)}</div>`;
+}
+function renderLearn(){
+  const L = LN(), it = L.items[L.step];
+  $('lNo').innerHTML = `<b>${L.step + 1}</b> of ${L.items.length}`;
+  $('lDots').innerHTML = L.items.map((_, i) => `<i class="${i < L.step ? 'done' : i === L.step ? 'cur' : ''}"></i>`).join('');
+  $('lCard').innerHTML = cardHTML(it);
+  $('lCard').setAttribute('aria-label', 'Next item. This one is ' + K.itemText(it));
+  $('live').textContent = K.itemText(it);
+  paintLearn();
+}
+function paintLearn(){ $('lFill').style.transform = `scaleX(${Math.min(1, stepT / (K.LEARN_SECS * 1000)).toFixed(3)})`; }
+function lnAdvance(){
+  const L = LN();
+  if (L.step < L.items.length - 1){ L.step++; stepT = 0; save(); renderLearn(); }
+  else { L.stage = 'all'; stepT = 0; save(); render(); }
+}
+$('lCard').addEventListener('click', () => { if (viewName() === 'learn') lnAdvance(); });
+function chipHTML(it){
+  if (it.k === 'w') return `<div class="chip"><span class="tw">${esc(it.v)}</span></div>`;
+  if (it.k === 'n') return `<div class="chip${it.label ? ' num' : ''}">${it.label ? `<span class="tl">${esc(it.label)}</span>` : ''}<span class="tn">${it.v}</span></div>`;
+  return `<div class="chip"><span class="tp">${it.v}</span><span class="tq">${esc(it.name)}</span></div>`;
+}
+function renderLearnAll(){
+  const L = LN();
+  $('aTitle').innerHTML = `All <b>${L.items.length}</b>, together. Take your time.`;
+  $('allGrid').innerHTML = L.items.map(chipHTML).join('');
+  const seed = mode === 'daily' ? D.day : P.seed, line = K.storyLine(L.items, seed);
+  $('aStory').hidden = !line;
+  $('storyBox').hidden = !(line && L.story);
+  if (line) $('storyBox').innerHTML = `<b>Story:</b> ${esc(line)}`;
+  $('aStory').textContent = L.story ? 'Hide the story' : 'Make a story';
+  $('aReplay').disabled = !!L.replayed;
+  $('aReplay').textContent = L.replayed ? 'Replayed' : 'Replay';
+  $('aGot').textContent = 'Got them';
+}
+$('aStory').addEventListener('click', () => { const L = LN(); L.story = !L.story; save(); renderLearnAll(); });
+$('aReplay').addEventListener('click', () => { const L = LN(); if (L.replayed) return; L.replayed = true; L.stage = 'seq'; L.step = 0; stepT = 0; save(); render(); });
+$('aGot').addEventListener('click', () => { if (mode === 'daily') finishLearn(); else startBreak(); });
+
+function finishLearn(){
+  const L = D.ln; if (L.done) return;
+  L.done = true; D.done = true;
+  store.set('keepsake-last-learn', { day: D.day, items: L.items, tiles: L.tiles });
+  if (!D.counted){
+    D.counted = true;
+    const s = st('daily'), before = s.last;
+    D.reset = before != null && before < D.day - 1;
+    K.recordDay(s, D.day);
+    store.set('keepsake-stats', stats);
+  }
+  saveD(); render();
+}
+
+// ---------- practice ----------
+function renderSetup(){
+  $('optN').innerHTML = [6, 10, 14].map(n => `<button type="button" class="opt" data-n="${n}" aria-pressed="${cfg.n === n}">${n}<small>${n === 6 ? 'short' : n === 10 ? 'daily size' : 'long'}</small></button>`).join('');
+  $('optB').innerHTML = [[30, '30 s', 'quick'], [120, '2 min', 'usual'], [300, '5 min', 'long']].map(([s, a, b]) => `<button type="button" class="opt" data-b="${s}" aria-pressed="${cfg.brk === s}">${a}<small>${b}</small></button>`).join('');
+}
+$('optN').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; cfg.n = +b.dataset.n; store.set('keepsake-practice-cfg', cfg); renderSetup(); });
+$('optB').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; cfg.brk = +b.dataset.b; store.set('keepsake-practice-cfg', cfg); renderSetup(); });
+$('goPractice').addEventListener('click', startPractice);
+function startPractice(){
+  const seed = (Math.random() * 2147483647) | 0, set = K.practiceSet(seed, cfg.n);
+  P = { v: 1, n: cfg.n, brk: cfg.brk, seed, phase: 'learn', breakEnds: null,
+    ln: { items: set.items, tiles: set.tiles, stage: 'seq', step: 0, replayed: false, story: false, done: false },
+    rc: { items: set.items, tiles: set.tiles, stage: 'grid', text: '', wrote: false, recalled: [], picks: [], res: null, recorded: false, finished: false } };
+  setupOpen = false; stepT = 0; saveP(); render();
+}
+function startBreak(){ P.phase = 'break'; P.breakEnds = Date.now() + P.brk * 1000; odd.found = 0; saveP(); render(); }
+function endBreak(){ if (!P || P.phase !== 'break') return; P.phase = 'recall'; P.breakEnds = null; saveP(); render(); }
+$('bSkip').addEventListener('click', endBreak);
+const odd = { found: 0, at: -1 };
+function newOdd(){
+  const R = K.rng((Math.random() * 2 ** 31) | 0), hue = R.int(0, 359), lite = R.int(42, 58), delta = Math.max(5, 20 - odd.found * 2);
+  odd.at = R.int(0, 8);
+  $('odd').innerHTML = Array.from({ length: 9 }, (_, i) => `<button type="button" data-o="${i}" aria-label="Colour ${i + 1}" style="background:hsl(${hue} 52% ${i === odd.at ? lite + delta * (lite > 50 ? -1 : 1) : lite}%)"></button>`).join('');
+  $('oddN').textContent = odd.found;
+}
+$('odd').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; if (+b.dataset.o === odd.at){ odd.found++; newOdd(); } else toast('Not that one. Look again.', 900); });
+function renderBreak(){
+  newOdd(); paintBreak();
+}
+function paintBreak(){
+  if (!P || P.phase !== 'break') return;
+  const left = Math.max(0, Math.ceil((P.breakEnds - Date.now()) / 1000));
+  $('bClock').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const f = window.KeepsakeData.FACTS, k = Math.floor((P.brk - left) / 20) % f.length; if ($('fact').textContent !== f[k]) $('fact').textContent = f[k];
+}
+
+// ---------- timers (learning pauses while hidden or in a sheet; the write and the break run on the clock) ----------
+const anySheet = () => [...document.querySelectorAll('.sheet')].some(s => !s.hidden);
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(1000, Math.max(0, now - lastTick)); lastTick = now;
+  if (!D && !P) return;
+  const v = viewName();
+  if (v === 'learn'){
+    if (document.hidden || anySheet()) return;
+    stepT += dt; paintLearn();
+    if (stepT >= K.LEARN_SECS * 1000) lnAdvance();
+  } else if (v === 'write'){ paintWrite(); if (D.rc.wEnds - now <= 0) submitWrite(); }
+  else if (v === 'break'){ paintBreak(); if (P.breakEnds - now <= 0) endBreak(); }
+}, 100);
+
+// ---------- the done card ----------
+let tick;
+function startCountdown(){
+  clearInterval(tick);
+  const cd = () => {
+    const n = new Date(), x = Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000);
+    const t = [Math.floor(x / 3600), Math.floor(x % 3600 / 60), x % 60].map(v => String(v).padStart(2, '0')).join(':');
+    for (const id of ['countdown', 'countdown2']){ const el = $(id); if (el) el.textContent = t; }
+  };
+  cd(); tick = setInterval(cd, 1000);
+}
+const kindsLine = res => K.KINDS.map(k => res.byKind[k].n ? `${K.KIND_NAME[k]} <b>${res.byKind[k].ok}/${res.byKind[k].n}</b>` : '').filter(Boolean).join(' · ');
+function renderDone(){
+  const R = D.rc, res = R && R.res, s = st('daily'), live = K.liveStreak(s, D.day);
+  $('dLabel').textContent = `Daily ${K.dayLabel(D.day)}`;
+  $('dResult').innerHTML = res
+    ? `<div class="bigscore">${res.score}<small>/${res.max}</small></div><div class="emoji" aria-hidden="true">${K.emojiLine(res)}</div><div class="kinds">${kindsLine(res)}</div>`
+    : '<p>Today\'s 10 are learned. Tomorrow you will be asked for them.</p>';
+  $('dStreak').innerHTML = `<div><b>${live}</b><span>Day streak</span></div><div><b>${s.max || live}</b><span>Best</span></div>`;
+  $('dNote').textContent = D.reset ? 'You missed a day or more, so the streak started again today.' : R && R.ago > 1 ? '' : 'Come back tomorrow for a new set.';
+  $('dNote').hidden = !$('dNote').textContent;
+  $('dActions').innerHTML = (res ? '<button class="btn primary accent" id="dShare" type="button">Share</button>' : '') + '<button class="btn" id="dStats" type="button">Statistics</button><button class="btn" id="dPrac" type="button">Practice</button>';
+  if (res) $('dShare').onclick = share;
+  $('dStats').onclick = openStats; $('dPrac').onclick = () => load('practice');
+  $('dEnd').innerHTML = GameNav.endButtons('keepsake');
+  startCountdown();
+}
+
+// ---------- sheets ----------
+let toastT;
+function toast(t, ms = 1600){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
+function open(id){ document.querySelectorAll('.sheet').forEach(s => { if (s.id !== 'gnavSheet') s.hidden = s.id !== id; }); }
+function closeAll(){ document.querySelectorAll('.sheet').forEach(s => { if (s.id !== 'gnavSheet') s.hidden = true; }); }
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s && s.id !== 'gnavSheet') closeAll(); }));
+function openStats(){
+  const kind = mode, s = st(kind), R = kind === 'daily' ? (D && D.rc) : (P && P.rc), res = R && R.res && R.stage === 'reveal' ? R.res : null;
+  $('statsTitle').textContent = kind === 'daily' ? 'Daily statistics' : 'Practice statistics';
+  $('resultBox').innerHTML = res ? `<div style="text-align:center"><div class="bigscore">${res.score}<small>/${res.max}</small></div><div class="emoji">${K.emojiLine(res)}</div></div>` : '';
+  const items = s.kinds.w.n + s.kinds.n.n + s.kinds.p.n, okAll = s.kinds.w.ok + s.kinds.n.ok + s.kinds.p.ok;
+  const avg = !s.rn ? '-' : kind === 'daily' ? (s.rcorrect / s.rn).toFixed(1) + '<small>/10</small>' : Math.round(okAll / items * 100) + '%';
+  const best = s.best ? `${s.best.score}<small>/${s.best.max}</small>` : '-';
+  const live = K.liveStreak(s, dayNow());
+  $('stats3').innerHTML = (kind === 'daily'
+    ? [[s.played, 'Days played'], [live, 'Streak'], [s.max || 0, 'Best streak'], [avg, 'Average recall'], [best, 'Best'], [s.rn, 'Recalls']]
+    : [[s.played, 'Rounds'], [avg, 'Average recall'], [best, 'Best score']])
+    .map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('famRows').innerHTML = K.KINDS.map(k => {
+    const x = s.kinds[k];
+    if (!x.n) return `<div class="famrow none"><span>${K.KIND_NAME[k]}</span><div class="meter"></div><b>-</b></div>`;
+    const p = x.ok / x.n;
+    return `<div class="famrow"><span>${K.KIND_NAME[k]}</span><div class="meter" title="${x.ok} of ${x.n}"><i style="width:${Math.max(3, p * 100).toFixed(0)}%"></i></div><b>${Math.round(p * 100)}% <small style="color:var(--muted);font-weight:500">${x.ok}/${x.n}</small></b></div>`;
+  }).join('');
+  let after = '';
+  if (kind === 'daily' && D.rc && D.rc.res && D.rc.stage === 'reveal') after += `<div class="row"><button class="btn primary" id="shareBtn" type="button">Share result</button></div><div class="shareText" id="shareText" hidden></div>`;
+  if (kind === 'daily' && D.done) after += `<div class="next"><span class="label">Next daily in</span><b id="countdown"></b></div>`;
+  $('after').innerHTML = after;
+  if ($('shareBtn')) $('shareBtn').onclick = share;
+  if ($('countdown')) startCountdown();
+  open('statsSheet');
+}
+async function share(){
+  if (!D || !D.rc || !D.rc.res) return;
+  const text = K.shareText(D.day, D.rc.res);
+  try{ if (navigator.share && matchMedia('(pointer: coarse)').matches){ await navigator.share({ text }); return; } }catch(e){ if (e && e.name === 'AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Copied to clipboard'); }
+  catch(e){
+    const b = $('shareText'); if (!b) { openStats(); return; } b.textContent = text; b.hidden = false;
+    const r = document.createRange(); r.selectNodeContents(b); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+}
+$('helpBtn').addEventListener('click', () => open('helpSheet'));
+$('helpClose').addEventListener('click', closeAll);
+$('statsBtn').addEventListener('click', openStats);
+$('statsClose').addEventListener('click', closeAll);
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) load(b.dataset.m); });
+
+// keyboard: Enter starts or goes on
+document.addEventListener('keydown', e => {
+  if (anySheet() || e.ctrlKey || e.metaKey || e.altKey || e.key !== 'Enter') return;
+  const t = e.target; if (t && (t.tagName === 'TEXTAREA' || (t.closest && t.closest('button, a')))) return;
+  const v = viewName(), id = { recallIntro: 'riWrite', learnIntro: 'liStart', setup: 'goPractice', learnAll: 'aGot' }[v];
+  if (id){ e.preventDefault(); $(id).click(); }
+});
+addEventListener('pagehide', () => { if (mode === 'daily' ? D : P) save(); });
+document.addEventListener('visibilitychange', () => {
+  lastTick = Date.now();
+  if (!document.hidden && mode === 'daily' && D && D.day !== dayNow()) load('daily');   // midnight passed
+});
+
+// ?daily / ?practice from the home page (the preview shift stays in the address)
+{ const q = new URLSearchParams(location.search); if (q.has('daily')) mode = 'daily'; if (q.has('practice')) mode = 'practice';
+  if ([...q.keys()].length) history.replaceState(null, '', location.pathname + (DS.present ? '?dayshift=' + DS.n : '')); }
+load(mode);
+if (!store.get('keepsake-seen-help', false)){ store.set('keepsake-seen-help', true); open('helpSheet'); }
+
+// Keepsake is not in game-icons.js yet: draw its ball here until it is (a locket on amethyst)
+if (window.GameIcons && !GameIcons.ids.includes('keepsake')){
+  const base = GameIcons.svg, color = GameIcons.color, name = GameIcons.name, C = '#9147c9';
+  const glyph = '<circle cx="15" cy="18" r="9.5" fill="#fff"/><path d="M11.5 9.5L15 3.8l3.5 5.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 23.6c-4.6-3.2-5.9-5.2-5.9-7.2 0-1.8 1.3-3 2.9-3 1.1 0 2.3.7 3 1.8.7-1.1 1.9-1.8 3-1.8 1.6 0 2.9 1.2 2.9 3 0 2-1.3 4-5.9 7.2z" fill="' + C + '"/>';
+  GameIcons.svg = (id, size) => id === 'keepsake'
+    ? `<svg class="gn-ball-svg" viewBox="0 0 48 48"${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="24" fill="${C}"/><circle cx="24" cy="24" r="22.8" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2.4"/><g transform="translate(8.5 8.5) scale(1.03)">${glyph}</g></svg>`
+    : base(id, size);
+  GameIcons.color = id => id === 'keepsake' ? C : color(id);
+  GameIcons.name = id => id === 'keepsake' ? 'Keepsake' : name(id);
+}
+
+GameNav.init({ id: 'keepsake', dots: false,
+  note: () => mode === 'daily' ? (D && !D.done ? 'Your place is saved.' : '') : (P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Your round is saved.' : ''),
+  actions: () => [
+    mode === 'practice' && { icon: 'new', label: 'New round', note: P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Leaves this round unfinished.' : 'Choose the size and the break.',
+      confirm: P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Tap again to leave this round' : undefined,
+      run: () => { closeAll(); P = null; saveP(); setupOpen = true; render(); } },
+  ].filter(Boolean) });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const had = !!navigator.serviceWorker.controller; // reload once when an update takes over, so the new version shows straight away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__swReloaded){ window.__swReloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
