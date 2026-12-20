@@ -3,9 +3,13 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.9.0',
-  date: '2026-12-19',
+  version: '2.10.0',
+  date: '2026-12-20',
   changes: [
+    { v: '2.10.0', date: '2026-12-20', notes: [
+      'New daily memory game, Keepsake: learn 10 words, numbers and pictures today, then pick them out from lookalikes tomorrow',
+      'Keepsake has an optional quick write for double points, a practice mode with a short break, and its own Memory section on the home page',
+    ] },
     { v: '2.9.0', date: '2026-12-19', notes: [
       'Gauge hints now teach a rule of thumb you can reuse, like "double plus 10%" for kg to lb, the rule of 72, or "discounts multiply, they do not add", with the working for that question',
     ] },

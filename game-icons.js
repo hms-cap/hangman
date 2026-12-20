@@ -1,18 +1,18 @@
 // Game icons shared by the game pages (the title ball, the Switch game grid) and anything else that wants one.
 // window.GameIcons.svg(id, size?) returns an inline <svg> string: the game's mark drawn on a round, coloured ball.
 // ids are the ones game-nav.js uses: hangman sudoku five trail groups mini chess cpz trainer go gpz gtrainer snake chowka
-// bramble hummingbird harvest gauge rill. The artists' names also work (stelium tendril clover trellis pebble humming chesspz gopz).
+// bramble hummingbird harvest gauge rill keepsake. The artists' names also work (stelium tendril clover trellis pebble humming chesspz gopz).
 (function(){
 'use strict';
 const COLORS = {
   hangman: '#c0393f', sudoku: '#1f7a63', five: '#d38c1f', trail: '#2e5ea6', groups: '#7457a6', mini: '#1f8796',
   chess: '#33424f', cpz: '#2b6c84', trainer: '#8a4f7d', go: '#5a6b3a', gpz: '#7a6a2e', gtrainer: '#3f6f5a',
-  snake: '#4f7f2a', chowka: '#a8592c', bramble: '#9b3358', hummingbird: '#c2278f', harvest: '#80961a', gauge: '#0b78ad', rill: '#4b52c4',
+  snake: '#4f7f2a', chowka: '#a8592c', bramble: '#9b3358', hummingbird: '#c2278f', harvest: '#80961a', gauge: '#0b78ad', rill: '#4b52c4', keepsake: '#9147c9',
 };
 const NAMES = {
   hangman: 'Hangman', sudoku: 'Sudoku', five: 'Stelium', trail: 'Tendril', groups: 'Clover', mini: 'Trellis',
   chess: 'Chess', cpz: 'Chess Puzzles', trainer: 'Chess Trainer', go: 'Go', gpz: 'Go Problems', gtrainer: 'Go Trainer',
-  snake: 'Snake', chowka: 'Chowka Bara', bramble: 'Pebble', hummingbird: 'Hummingbird', harvest: 'Harvest', gauge: 'Gauge', rill: 'Rill',
+  snake: 'Snake', chowka: 'Chowka Bara', bramble: 'Pebble', hummingbird: 'Hummingbird', harvest: 'Harvest', gauge: 'Gauge', rill: 'Rill', keepsake: 'Keepsake',
 };
 const ALIAS = { stelium: 'five', tendril: 'trail', clover: 'groups', trellis: 'mini', pebble: 'bramble', humming: 'hummingbird', chesspz: 'cpz', gopz: 'gpz' };
 // Each mark is drawn in a 30 x 30 box, white on the ball (a few use the ball colour for detail).
@@ -29,6 +29,7 @@ const GLYPH = {
   hummingbird: '<path d="M5 17c4-1 7-4 9-8 1 4 4 6 9 6-3 3-7 5-12 5l-6 5 2-6z" fill="#fff"/><path d="M23 15l6-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="14" r="1.3" fill="#c2278f"/>',
   gauge: '<g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M4 22a11 11 0 0 1 22 0"/><path d="M15 22l6-8"/></g><circle cx="15" cy="22" r="2" fill="#fff"/>',
   rill: '<rect x="3" y="3" width="11" height="11" rx="2" fill="#2f3590"/><path d="M3 3l11 11" stroke="#fff" stroke-width="1.5"/><g fill="#fff"><rect x="16" y="3" width="11" height="11" rx="2"/><rect x="3" y="16" width="11" height="11" rx="2"/><rect x="16" y="16" width="11" height="11" rx="2"/></g><g font-family="Inter,system-ui,sans-serif" font-size="8" font-weight="800" fill="#4b52c4" text-anchor="middle"><text x="21.5" y="12">4</text><text x="8.5" y="25">3</text></g>',
+  keepsake: '<circle cx="15" cy="18" r="9.5" fill="#fff"/><path d="M11.5 9.5L15 3.8l3.5 5.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 23.6c-4.6-3.2-5.9-5.2-5.9-7.2 0-1.8 1.3-3 2.9-3 1.1 0 2.3.7 3 1.8.7-1.1 1.9-1.8 3-1.8 1.6 0 2.9 1.2 2.9 3 0 2-1.3 4-5.9 7.2z" fill="#9147c9"/>',
   chess: KNIGHT,
   cpz: KNIGHT + '<path d="M25 2.5l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="#ffd66b"/>',
   trainer: '<g transform="translate(-3 0)">' + KNIGHT + '</g>' + STEPS,

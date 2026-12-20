@@ -49,6 +49,7 @@ const GAMES = [
   ['hummingbird', 'Hummingbird', 'hummingbird.html'],
   ['harvest', 'Harvest', 'harvest.html'],
   ['gauge', 'Gauge', 'gauge.html'],
+  ['keepsake', 'Keepsake', 'keepsake.html'],
   // ['rill', 'Rill', 'rill.html'],   // hidden for now; uncomment to bring Rill back
 ];
 // pages of one family, for a strip that links across them
@@ -220,7 +221,7 @@ addEventListener('resize', () => { if (isOpen && sheet) place(); });
 // ---- end-of-game buttons ----
 // Today's daily puzzles, in the order the home screen shows them, and whether each is finished
 // (same rules as the home screen: Clover counts once any level is solved, or all three are played).
-// The four Numbers games (Hummingbird, Harvest, Gauge, Rill) start on 18 Dec 2026; their ids with "-play" (practice) are not dailies.
+// Keepsake (Memory) starts on 20 Dec 2026. The four Numbers games (Hummingbird, Harvest, Gauge, Rill) start on 18 Dec 2026; their ids with "-play" (practice) are not dailies.
 const DAILIES = [
   ['five', 'Stelium', 'fiveletters.html?daily', [2026, 9, 14]],
   ['trail', 'Tendril', 'trail.html?daily', [2026, 9, 16]],
@@ -231,6 +232,7 @@ const DAILIES = [
   ['hummingbird', 'Hummingbird', 'hummingbird.html?daily', [2026, 11, 18]],
   ['harvest', 'Harvest', 'harvest.html?daily', [2026, 11, 18]],
   ['gauge', 'Gauge', 'gauge.html?daily', [2026, 11, 18]],
+  ['keepsake', 'Keepsake', 'keepsake.html?daily', [2026, 11, 20]],
   // ['rill', 'Rill', 'rill.html?daily', [2026, 11, 18]],   // hidden for now
 ];
 const read = k => { try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; }catch(e){ return null; } };
@@ -245,6 +247,7 @@ function dailyDone(id){
   if (id === 'hummingbird'){ const h = read('hb-daily'); return !!(h && h.day === day && h.status === 'done'); }
   if (id === 'harvest'){ const h = read('harvest-daily'); return !!(h && h.day === day && Array.isArray(h.rounds) && h.rounds.length && h.rounds.every(r => r && r.done)); }
   if (id === 'gauge'){ const g = read('gauge-daily'); return !!(g && g.day === day && g.done === true); }
+  if (id === 'keepsake'){ const k = read('keepsake-daily'); return !!(k && k.day === day && k.done === true); }
   if (id === 'rill'){ const r = read('rill-daily'); return !!(r && r.day === day && r.done); } // done even when the solution was shown
   const s = read({ five: 'five-daily', trail: 'trail-daily', cpz: 'cpz-daily', mini: 'mini-daily', bramble: 'bramble-daily' }[id]);
   return !!(s && s.day === day && s.done);
@@ -269,6 +272,7 @@ const LIVE = { // practice game in progress, per game
   mini: () => { const g = read('mini-practice'); return !!(g && !g.done && g.fill && g.fill.some(Boolean)); },
   gauge: () => { const g = read('gauge-practice'); return !!(g && g.started && !g.done && g.ans && g.ans.length); },
   hummingbird: () => { const g = read('hb-practice-run'); return !!(g && (g.status === 'paused' || g.status === 'running')); },
+  keepsake: () => { const p = read('keepsake-practice'); return !!(p && p.ln && p.rc && !(p.phase === 'recall' && p.rc.stage === 'reveal')); },
   rill: () => { const all = read('rill-practice'); return !!all && Object.values(all).some(g => g && !g.done && g.values && g.values.some(Boolean)); },
 };
 function gpzDailyDone(){ try{ const d = read('gpz-daily'); return !!(d && window.GoDaily && d.day === GoDaily.dayIndex() && d.done); }catch(e){ return true; } }

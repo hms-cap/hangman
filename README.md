@@ -1,6 +1,6 @@
 # Paper Games
 
-Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake, Chowka Bara and three maths games (Hummingbird, Harvest and Gauge) on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
+Hangman, Sudoku, Stelium, Chess, Chess Trainer, Go, Go Problems, Go Trainer, Tendril, Clover, Trellis (mini crossword), Pebble (a word-tile board game), Snake, Chowka Bara and three maths games (Hummingbird, Harvest and Gauge) and Keepsake (a daily memory game) on graph paper, built as an installable web app for iPhone, Android and desktop. It is plain HTML, CSS and JavaScript with no build step, and works offline after the first visit.
 
 **Play:** https://hms-cap.github.io/hangman/
 
@@ -267,6 +267,17 @@ An estimation game: no calculating, just a good guess.
 - **Practice**: new sets on demand, with the question families you choose (shown in four groups: Numbers, Money, Measures, Time, speed & sport), and per-family accuracy in the stats. Same rules by default; the **Untimed** switch (remembered in `gauge-practice-cfg`) scores accuracy only, with no clock and no speed factor.
 - **Older saves**: a save carries `rules: 2` when made under these rules. A `gauge-daily` or `gauge-practice` save with no `rules` marker (including 10-question sets) finishes under the old rules: a 30 s timer and accuracy-only points, shown as before.
 
+### Keepsake
+A small daily memory game: learn ten things today, recall them next time. Its own **Memory** section on the home screen (`#memory`).
+- **Each day:** first **recall** the ten items from your last learning day (nothing is due on day 1), then **learn** today's ten: about four words, three numbers and three pictures, shown one at a time, then all together, with an optional replay and a **Make a story** step. The set is the same for everyone (a seeded generator keyed on the day number), and the game saves the items and tiles it showed, so an old save never depends on the generator.
+- **Recall:** an optional 30-second **quick write** (one item per line, or separated by commas or spaces; plurals and a small typo are accepted), then a grid of 20 tiles, the ten real items and ten lookalike decoys (carrot or parrot, 4817 or 4871, apple or green apple), of which you pick exactly ten. A pick scores 1 and an item already found in the quick write scores 2, so the best is 10, or 20 when the quick write recalled at least one item. Share line: `Keepsake No. 3 · 15/20` and a row of green (picked), yellow (written) and white (missed) squares.
+- **Streak:** consecutive days on which you did the recall (when one was due) and the learn. A missed day starts it again, but you still recall your last learning day's items.
+- **Practice:** learn, a short break (with a gentle fact), then recall, with 6, 10 or 14 items and a break of your choice. Saved in `keepsake-practice` (settings in `keepsake-practice-cfg`).
+- **Daily** (No. 1 = 20 Dec 2026, by local date): the home tile shows `No. N · learn 10` or `No. N · recall + learn` while waiting, `Recalling…` or `Learning…` part-way, then the result (`9/10`, `15/20`, or `Learned` on day 1). Its badge goes by the real items found, scaled to ten: all of them is a trophy, 9 gold, 8 silver, anything lower or a day-1 `Learned` a tick. Counts as a daily in the beads, the section and greeting counts and the header streak.
+- **Saved** per player in `keepsake-daily` (today), `keepsake-last-learn` (`{day, items, tiles}`, where the next recall comes from), `keepsake-stats` (`daily` and `practice`: played, streak, scores, right by kind), `keepsake-practice`, `keepsake-practice-cfg`, `keepsake-mode` and `keepsake-seen-help`.
+- **Preview:** `?dayshift=N` on the page moves "today" by N days and shows a small preview bar with Prev day, Next day and Reset (not linked from anywhere).
+- `node tools/test-keepsake.js` checks the generator (every day's set and decoys), the quick-write matching, the scoring and the streak rules.
+
 ### Rill (hidden for now)
 
 Rill is off the home page, the Switch game menu and Up next, but `rill.html` and all its code, data, saves and tests are kept. To bring it back: remove `'rill'` from `HIDDEN` in `index.html` and uncomment the two `rill` lines in `game-nav.js` (`GAMES` and `DAILIES`).
@@ -346,6 +357,7 @@ The version is in `version.js` and shows on the About page (the About button abo
 | `harvest.html`, `harvest-core.js` | Harvest page; number puzzles, solver (shortest ways) and scoring |
 | `gauge.html`, `gauge-core.js` | Gauge page; question templates, scoring bands and daily sets |
 | `rill.html`, `rill-core.js`, `rill-daily.js` | Rill page; cross-sum generator and solver; daily puzzles |
+| `keepsake.html`, `keepsake-core.js`, `keepsake-data.js` | Keepsake page; the daily and practice sets, quick-write matching, scoring and streaks; the word, number and picture pools (`node tools/test-keepsake.js`) |
 | `chowka.html`, `chowka-core.js` | Chowka Bara page; rules (board paths, cowry scoring, moves, captures) and the computer player |
 | `paper.css` | Shared look and colors (light and dark) |
 | `emblems.js` | The Tendril, Stelium and Clover emblems (title marks, home-tile watermarks, progress pictures) |

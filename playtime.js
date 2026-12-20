@@ -33,6 +33,7 @@ const GAMES = [
   ['harvest', 'Harvest', 'harvest.html', '#80961a'],
   ['gauge', 'Gauge', 'gauge.html', '#0b78ad'],
   ['rill', 'Rill', 'rill.html', '#4b52c4'],
+  ['keepsake', 'Keepsake', 'keepsake.html', '#9147c9'],
 ];
 const file = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
 const HERE = (GAMES.find(g => g[2] === file) || GAMES[0])[0];
