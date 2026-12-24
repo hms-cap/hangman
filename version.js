@@ -3,9 +3,13 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.11.1',
+  version: '2.11.2',
   date: '2026-12-24',
   changes: [
+    { v: '2.11.2', date: '2026-12-24', notes: [
+      'Sudoku: number keys are spaced further apart, and on taller phones they sit in two rows (1–5 and 6–9) so each key is about twice as wide',
+      'Sudoku: a number goes in when you lift your finger on the key you pressed; sliding onto a neighbour or off the key cancels, so a slightly-off tap doesn\'t enter the wrong number',
+    ] },
     { v: '2.11.1', date: '2026-12-24', notes: [
       'Keepsake: you can skip a day\'s recall if you didn\'t memorise the items. There\'s no score that day, and your streak carries on once you learn the new 10',
     ] },

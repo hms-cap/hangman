@@ -65,7 +65,15 @@
 .tool[aria-pressed="true"]{color:var(--hit)}
 .tool[aria-pressed="true"] .badge{background:var(--hit);color:var(--paper)}
 
-.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px;touch-action:manipulation}
+/* Tall screens: two rows (1–5 over 6–9) so every key is about twice as wide, with wide gaps between them. */
+@media (min-height:720px){
+  .pad{grid-template-columns:repeat(10,minmax(0,1fr));column-gap:10px;row-gap:9px}
+  .pad .num{grid-column:span 2;height:54px}
+  .pad .num:nth-child(6){grid-column:2 / span 2}
+}
+.num.held{background:var(--hit);border-color:var(--hit);color:var(--paper);transform:translateY(2px)}
+.num.held small{color:var(--paper)}
 .num{
   border:1px solid var(--key-edge);border-bottom-width:3px;border-radius:9px;background:var(--key);cursor:pointer;
   height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;min-width:0;
@@ -1252,7 +1260,33 @@ function drawCard(){
 
 // ---- input wiring ----
 $('board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c || paused || T) return; S.sel = +c.dataset.i; if (S.train) trClear(); render(); });
-$('pad').addEventListener('click', e => { const b = e.target.closest('.num'); if (b) TRAIN ? trainInput(+b.dataset.d) : input(+b.dataset.d); });
+// Keypad: a number goes in when your finger lifts on the same key it went down on, without sliding. Sliding onto a
+// neighbour, or off the key, cancels, so a slightly-off tap never records the wrong number. Keyboard and
+// assistive-tech "clicks" (no pointer) still work as before.
+{
+  const pad = $('pad'), enter = b => TRAIN ? trainInput(+b.dataset.d) : input(+b.dataset.d);
+  let down = null;   // { b, x, y, id }
+  const clear = () => { if (down) down.b.classList.remove('held'); down = null; };
+  pad.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.num'); if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    clear(); down = { b, x: e.clientX, y: e.clientY, id: e.pointerId }; b.classList.add('held');
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY), b = over && over.closest('.num');
+    if (b !== down.b || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 18) down.b.classList.remove('held');
+    else down.b.classList.add('held');
+  });
+  pad.addEventListener('pointerup', e => {
+    if (!down || e.pointerId !== down.id) return;
+    const over = document.elementFromPoint(e.clientX, e.clientY), b = over && over.closest('.num');
+    const ok = b === down.b && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 18, key = down.b;
+    clear(); if (ok) enter(key);
+  });
+  pad.addEventListener('pointercancel', clear);
+  pad.addEventListener('pointerleave', e => { if (down && e.pointerId === down.id) down.b.classList.remove('held'); });
+  pad.addEventListener('click', e => { if (e.detail !== 0) return; const b = e.target.closest('.num'); if (b) enter(b); });   // keyboard only
+}
 $('undo').addEventListener('click', undo);
 $('redo').addEventListener('click', redo);
 $('erase').addEventListener('click', erase);
