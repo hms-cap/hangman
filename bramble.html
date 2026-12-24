@@ -258,6 +258,9 @@ body.rp .acts,body.rp .overbar{display:none}
 .picker.un button{cursor:default;box-shadow:0 2px 0 var(--tile-edge);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;gap:2px}
 .picker.un button small{font-family:var(--ui);font-size:.62rem;font-weight:600}
 .picker.un button.zero{opacity:.3}
+.picker.un button i{position:absolute;right:4px;bottom:3px;font-style:normal;font-family:var(--ui);font-size:.55rem;font-weight:700;opacity:.75}
+.picker.un button.hi:not(.zero){box-shadow:0 2px 0 var(--tile-edge),0 0 0 2px var(--hit)}
+.unhigh{margin:.2rem 0 .6rem;font-size:.92rem}.unfair{margin:.7rem 0 .4rem;font-size:.8rem;opacity:.75;line-height:1.4}
 .picker.sw button[aria-pressed="true"]{transform:translateY(-3px);box-shadow:0 5px 0 var(--tile-edge),0 0 0 2.5px var(--hit)}
 .menu{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--key)}
 .menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 14px;cursor:pointer;color:var(--ink)}
@@ -352,6 +355,7 @@ body.rp .acts,body.rp .overbar{display:none}
     </ul>
     <h3>The end</h3>
     <ul>
+      <li><b>Fair play</b>: the bag is shuffled once at the start, and the computer only ever sees its own rack and the board. Tap <b>Bag</b>, or <b>Tiles left</b> in the ⋯ menu, to see which tiles are still out, including the big ones.</li>
       <li>When the bag is empty and someone plays their last tile, the game ends: that player gains the value of everyone else's leftover tiles, and the others lose it.</li>
       <li>If six turns in a row are passes or exchanges, the game also ends and everyone loses the value of their leftover tiles.</li>
     </ul>
@@ -427,7 +431,9 @@ body.rp .acts,body.rp .overbar{display:none}
   <div class="panel" role="dialog" aria-labelledby="unTitle">
     <h2 id="unTitle">Unseen tiles</h2>
     <p id="unNote"></p>
+    <p class="unhigh" id="unHigh"></p>
     <div class="picker un" id="unPick"></div>
+    <p class="unfair">The bag is shuffled once at the start and nobody can reorder it. The computer never sees your rack or what is in the bag: it only knows the tiles shown here, the same as you.</p>
     <button class="btn" id="unClose" type="button">Close</button>
   </div>
 </div>
@@ -540,8 +546,20 @@ function ask(w, msg){
 }
 worker = mkWorker();
 // The computer's move; falls back to thinking on the main thread if workers aren't available.
+// The computer only ever gets its own rack: the bag and every other rack are replaced by a fresh shuffle of the tiles it
+// hasn't seen, keeping their sizes. So it can't peek at your rack or the order of the bag, even by accident. (Once the bag
+// is empty this still gives it your exact rack, which anyone can work out by counting tiles, as a good player does.)
+function blindState(S){
+  const me = S.turn, pool = B.unseenTiles(S, me).slice();
+  for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  const n = JSON.parse(JSON.stringify(S));
+  for (let p = 0; p < S.players; p++) if (p !== me) n.racks[p] = pool.splice(0, S.racks[p].length);
+  n.bag = pool;
+  return n;
+}
 function computerMove(S, lv){
-  return ask(worker, { state: S, level: lv, seed: (Math.random() * 4294967296) >>> 0 }).then(m => m.move).catch(() => new Promise(res => setTimeout(() => res(B.chooseMove(S, lv)), 30)));
+  const V = blindState(S);
+  return ask(worker, { state: V, level: lv, seed: (Math.random() * 4294967296) >>> 0 }).then(m => m.move).catch(() => new Promise(res => setTimeout(() => res(B.chooseMove(V, lv)), 30)));
 }
 
 // ---------- the daily target (what the computer scores from the same tiles), worked out on its own worker ----------
@@ -914,8 +932,10 @@ function openUnseen(){
   const bag = G.S.bag.length, opp = un.length - bag;
   $('unNote').textContent = G.S.players > 1 ? `${un.length} tiles not on the board or your rack: ${bag} in the bag and ${opp} on ${G.mode === 'cpu' ? 'the computer\'s' : 'the other'} rack.`
     : `${un.length} tiles not on the board or your rack, all still in the bag (${bag}).`;
-  const ls = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?'.split('');
-  $('unPick').innerHTML = ls.map(L => `<button type="button" class="${cnt[L] ? '' : 'zero'}" tabindex="-1" aria-label="${L === '?' ? 'Blank' : L}: ${cnt[L] || 0} unseen">${L}<small>×${cnt[L] || 0}</small></button>`).join('');
+  const ls = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?'.split(''), hi = L => L === '?' || B.tileValue(L) >= 5;
+  const out = ls.filter(L => hi(L) && cnt[L]).map(L => (L === '?' ? 'blank' : L) + (cnt[L] > 1 ? ' ×' + cnt[L] : ''));
+  $('unHigh').innerHTML = out.length ? `<b>Big tiles still out:</b> ${esc(out.join(', '))}` : '<b>Big tiles still out:</b> none';
+  $('unPick').innerHTML = ls.map(L => `<button type="button" class="${cnt[L] ? '' : 'zero'}${hi(L) ? ' hi' : ''}" tabindex="-1" aria-label="${L === '?' ? 'Blank' : L}, ${B.tileValue(L)} points: ${cnt[L] || 0} unseen">${L}<i>${B.tileValue(L)}</i><small>×${cnt[L] || 0}</small></button>`).join('');
   openSheet('unSheet');
 }
 const wordChip = w => `<span class="w">${esc(w)}${B.dict().isRare(w) ? '<em class="rare">rare</em>' : ''}</span>`;
@@ -1621,6 +1641,7 @@ GameNav.init({ id: 'bramble', dots: false,
     } else if (mode === 'practice' && G && !G.S.over){
       a.push({ icon: 'new', label: 'New game', note: 'Throws this game away. No result is recorded.', confirm: 'Tap again for a new game', run: () => { discardSave(G.mode); tok++; G = null; thinking = false; covered = false; render(); } });
     }
+    if (G && !covered && !RP) a.push({ icon: 'eye', label: 'Tiles left', note: G.S.players > 1 ? 'Unseen tiles: in the bag or on the other rack.' : 'Tiles still in the bag.', run: openUnseen });
     if (G && solo(G) && G.S.over && !RP){ const ready = hasSteps(tgt(G)); a.push({ icon: 'eye', label: 'Watch how the target was made', note: ready ? 'Replay the target\u2019s ten plays on the board.' : 'Working out the target\u2026', run: openReplay }); }
     return a;
   } });
