@@ -575,10 +575,10 @@ const add = o => { if (!HIDDEN.has(o.k)) D.push(Object.assign({ st: 'new', sub: 
   else if (d && d.done === true){
     o.st = 'done'; o.sub = '';
     if (res && res.max){ const n = res.n || (d.ln && d.ln.items && d.ln.items.length) || 10; o.stamp = `${res.score}/${res.max}`; o.res = `${res.score} of ${res.max}`; o.tier = RULES.keepsake(res.correct | 0, n); }
-    else { o.stamp = 'Learned'; o.res = 'learned'; o.tier = 'tick'; }
+    else { o.stamp = d.rc && d.rc.skipped ? 'Skipped' : 'Learned'; o.res = d.rc && d.rc.skipped ? 'recall skipped, learned' : 'learned'; o.tier = 'tick'; }
   }
-  else if (d && ((d.rc && !d.rc.res && d.rc.stage && d.rc.stage !== 'intro') || (d.rc && d.rc.res) || (d.ln && d.ln.stage && d.ln.stage !== 'intro'))){
-    o.st = 'prog'; o.sub = d.rc && !d.rc.res ? 'Recalling\u2026' : 'Learning\u2026'; o.frac = null;
+  else if (d && ((d.rc && !d.rc.res && !d.rc.skipped && d.rc.stage && d.rc.stage !== 'intro') || (d.rc && d.rc.skipped) || (d.rc && d.rc.res) || (d.ln && d.ln.stage && d.ln.stage !== 'intro'))){
+    o.st = 'prog'; o.sub = d.rc && !d.rc.res && !d.rc.skipped ? 'Recalling\u2026' : 'Learning\u2026'; o.frac = null;
   }
   add(o);
 })();

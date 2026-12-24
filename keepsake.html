@@ -52,6 +52,7 @@
 .stack{display:flex;flex-direction:column;gap:8px;width:100%}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions .btn,.stack .btn{flex:1 1 auto;font-family:var(--ui);font-size:1rem;font-weight:700;padding:10px 12px}
+.actions .btn.quiet,.stack .btn.quiet{flex:0 0 auto;background:transparent;box-shadow:none;border:1px dashed var(--line);color:var(--ink);opacity:.8;font-weight:600;font-size:.92rem}
 #dActions .btn{padding:8px 10px;font-size:.92rem}
 #vDone .card{gap:8px}
 .btn.accent{background:var(--em);border-color:var(--em);color:var(--em-ink)}
@@ -202,7 +203,9 @@
         <div class="stack">
           <button class="btn primary accent" id="riWrite" type="button">Write what I remember</button>
           <button class="btn" id="riSkip" type="button">Skip to the grid</button>
+          <button class="btn quiet" id="riPass" type="button">Skip today's recall</button>
         </div>
+        <p class="note">Didn't get to memorise them? Skip the recall: no score today, and your streak carries on.</p>
       </div></div>
     </section>
 
@@ -211,7 +214,7 @@
       <div class="timer"><div class="track" id="wTrack"><i id="wFill"></i></div><span class="secs" id="wSecs" aria-hidden="true">30</span></div>
       <textarea id="writeBox" aria-label="Write down what you remember" placeholder="One per line, or separated by commas or spaces. Numbers by their digits, pictures by name or emoji." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></textarea>
       <p class="note">Each one you get scores double: best possible 20 with the quick write, 10 without.</p>
-      <div class="actions"><button class="btn primary accent" id="wDone" type="button">Done</button></div>
+      <div class="actions"><button class="btn primary accent" id="wDone" type="button">Done</button><button class="btn quiet" id="wPass" type="button">Skip recall</button></div>
     </section>
 
     <!-- the grid: pick, then the reveal -->
@@ -434,6 +437,19 @@ function renderRecallIntro(){
     : `Your last learning day was <b>${R.ago} days ago</b>, and you still have its <b>${R.items.length} things</b> to recall. Write down what you remember, then find them in the grid. Each one you write scores double: <b>best possible 20 with the quick write, 10 without</b>. Your streak starts again today.`;
 }
 $('riWrite').addEventListener('click', () => { const R = D.rc; R.stage = 'write'; R.wEnds = Date.now() + K.WRITE_SECS * 1000; R.text = ''; saveD(); render(); $('writeBox').focus(); });
+// Skipping the recall (didn't memorise, or no time): no score, nothing recorded, the streak carries on once today's 10 are learned.
+function skipRecall(){
+  if (mode !== 'daily' || !D || !D.rc || D.rc.finished || D.rc.res) return;
+  const R = D.rc; R.skipped = true; R.finished = true; R.wEnds = null; R.picks = []; R.recalled = [];
+  saveD(); closeAll(); render(); toast('Recall skipped. On to today\'s 10.');
+}
+let passArm = 0;
+const armSkip = (btn, label) => {   // two taps, so a stray tap can't throw the recall away
+  if (Date.now() - passArm < 3000){ passArm = 0; skipRecall(); return; }
+  passArm = Date.now(); btn.textContent = 'Tap again to skip'; setTimeout(() => { if (btn.isConnected) btn.textContent = label; }, 3000);
+};
+$('wPass').addEventListener('click', e => armSkip(e.currentTarget, 'Skip recall'));
+$('riPass').addEventListener('click', e => armSkip(e.currentTarget, 'Skip today\'s recall'));
 $('riSkip').addEventListener('click', () => { const R = D.rc; R.stage = 'grid'; R.wrote = false; R.recalled = []; saveD(); render(); });
 function renderWrite(){
   const R = D.rc;
@@ -493,8 +509,10 @@ function renderGrid(){
     const used = R.recalled.length > 0;
     $('gLeft').innerHTML = `<b>${R.picks.length}</b> of ${n} picked`;
     $('gRight').innerHTML = `Best possible <b>${n + R.recalled.length}</b>`;
-    $('gActions').innerHTML = `<button class="btn primary accent" id="gCheck" type="button"${R.picks.length === n ? '' : ' disabled'}>Check</button>`;
+    $('gActions').innerHTML = `<button class="btn primary accent" id="gCheck" type="button"${R.picks.length === n ? '' : ' disabled'}>Check</button>` +
+      (mode === 'daily' ? '<button class="btn quiet" id="gPass" type="button">Skip recall</button>' : '');
     $('gCheck').addEventListener('click', check);
+    if (mode === 'daily') $('gPass').addEventListener('click', e => armSkip(e.currentTarget, 'Skip recall'));
   } else {
     $('gLeft').innerHTML = `<b>${res.correct}</b> of ${n} right`;
     $('gRight').innerHTML = `Score <b>${res.score}/${res.max}</b>`;
@@ -675,6 +693,7 @@ function renderDone(){
   $('dLabel').textContent = `Daily ${K.dayLabel(D.day)}`;
   $('dResult').innerHTML = res
     ? `<div class="bigscore">${res.score}<small>/${res.max}</small></div><div class="emoji" aria-hidden="true">${K.emojiLine(res)}</div><div class="kinds">${kindsLine(res)}</div>`
+    : R && R.skipped ? '<p>Recall skipped today. Today\'s 10 are learned: tomorrow you will be asked for them.</p>'
     : '<p>Today\'s 10 are learned. Tomorrow you will be asked for them.</p>';
   $('dStreak').innerHTML = `<div><b>${live}</b><span>Day streak</span></div><div><b>${s.max || live}</b><span>Best</span></div>`;
   $('dNote').textContent = D.reset ? 'You missed a day or more, so the streak started again today.' : R && R.ago > 1 ? '' : 'Come back tomorrow for a new set.';
@@ -767,6 +786,7 @@ if (window.GameIcons && !GameIcons.ids.includes('keepsake')){
 GameNav.init({ id: 'keepsake', dots: false,
   note: () => mode === 'daily' ? (D && !D.done ? 'Your place is saved.' : '') : (P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Your round is saved.' : ''),
   actions: () => [
+    mode === 'daily' && D && D.rc && !D.rc.finished && !D.rc.res && { icon: 'next', label: 'Skip today\'s recall', note: 'No score today; your streak carries on once you learn today\'s 10.', confirm: 'Tap again to skip', run: skipRecall },
     mode === 'practice' && { icon: 'new', label: 'New round', note: P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Leaves this round unfinished.' : 'Choose the size and the break.',
       confirm: P && !(P.phase === 'recall' && P.rc.stage === 'reveal') ? 'Tap again to leave this round' : undefined,
       run: () => { closeAll(); P = null; saveP(); setupOpen = true; render(); } },

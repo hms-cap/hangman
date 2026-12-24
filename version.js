@@ -3,9 +3,12 @@
 // Add the new entry at the top of CHANGES, and set CACHE in sw.js to 'paper-games-v' + the same version
 // (that is what makes installed copies pick up the update). tools/check-version.js checks the two match.
 self.APP = {
-  version: '2.11.0',
+  version: '2.11.1',
   date: '2026-12-24',
   changes: [
+    { v: '2.11.1', date: '2026-12-24', notes: [
+      'Keepsake: you can skip a day\'s recall if you didn\'t memorise the items. There\'s no score that day, and your streak carries on once you learn the new 10',
+    ] },
     { v: '2.11.0', date: '2026-12-24', notes: [
       'Pebble: the computer now only ever gets its own rack and a reshuffled mix of the tiles it can\'t see, so it can\'t peek at your rack or the bag',
       'Pebble: Tiles left (tap Bag, or find it in the ⋯ menu) shows point values and lists the big tiles still out',
